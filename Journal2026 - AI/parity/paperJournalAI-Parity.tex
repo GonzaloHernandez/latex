@@ -232,12 +232,12 @@ rather than on any individual transition considered in isolation.
 Encoding such a property using large collections of low-level variables
 and constraints can obscure the graph structure from which the condition
 originates. Constraint Programming (CP), in contrast, allows domain-specific
-reasoning to be encapsulated within \emph{global constraints}, while
+reasoning to be encapsulated within \emph{global constraints}, so that
 specialised propagators can exploit the underlying combinatorial structure
 directly~\citep{Apt:2003,Rossi:2006}. When combined with Lazy Clause Generation
 (LCG), such propagators can additionally explain their inferences as clauses,
 combining problem-specific propagation with the conflict learning mechanisms
-that make modern SAT solving so incredibly effective in practice~\citep{DBLP:journals/constraints/OhrimenkoSC09,
+that make modern SAT solving so effective in practice~\citep{DBLP:journals/constraints/OhrimenkoSC09,
 Stuckey:2010}.
 
 In this paper, we address these scalability issues by developing a specialised propagator that takes into account the structure of parity games, resulting in significant improvements in performance and modelling power. 
@@ -310,7 +310,7 @@ utilisation and scalability on larger instances, and examine how the same
 constraint-based framework can accommodate additional requirements on
 winning strategies.
 
-The remainder of this paper is organized as follows. We first present the theoretical foundations and necessary definitions used in further sections, and then introduce our proposed approach -- including the design and implementation of the \noc propagators. After that, we provide different experimental results, a comparative analysis against state-of-the-art solvers, and present the extension of our method with additional constraints. At the end of the paper, we focus on the presentation of a number of concluding remarks, a discussion of the main findings, and some proposals for potential future research directions.
+The remainder of this paper is organized as follows. We first present the theoretical foundations and necessary definitions used in further sections, and then introduce our proposed approach -- including the design and implementation of the \noc propagators. After that, we provide different experimental results, a comparative analysis against state-of-the-art solvers, and present the extension of our method with additional constraints. At the end of the paper, we focus on a number of concluding remarks, a discussion of the main findings, and propose potential future research directions.
 
 \section{Preliminaries and Related Work}
 
@@ -320,7 +320,7 @@ This section introduces parity games and overviews the existing translations int
 
 Parity games are two-player zero-sum games played on a labeled directed graph, called the \textit{arena}, where two players, \textit{Even} and \textit{Odd} (denoted~\even or 0, and~\odd or 1, respectively), move a token along adjacent vertices depending on which player controls the current vertex. This process generates a path of states visited by the token. In a parity game, each path is winning for either Player \even or Player \odd. The goal of each player is to enforce a winning path in their favour. We now formalize parity games, including the definition of when a given path in the graph is winning for either player.
 
-\subsubsection{Arenas, Strategies, and Plays.}
+\subsubsection{Arenas}
 
 A game arena is a tuple $\mathcal{A} = (V_{\subeven}, V_{\subodd}, E, \Omega)$, where $V = V_{\subeven} \cup V_{\subodd}$ is a finite set of vertices, partitioned into \( V_{\subeven} \) (controlled by Player~\even) and \( V_{\subodd} \) (controlled by Player~\odd),
 %
@@ -339,7 +339,7 @@ The game starts with a token at an initial vertex $v_0 \in V$. Player Even is re
     \label{fig:game01}
 \end{figure}
 
-\subsection*{Strategies, Plays, and Winning Conditions}
+\subsubsection{Strategies, Plays, and Winning Conditions}
 A memoryless or {\em positional strategy} for player Even (player Odd) is a function $f_{\subeven} : V_{\subeven} \to V$ ($f_{\subodd} : V_{\subodd} \to V$) that dictates how the player should move the token when it is in one of the vertices the player controls. Every pair of memoryless strategies, one for each player, uniquely determines an infinite path $\pi$, called a {\em play}, in the game. Accordingly, $\Omega \pi$ is an infinite sequence of priorities. Let $\pi_k$ be the $(k+1)$-th element in such a sequence of vertices, that is, in such a path. Because arenas are finite, such an infinite sequence of priorities has a (possibly empty) finite prefix $\Omega(\pi_0) \Omega(\pi_1) \ldots \Omega(\pi_h)$ of length $h+1$ and an infinite tail $\Omega(\pi_{h+1}) \Omega(\pi_{h+2}) \ldots$ of priorities that are seen infinitely often (given that the graph is finite and the strategies are memoryless/positional). We say that a play~$\pi$ is {\em winning} for player $\even$ (player $\odd$) if the highest priority that appears infinitely often in its associated sequence of priorities $\Omega \pi$ is even (odd). 
 
 Given an initial vertex $v_0$, a strategy is said to be winning from $v_0$ for player~$\even$ (player~$\odd$) if it only generates winning plays for player~$\even$ (player~$\odd$) starting at $v_0$ for all strategies of the other player. It is known that for every vertex~$v\in V$ in a parity game, one of the two players always has a memoryless winning strategy from that vertex~$v$ \citep{Zielonka:1998}. Solving a parity game means deciding, for every vertex~$v\in V$, which player has a memoryless winning strategy from that vertex. In this paper, as in local model checking, we decide the winner from a given initial vertex~$v_0$.
@@ -365,9 +365,9 @@ A CNF formula can then capture the above simple path conditions for winning a ga
     \item [$\Phi_V =$] $\bigwedge_{w \in V, w \neq v_0} \left( \left(\bigvee_{v \in Ev} T_{(v,w)}\right) \rightarrow S_w \right)$
 \end{itemize}
 
-These constraints state that for all vertices controlled by player~\even, if a vertex is on the winning path, then at least one outgoing edge must be on the winning path ($\Phi_\exists$); for all vertices controlled by player~$\odd$, if the vertex is on the winning path (for $\even$), then all outgoing edges must be on the winning path ($\Phi_\forall$); and for all vertices, if an edge leading to the vertex is on the winning path for player~\even, then the vertex itself is on the winning path ($\Phi_V$).
+These three constraints state that for all vertices controlled by player~\even, if a vertex is on the winning path, then at least one outgoing edge must be on the winning path ($\Phi_\exists$); for all vertices controlled by player~$\odd$, if the vertex is on the winning path (for $\even$), then all outgoing edges must be on the winning path ($\Phi_\forall$); and for all vertices, if an edge leading to the vertex is on the winning path for player~\even, then the vertex itself is on the winning path ($\Phi_V$).
 
-The final condition is slightly more difficult to implement: every \textit{infinite} path must satisfy the parity condition, that is, the highest priority that occurs infinitely often along the path must be even. This can be locally encoded using a \textit{progress measure}~\citep{Heljanko:2012,Jurdziński:2000}, expressed with additional integer variables. A variable $x_p^v$ is introduced for every $v \in V$ and every $p \in \textit{Odd}(G)$, corresponding to the set of all odd priorities in the game, defined as $\textit{Odd}(G) = \{ p\in {\mathbb N} \mid p \textit{ is odd and } \Omega(v) = p, \textit{ for some } v \in V \}$. These variables track \textit{progress} along every $ t \in \textit{Inf}(\pi) $, the set of priorities that appear infinitely often in $\pi$, ensuring that $x_p^v > x_p^w$ if the priority is odd, or $x_p^v \geq x_p^w$ if the priority is even. Since odd priorities require the values to strictly decrease along the edges of a path, cycles with odd priorities are ruled out by this constraint. On the other hand, for even priorities, only a non-strict inequality is required.
+The fourth and final condition is slightly more difficult to implement: every \textit{infinite} path must satisfy the parity condition, that is, the highest priority that occurs infinitely often along the path must be even. This can be locally encoded using a \textit{progress measure}~\citep{Heljanko:2012,Jurdziński:2000}, expressed with additional integer variables. A variable $x_p^v$ is introduced for every $v \in V$ and every $p \in \textit{Odd}(G)$, corresponding to the set of all odd priorities in the game, defined as $\textit{Odd}(G) = \{ p\in {\mathbb N} \mid p \textit{ is odd and } \Omega(v) = p, \textit{ for some } v \in V \}$. These variables track \textit{progress} along every $ t \in \textit{Inf}(\pi) $, the set of priorities that appear infinitely often in $\pi$, ensuring that $x_p^v > x_p^w$ if the priority is odd, or $x_p^v \geq x_p^w$ if the priority is even. Since odd priorities require the values to strictly decrease along the edges of a path, cycles with odd maximum priorities are ruled out by this constraint. On the other hand, for even priorities, only a non-strict inequality is required, which permits cycles.
 %
 The definition of the progress measure constraints \citep{Heljanko:2012,Cotton:2004} is 
 $\Phi_A = \bigwedge_{(v,w) \in E} \left(T_{(v,w)} \rightarrow \Psi_{(v,w)}\right)$ , where:
@@ -391,7 +391,7 @@ The difference logic constraints of the progress measure can also be encoded int
 In this section, we present our approach to solving parity games by encoding them into a Constraint Satisfaction Problem (CSP) with three specialised propagators for the winning condition. Our method closely follows the framework presented in the previous section, determining satisfiability by evaluating whether a game starting at $v_0$ is won by player~\even.
 
 However, while we retain the constraints $\Phi_\exists$, $\Phi_\forall$, and $\Phi_V$ to ensure connectivity within the arena, we observe that the $\Phi_A$ constraints—based on progress measures—significantly hinder the scalability of SAT-based approaches. 
-In the worst case, the size of the encoding grows cubically with the size of the arena. In practice, although the encoding is not always cubic, it is often still prohibitively large. For example, a Steady Game with 5,000 nodes may generate more than 215 million clauses. Such prohibitive instances are common in practice, even when the set $\textit{Odd}(G)$ is small.
+In the worst case, the size of the encoding grows cubically with the size of the arena. In practice, although the encoding is not always cubic, it is often still prohibitively large. For example, a Steady Game with 5,000 nodes may generate more than 215 million clauses. Such large instances are common in practice, even when the set $\textit{Odd}(G)$ is small.
 
 Our approach therefore replaces the progress measure with a global constraint that avoids the use of the integer variables $x_p^v$. We also define our model to enable search from both players’ perspectives, aiming to determine, efficiently, if the instance is unsatisfiable for either Player~\even or Player~\odd.
 
@@ -402,7 +402,7 @@ We first translate the game into a CSP.
 Thus, let \( \player \in \{ \even, \odd \} \) be a player and \( \opponent \in \{ \even, \odd \} \), with \( \opponent \neq \player \), be its opponent.
 
 \begin{definition}\label{def:csp}
-    The CSP for an arena $\mathcal{A}$ starting vertex $v_0$ and searching for the perspective of player $\player$ is defined as $\mathcal{CSP = (X, D, C)}$, where the set of variables is given by $\mathcal{X} = (\mathcal{V}_v)_{v \in V} \cup (\mathcal{E}_e)_{e \in E}$. All of these variables are Boolean, thus, $\mathcal{D} = \{\bot,\top\}$. The set of constraints, denoted by $C$, is defined as:
+    The CSP for an arena $\mathcal{A}$, starting vertex $v_0$, and determining whether player $\player$ has a winning strategy, is defined as $\mathcal{CSP = (X, D, C)}$, where the set of variables is given by $\mathcal{X} = (\mathcal{V}_v)_{v \in V} \cup (\mathcal{E}_e)_{e \in E}$. All of these variables are Boolean, thus, $\mathcal{D} = \{\bot,\top\}$. The set of constraints, denoted by $\mathcal{C}$, is defined as:
     \begin{itemize}
         % [leftmargin=2.1cm, labelwidth=1.7cm, align=left, itemsep=1.0ex, parsep=0pt]
         [leftmargin=3.0cm, labelwidth=2.8cm, align=right, itemsep=1.0ex, parsep=0pt]
@@ -421,7 +421,7 @@ Thus, let \( \player \in \{ \even, \odd \} \) be a player and \( \opponent \in \
 
 \end{definition}
 
-Constraints $\mathcal{C}_{v_0}$, $\mathcal{C}_{\opponent}$ and $\mathcal{C}_{\!E}$ directly correspond to the $S_{v_0}$, $\Phi_\forall$ and $\Phi_V$ constraints in the SMT encoding. We have adapted the $\Phi_\exists$ constraint into $\mathcal{C}_{\player}$ to enforce that \emph{exactly one} outgoing edge must be activated for each vertex of player $\player$. Additionally, we replace the progress measure constraint $\Phi_A$ with a global constraint $\mathcal{C}_{\noc}$, where \noc stands for \nooppc. This constraint holds iff for every path $u_0,\ldots,u_k$ where $1\leq k\leq |V|$, if a cycle is formed by $u_j = u_k$ (for any $j < k$), then the function
+Constraints $\mathcal{C}_{v_0}$, $\mathcal{C}_{\opponent}$ and $\mathcal{C}_{\!E}$ directly correspond to the $S_{v_0}$, $\Phi_\forall$ and $\Phi_V$ constraints in the SMT encoding. We have strengthened the $\Phi_\exists$ constraint into $\mathcal{C}_{\player}$ to enforce that \emph{exactly one} outgoing edge must be activated for each vertex of player $\player$. Additionally, we replace the progress measure constraint $\Phi_A$ with a global constraint $\mathcal{C}_{\noc}$, where \noc stands for \nooppc. This constraint holds iff for every path $u_0,\ldots,u_k$ where $1\leq k\leq |V|$, if a cycle is formed by $u_j = u_k$ (for any $j < k$), then the function
 \[
 f(u_j, \dots, u_k) = \max\{\Omega(u_i) \mid i\in j\dots k\} \bmod 2 \ne \opponent
 \]
@@ -532,7 +532,7 @@ In addition to \nocchecker, we also propose a complete propagator based on Depth
 
 Algorithm~\ref{alg:noc-eager} is also written in a recursive style. The arguments $\mathit{path}_V$ and $\mathit{path}_E$ represent the currently explored path in the DFS procedure, expressed in terms of both vertices and edges. The parameter $v$ denotes the current vertex, $e$ is the currently explored edge, and $\mathcal{E}$ is the array of Boolean variables associated with the edges of the graph. The \noc propagator invokes this function as $\textit{NOCEager}(\emptyset,\ \emptyset,\ v_0,\ -1,\ \mathcal{E},\ \top)$, where $-1$ indicates that no edge has been selected yet from $\mathcal{E}$, as valid edges are indexed with $e \geq 0$.
 
-First, consider the case where the current vertex $v$ is not already in the current path (i.e., the else case in line~\ref{alg:noc-eager:defcheck}). This indicates that no cycle has been detected so far, and the algorithm recursively explores each outgoing edge from $v$ whose value is not $\bot$, extending the path accordingly. A basic implementation of \noceager would only explore edges for which $\mathcal{E}[e'] = \top$, thus limiting the search to assigned edges. However, the goal of this propagator is to allow the exploration of at most one unassigned edge, in order to proactively eliminate potential cycles before they become committed.
+First, consider the case where the current vertex $v$ is not already in the current path. This indicates that no cycle has been detected so far, and the algorithm recursively explores each outgoing edge from $v$ whose value is not $\bot$, extending the path accordingly. A basic implementation of \noceager would only explore edges for which $\mathcal{E}[e'] = \top$, thus limiting the search to assigned edges. However, the goal of this propagator is to allow the exploration of at most one unassigned edge controlled by the parameter \textit{defined} (i.e., the else case in line~\ref{alg:noc-eager:defcheck}), in order to proactively eliminate potential cycles before they become committed.
 
 In contrast, if the current vertex $v$ has appeared in the path (line~\ref{alg:noc-eager:pathcheck}), this implies that the current edge closes a cycle. The algorithm then determines the highest priority among the vertices in the cycle, and if this priority favors $\opponent$ (line~\ref{alg:noc-eager:checkopponent}), the current edge is set to $\bot$. If the edge had already been assigned $\top$, this causes a conflict and triggers backtracking.
 
@@ -542,7 +542,7 @@ The complexity \noceager is primarily driven by the DFS traversal over the graph
 
 \subsection{Improved Filtering Strategy for the No-Opponent-Cycle Propagator}
 
-In order to mitigate the exponential behavior of \noceager, we have developed a variant that memorizes cycles and can quickly remove some new cycles. To do so, one can use Algorithm \ref{alg:noc-memo}, which incorporates a parameter $\textit{memo}$ that stores, for each edge, the starting node of an infinite path and the associated highest priority. This information is updated whenever a cycle is found (line~\ref{alg:noc-memo:update}). If $\textit{memo}$ does not contain information about the next edge $e'$, or a new highest priority was found, then the propagator proceeds recursively as before (lines~\ref{alg:noc-memo:check1} and \ref{alg:noc-memo:check2}). Otherwise, it uses the stored information for the new edge (line~\ref{alg:noc-memo:reuse}). 
+In order to mitigate the exponential behavior of \noceager, we have developed a variant that memorizes cycles and can quickly remove some new cycles. Algorithm \ref{alg:noc-memo} incorporates a parameter $\textit{memo}$ that stores, for each edge, the starting node of an infinite path and the associated highest priority. This information is updated whenever a cycle is found (line~\ref{alg:noc-memo:update}). If $\textit{memo}$ does not contain information about the next edge $e'$, or a new highest priority was found, then the propagator proceeds recursively as before (lines~\ref{alg:noc-memo:check1} and \ref{alg:noc-memo:check2}). Otherwise, it uses the stored information for the new edge (line~\ref{alg:noc-memo:reuse}). 
 This results in polynomial worst-case runtime, since the recursion is now bounded by the number of edges and the number of different priorities. However, the memoization only captures cycles with the same starting node. The propagator may therefore miss some cycles, rendering it incomplete. To preserve completeness, this variant is therefore used in conjunction with the \nocchecker introduced earlier.
 
 For the example of Figure \ref{fig:game02}, the updated version of \noc stores a tuple $(v=5, m=3)$ on edge $e_5$, indicating that the best priority reachable from this edge is 3 and that the infinite path starts at $v_5$. This prevents the exploration of the subgraph $\{v_4, v_5, v_6\}$ in future stages.
@@ -596,31 +596,30 @@ The three versions of the \noc propagator can be used to solve parity games, wit
 
 As our experiments will demonstrate, solver performance is heavily dependent on the game's underlying structure. A key observation is the asymmetry in computational cost inherent in game structure: properties that challenge $\player$'s solution often simplify $\opponent$'s, and vice versa. This problem duality allows us to transform and simplify the solution. By exploiting this, we can avoid a worst-case scenario for one player by solving the game from the opposite perspective. Consequently, solving the game from both perspectives in parallel significantly improves overall efficiency. This acceleration is largely attributed to the \noc propagator's capacity to rapidly prune the search space by eliminating $\opponent$'s winning options, effectively proving $\player$ has no winning strategy. We execute both perspectives concurrently and use the result obtained by the faster computation.
 
-\begin{example}\label{exa:parallel}
-Consider solving the parity game instance \texttt{cliquegame-2000.gm} from two different initial positions, node $0$ and node $123$:
-
-\begin{verbatim}
-nocq --gm cliquegame-2000.gm --init 0 --noc-even --print-time --print-sat
-35.2712 EVEN (SAT)
-
-nocq --gm cliquegame-2000.gm --init 0 --noc-odd --print-time --print-sat
-0.03481 EVEN (UNSAT)
-
-nocq --gm cliquegame-2000.gm --init 123 --noc-even --print-time --print-sat
-0.0362277 ODD (UNSAT)
-
-nocq --gm cliquegame-2000.gm --init 123 --noc-odd --print-time --print-sat
-36.4283 ODD (SAT)
-\end{verbatim}
-
-\noindent
-In Example~\ref{exa:parallel}, we observe a dramatic runtime asymmetry between the two perspectives:
+Consider solving the parity game instance \texttt{cliquegame-2000.gm} from two different initial positions, node $0$ and node $123$. In Table~\ref{tab:parallel}, we observe a dramatic runtime asymmetry between the two perspectives:
 \begin{itemize}
     \item \textbf{Initial node $0$:} Proving directly that \even has a winning strategy takes $\approx 35.27$\,s (\texttt{SAT}). In contrast, checking the complementary perspective for \odd determines that \odd has no winning strategy in just $0.035$\,s (\texttt{UNSAT}), indirectly proving \even's victory.
     \item \textbf{Initial node $123$:} The reverse occurs. Proving directly that \odd wins takes $\approx 36.43$\,s (\texttt{SAT}), whereas refuting \even's winning strategy takes only $0.036$\,s (\texttt{UNSAT}).
 \end{itemize}
-By launching both queries concurrently in parallel, the winning player is determined by the fastest terminating query (the \texttt{UNSAT} run) in under $0.04$\,s in both instances—achieving an empirical speedup of nearly three orders of magnitude.
-\end{example}
+
+\begin{table}[ht]
+\centering
+\caption{Parallel solving of the parity game \texttt{cliquegame-2000.gm} from two initial nodes (0 and 123). For each initial node, two threads run concurrently: the EVEN thread tries to prove that \even wins, and the ODD thread tries to prove that \odd wins.}
+\label{tab:parallel}
+\begin{tabular}{@{}cllcr@{}}
+\toprule
+Initial Node & Thread & Result & Winner & Time (s) \\
+\midrule
+$0$   & EVEN side & \texttt{SAT}  & \even & $35.271$ \\
+$0$   & ODD side  & \texttt{UNSAT} & \even &  $0.035$ \\
+\addlinespace
+$123$ & EVEN side & \texttt{UNSAT} & \odd  &  $0.036$ \\
+$123$ & ODD side  & \texttt{SAT}   & \odd  & $36.428$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+By launching both queries in parallel, the winning player is determined by the fastest-terminating query (the \texttt{UNSAT} run) in under $0.04$\,s in both instances—achieving an empirical speedup of nearly three orders of magnitude.
 
 In contrast, as confirmed by additional experiments, specialised solvers such as Oink and \zra compute the winning regions of both players simultaneously, so there is no analogous choice of perspective for them to exploit.
 
@@ -628,7 +627,7 @@ In contrast, as confirmed by additional experiments, specialised solvers such as
 
 Definition~\ref{def:csp} introduces a Boolean encoding of the arena, enabling straightforward implementation via state-of-the-art SAT solvers, where constraints $\mathcal{C}_{v_0}, \mathcal{C}_{\player}, \mathcal{C}_{\opponent}$, and $\mathcal{C}_{E}$ are naturally expressed as clauses. Furthermore, modern SAT solvers such as CaDiCaL provide external propagator interfaces to implement $\mathcal{C}_{\noc}$ \citep{Fazekas:2023}.
 
-However, to leverage higher abstraction level filtering algorithms (e.g., maintaining bounds consistency) in CP solvers, we extend this formulation to an integer-based model. The variable structure and constraint logic remain identical to Definition~\ref{def:csp}, with the following updates:
+However, to leverage higher abstraction level filtering algorithms (e.g., maintaining bounds consistency) in CP solvers, we extend this formulation to an integer-based model. The variable structure and constraint logic remain identical to Definition~\ref{def:csp}, with the following modifications:
 
 \paragraph{Variable Domains.} The variable set $\mathcal{X}$ defines a decision variable $\mathcal{V}_v$ for each node $v \in V$ over an integer domain $\mathcal{D}_{\mathbb{Z}}(v)$, where $0$ indicates that a vertex is inactive ($\bot$). Specifically:
 \[
@@ -678,7 +677,7 @@ To illustrate the difference in variable representation, consider the assignment
 \[
     \mathcal{V}_0 = \textcolor{blue}{1}, \quad \mathcal{V}_1 = \textcolor{blue}{1}, \quad \mathcal{V}_2 = \textcolor{blue}{1}
 \]
-Similarly, the second (satisfiable) assignment—which previously required setting 9 Boolean variables ($\mathcal{V}_0, \dots, \mathcal{V}_3$ and $\mathcal{E}_0, \mathcal{E}_1, \mathcal{E}_2, \mathcal{E}_4, \mathcal{E}_6$)—is now completely captured by assigning just four integer vertex variables:
+Similarly, the second (satisfiable) assignment—which previously required setting nine Boolean variables ($\mathcal{V}_0, \dots, \mathcal{V}_3$ and $\mathcal{E}_0, \mathcal{E}_1, \mathcal{E}_2, \mathcal{E}_4, \mathcal{E}_6$)—is now completely captured by assigning just four integer vertex variables:
 \[
     \mathcal{V}_0 = \textcolor{blue}{1}, \quad \mathcal{V}_1 = \textcolor{blue}{1}, \quad \mathcal{V}_2 = \textcolor{blue}{2}, \quad \mathcal{V}_3 = \textcolor{blue}{1}
 \]
@@ -750,9 +749,9 @@ Consequently, \nocbrancher redefines search termination (\textsf{finished}): sea
 \paragraph{Reachability-Guided Branching Mechanism.}
 The brancher selects decision variables dynamically by following graph reachability top-down from active paths: 
 %
-Over \textit{Boolean Formulation} (see Algorithm~\ref{alg:brancher-bool}), edge decisions are strictly gated by vertex reachability. An outgoing edge $e \in \text{outs}(v)$ is eligible for branching if and only if its source player vertex $v \in V_{\player}$ has already been fixed as active ($\mathcal{V}_v = \top$). Unfixed outgoing edges $\mathcal{E}_e$ are then assigned sequentially. This prevents the solver from making arbitrary edge assignments in disconnected regions of the arena.
+In the \textit{Boolean Formulation} (see Algorithm~\ref{alg:brancher-bool}), edge decisions are strictly gated by vertex reachability. An outgoing edge $e \in \text{outs}(v)$ is eligible for branching if and only if its source player vertex $v \in V_{\player}$ has already been fixed as active ($\mathcal{V}_v = \top$). Unfixed outgoing edges $\mathcal{E}_e$ are then assigned sequentially. This prevents the solver from making arbitrary edge assignments in disconnected regions of the arena.
 %
-Over \textit{Integer Formulation} (see Algorithm~\ref{alg:brancher-int}), for player vertices $v \in V_{\player}$, decisions are made directly on the integer variable $\mathcal{V}_v$. The brancher scans candidate vertices and selects the first unfixed $\mathcal{V}_v$ whose inactive state $0$ has been pruned by reachability propagation ($\min(\mathcal{D}(\mathcal{V}_v)) > 0$). Assigning an integer value directly selects the successor edge $(v, vE[i])$, allowing reachability propagation to immediately activate target node domains before the next decision step.
+In the \textit{Integer Formulation} (see Algorithm~\ref{alg:brancher-int}), for player vertices $v \in V_{\player}$, decisions are made directly on the integer variable $\mathcal{V}_v$. The brancher scans candidate vertices and selects the first unfixed $\mathcal{V}_v$ whose inactive state $0$ has been pruned by reachability propagation ($\min(\mathcal{D}(\mathcal{V}_v)) > 0$). Assigning an integer value directly selects the successor edge $(v, vE[i])$, allowing reachability propagation to immediately activate target node domains before the next decision step.
 
 \begin{algorithm}[htb]
 \small
@@ -802,10 +801,10 @@ For comparison, we employed several external state-of-the-art solvers:
 \begin{itemize}
     \item SAT Solvers (Reduction SAT): We used \textbf{CaDiCaL} (v2.1.3) \citep{Biere:Cadical:2024}, \textbf{MiniSat} (v2.2.0) \citep{Een:MiniSat:2003}, \textbf{Kissat} (v4.0.2) \citep{Biere:Kissat:2024}, and zChaff (v2007.3.12) \citep{Moskewicz:zChaff:2001}.
     \item CP and SMT Solvers (Progress Measure): We solved the MiniZinc progress-measure model with \textbf{Gecode}~\citep{Gecode:2019} and Google \textbf{CP-SAT}~\citep{Perron:2024}, and the SMT difference-logic encoding with \textbf{Z3} (v4.14.1.0)~\citep{deMoura:2008}.
-    \item State-of-the-Art (SOTA) Parity Game Solvers: We incorporated Oink (fresh GitHub version) \citep{vanDijk:2018}, which includes several high-performance algorithms like Priority Promotion ($\textbf{PP}$ and $\textbf{PP+}$) and Parys' improvements ($\textbf{PAR}$). We also included the Zielonka Recursive Algorithm ($\textbf{ZRA}$), with an improved attractor strategy as detailed by \citet{Aggarwal:2023}, which offers better performance. 
+    \item State-of-the-Art (SOTA) Parity Game Solvers: We incorporated Oink (actual GitHub version) \citep{vanDijk:2018}, which includes several high-performance algorithms including Priority Promotion ($\textbf{PP}$ and $\textbf{PP+}$) and Parys' improvements ($\textbf{PAR}$). We also included the Zielonka Recursive Algorithm ($\textbf{ZRA}$), with an improved attractor strategy as detailed by \citet{Aggarwal:2023}, which offers better performance. 
 \end{itemize}
 
-All experiments were conducted on a benchmarking cluster with Intel Xeon 8260 CPUs (24 cores, non-hyperthreaded) with 268.55 GB of RAM, running Linux, however our Slurm execution scripts strictly limit each instance to 8 GB of RAM and 1 Core. The complete source code, including implementations and experimental setups, is available online~\citep{Hernandez:Github:NoOpponentCycle:2026}.
+All experiments were conducted on a cluster with Intel Xeon 8260 CPUs (24 cores, non-hyperthreaded) with 268.55 GB of RAM, running Linux. Each instance was strictly limited to 8 GB of RAM and 1 Core. The complete source code, including implementations and experimental setups, is available online~\citep{Hernandez:Github:NoOpponentCycle:2026}.
 
 We evaluated all algorithms using a standard benchmark set commonly employed in parity game research, drawing from the PGSolver Library \citep{Friedmann:2017} and the Benchmarks for Parity Games \citep{Keiren:2015}. The games were classified into four categories:
 
@@ -1063,7 +1062,7 @@ The structural reachability heuristic (\textsf{Reach}) provides the highest per-
 A key motivation for developing the \noc propagator was to avoid the resource overhead associated with introducing the Boolean literals and clauses required for the progress measure variables and constraints. %In our experiments, 
 We also evaluated the memory consumption of \noc compared to other methods. Unlike the runtime experiments, where each instance was limited to 8\,GB of RAM, for this experiment only we lifted the memory limit and allowed each solver to use the entire memory available on the node (268.55\,GB), so that the peak memory usage of the SAT-based approaches could be measured rather than truncated by the limit.
 
-The results of these additional experiments are summarised in Figure~\ref{fig:peakofmemory}. While \noc requires at most 700MB of memory for games with 13 thousand vertices, and \zra up to 17MB, the SAT-based approaches consume significantly more. In particular, we see that CaDiCaL, MiniSat, and Kissat report memory usage exceeding 39~GB for the same instances.
+The results of these additional experiments are summarised in Figure~\ref{fig:peakofmemory}. While \noc requires at most 700MB of memory for games with 13,000 vertices, and \zra up to 17MB, the SAT-based approaches consume significantly more. In particular, we see that CaDiCaL, MiniSat, and Kissat report memory usage exceeding 39~GB for the same instances.
 
 \section{Games with Additional Constraints}
 
@@ -1127,16 +1126,16 @@ We then impose the following constraint to ensure the total energy level in the 
     \item $\mathcal{C}_{\textit{energy}} : \sum_{s=0}^{\mathsf{t}-\mathsf{h}} L_{\mathcal{I}_s} \geq 0$
 \end{itemize}
 
-While a complete model would also enforce energy constraints over all finite prefixes (up to $\mathsf{t}$), we omit these here for brevity. Note also that these constraints restrict the play selected by the $\mathcal{P}$ variables; requiring the energy condition on every play consistent with the strategy calls for a universal formulation, which we leave for future work. 
+Note also that these constraints restrict the play selected by the $\mathcal{P}$ variables; requiring the energy condition on every play consistent with the strategy calls for a universal formulation, which we leave for future work. 
 
 Many other extensions---such as multi-dimensional energy bounds and other quantitative payoff constraints---can be modelled similarly using additional constraints or objective functions~\citep{bozzelly:2020,Fijalkow:2014,Mogavero:2015,Weinert:2016}. Further work is needed to precisely define each requirement and establish the appropriate constraints.
 
 \section{Conclusions}
 We have introduced a novel constraint-based approach for parity games which does not require integer-based progress measures. The experiments show that our method significantly outperforms existing constraint-based approaches, reducing runtime by up to two orders of magnitude and peak memory by over 95\% on the Jurdziński games we measured, while remaining competitive against state-of-the-art specialized non-CP solvers. 
 
-Our investigation into different modeling paradigms and search strategies highlights key trade-offs in constraint-based game solving. While the integer formulation substantially reduces the total variable count and compilation overhead by eliminating explicit edge variables, our empirical results demonstrate that the Boolean formulation coupled with Lazy Clause Generation provides superior solving tractability, enabling rapid nogood learning and immediate refutations. Furthermore, our customized reachability-guided branching heuristic (\nocbrancher) effectively confines the search space to active, player-controlled decisions, dramatically outperforming standard general-purpose variable selection on structured verification benchmarks, while randomized branching provides robustness on dense topologies. Exploiting player duality through concurrent bidirectional search proves crucial, consistently allowing the solver to terminate via the faster unsatisfiability proof.
+Our investigation into different modeling paradigms and search strategies highlights key trade-offs in constraint-based game solving. While the integer formulation substantially reduces the total variable count and compilation overhead by eliminating explicit edge variables, our empirical results demonstrate that the Boolean formulation coupled with Lazy Clause Generation provides superior solving tractability, enabling rapid nogood learning and immediate refutations. Furthermore, our customized reachability-guided branching heuristic (\nocbrancher) effectively confines the search space to active, player-controlled decisions, outperforming standard general-purpose variable selection on structured verification benchmarks, while randomized branching provides robustness on dense topologies. Exploiting player duality through concurrent bidirectional search proves crucial, consistently allowing the solver to terminate via the faster unsatisfiability proof.
 
-Our key innovation—encapsulating cycle elimination within a specialized global constraint rather than a large static SAT encoding—not only improves performance but also provides a flexible framework that seamlessly accommodates additional structural and quantitative requirements, such as path extraction for reactive synthesis and energy constraints. This work demonstrates that constraint programming with domain-specific global propagators offers a practical, highly expressive, and computationally efficient foundation for modern formal verification tools.
+Our key innovation—encapsulating cycle elimination within a specialized global constraint rather than a large static SAT encoding—not only improves performance but also provides a flexible framework that seamlessly accommodates additional structural and quantitative requirements, such as path extraction for reactive synthesis, and formulating energy constraints. This work demonstrates that constraint programming with domain-specific global propagators offers a practical, highly expressive, and computationally efficient foundation for modern formal verification tools.
 
 % To print the credit authorship contribution details
 \printcredits
