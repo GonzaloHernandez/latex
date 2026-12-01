@@ -467,63 +467,63 @@ If, in the end, no remaining single vertex has a self-loop with an $\opponent$ p
 
 \begin{algorithm}[htb]
 \small
-\caption{\textbf{\textit{NOCChecker}}}
+\caption{\textbf{\nocscc}}
 \textbf{Input}: Current game graph $G$ \\
 \textbf{Output}: $\top$ is valid; $\bot$ otherwise
 \begin{algorithmic}[1]
-    \FOR{$scc \in \textit{Tarjan}(G)$} \label{alg:noc-checker:breakingdown}
-        \IF{$|scc| = 1$} \label{alg:noc-checker:single}
+    \FOR{$scc \in \textit{Tarjan}(G)$} \label{alg:noc-scc:breakingdown}
+        \IF{$|scc| = 1$} \label{alg:noc-scc:single}
             \STATE $v \gets$ the unique vertex in $scc$
-            \STATE \textbf{if }$\Omega(v) \bmod 2 = \opponent \land (v,v) \in E \land \mathcal{E}[(v,v)] = \top$ \textbf{then return $\bot$} \label{alg:noc-checker:self}  
+            \STATE \textbf{if }$\Omega(v) \bmod 2 = \opponent \land (v,v) \in E \land \mathcal{E}[(v,v)] = \top$ \textbf{then return $\bot$} \label{alg:noc-scc:self}  
         \ELSE
-            \STATE $bestSet \gets \textit{bestVertices}(scc)$ \label{alg:noc-checker:best}
+            \STATE $bestSet \gets \textit{bestVertices}(scc)$ \label{alg:noc-scc:best}
             \STATE $v \gets$ an arbitrary vertex in $bestSet$
-            \STATE \textbf{if }$\Omega(v) \bmod 2 = \opponent$ \textbf{then return $\bot$} \label{alg:noc-checker:opponent}  
+            \STATE \textbf{if }$\Omega(v) \bmod 2 = \opponent$ \textbf{then return $\bot$} \label{alg:noc-scc:opponent}  
 
-            \STATE \textbf{if }not \textit{NOCChecker}($G \setminus bestSet$) \textbf{then return $\bot$} \label{alg:noc-checker:recursion}
+            \STATE \textbf{if }not \nocscc($G \setminus bestSet$) \textbf{then return $\bot$} \label{alg:noc-scc:recursion}
         \ENDIF
     \ENDFOR
     \RETURN $\top$
 \end{algorithmic}
-\label{alg:noc-checker}
+\label{alg:noc-scc}
 \end{algorithm}
 
-Algorithm~\ref{alg:noc-checker} is implemented recursively, with an argument corresponding to the subgraph formed by the vertices and edges assigned $\top$. 
+Algorithm~\ref{alg:noc-scc} is implemented recursively, with an argument corresponding to the subgraph formed by the vertices and edges assigned $\top$. 
 It runs in partial assginments.
 %
-The function is invoked as $\textit{NOCChecker}(G_\top)$, where $G_\top = (\{ v \mid \mathcal{V}_v = \top \}, \{ e \mid \mathcal{E}_e = \top \})$. The current subgraph $G$ is decomposed into SCCs using Tarjan’s algorithm~\citep{Tarjan:1972}, so that each SCC is analyzed independently (line~\ref{alg:noc-checker:breakingdown}).
+The function is invoked as $\nocscc(G_\top)$, where $G_\top = (\{ v \mid \mathcal{V}_v = \top \}, \{ e \mid \mathcal{E}_e = \top \})$. The current subgraph $G$ is decomposed into SCCs using Tarjan’s algorithm~\citep{Tarjan:1972}, so that each SCC is analyzed independently (line~\ref{alg:noc-scc:breakingdown}).
 %
-In each iteration, the algorithm checks whether the current SCC consists of a single vertex (line~\ref{alg:noc-checker:single}). If so, it verifies whether the vertex has a self-loop and whether its priority matches that of $\opponent$; in such a case, the assignment is rejected (line~\ref{alg:noc-checker:self}).
+In each iteration, the algorithm checks whether the current SCC consists of a single vertex (line~\ref{alg:noc-scc:single}). If so, it verifies whether the vertex has a self-loop and whether its priority matches that of $\opponent$; in such a case, the assignment is rejected (line~\ref{alg:noc-scc:self}).
 %
-If the SCC contains more than one vertex, the algorithm identifies the set of vertices with the highest priority (line~\ref{alg:noc-checker:best}) and selects one arbitrarily to check its parity. If the selected vertex’s priority corresponds to $\opponent$, the assignment is also rejected (line~\ref{alg:noc-checker:opponent}). Otherwise, the vertices in this highest-priority set are removed from the SCC, and the function is recursively called on the resulting subgraph (line~\ref{alg:noc-checker:recursion}).
+If the SCC contains more than one vertex, the algorithm identifies the set of vertices with the highest priority (line~\ref{alg:noc-scc:best}) and selects one arbitrarily to check its parity. If the selected vertex’s priority corresponds to $\opponent$, the assignment is also rejected (line~\ref{alg:noc-scc:opponent}). Otherwise, the vertices in this highest-priority set are removed from the SCC, and the function is recursively called on the resulting subgraph (line~\ref{alg:noc-scc:recursion}).
 
 On every rejection, the checker generates a clause forbidding the edges that cause the conflict: those on a path from the initial vertex to the rejected SCC, and those on a cycle within it through one of its highest-priority vertices.
 
-The complexity of the \nocchecker propagator is polynomial in the size of the input graph. Each call to Tarjan's algorithm computes the SCCs in linear time, i.e., $\mathcal{O}(|V| + |E|)$. In the worst case, the algorithm may recursively remove and reprocess subsets of vertices with maximal priority multiple times. However, each vertex can only be part of a highest-priority set and removed once per recursive level, ensuring that the total number of Tarjan calls remains linear in the number of vertices. As a result, the overall time complexity of the propagator remains $\mathcal{O}(|V| \cdot (|V| + |E|))$ in the worst case.
+The complexity of the \nocscc propagator is polynomial in the size of the input graph. Each call to Tarjan's algorithm computes the SCCs in linear time, i.e., $\mathcal{O}(|V| + |E|)$. In the worst case, the algorithm may recursively remove and reprocess subsets of vertices with maximal priority multiple times. However, each vertex can only be part of a highest-priority set and removed once per recursive level, ensuring that the total number of Tarjan calls remains linear in the number of vertices. As a result, the overall time complexity of the propagator remains $\mathcal{O}(|V| \cdot (|V| + |E|))$ in the worst case.
 
 \subsection{An Eager No-Opponent-Cycle Propagator} \label{sec:nocfilter}
-In addition to \nocchecker, we also propose a complete propagator based on Depth-first Search (DFS) to explore the arena. The resulting DFS tree captures all possible paths from $v_0$, and can be used to detect all existing cycles. We define the propagator in the context of a \textit{Lazy Clause Generation} solver~\citep{DBLP:journals/constraints/OhrimenkoSC09}, to take advantage of the strong performance of this type of solver, in particular for problems that contain a large number of Boolean clauses. Algorithm~\ref{alg:noc-eager} presents this version of the propagator, which checks for cycles and reports failure if a cycle with highest priority in favour of $\opponent$ is detected.
+In addition to \nocscc, we also propose a complete propagator based on Depth-first Search (DFS) to explore the arena. The resulting DFS tree captures all possible paths from $v_0$, and can be used to detect all existing cycles. We define the propagator in the context of a \textit{Lazy Clause Generation} solver~\citep{DBLP:journals/constraints/OhrimenkoSC09}, to take advantage of the strong performance of this type of solver, in particular for problems that contain a large number of Boolean clauses. Algorithm~\ref{alg:noc-dfs} presents this version of the propagator, which checks for cycles and reports failure if a cycle with highest priority in favour of $\opponent$ is detected.
 
 \begin{algorithm}[htb]
 \small
-\caption{\textbf{\textit{NOCEager}}}
+\caption{\textbf{\nocdfs}}
 \textbf{Input}: Vertex list $path_V$,\ Edge list $path_E$,\ Current vertex $v$,\ Current edge $e$,\ Edge variables $\mathcal{E}$,\ Flag $\textit{defined}$ \\
 \textbf{Output}: $\top$ is valid; $\bot$ otherwise
 \begin{algorithmic}[1]
-    \IF{$v \in path_V$} \label{alg:noc-eager:pathcheck}
+    \IF{$v \in path_V$} \label{alg:noc-dfs:pathcheck}
         \STATE $i_v \gets \textit{index}(v, path_V)$
         \STATE $m \gets \max\{\Omega(v') \mid v' \in path_V[i_v:]\}$
-        \IF{$m \bmod 2 = \opponent$} \label{alg:noc-eager:checkopponent}
-            \STATE $\textit{reason} \gets \textit{clausify}(\neg path_E)$ \label{alg:noc-eager:reason}
+        \IF{$m \bmod 2 = \opponent$} \label{alg:noc-dfs:checkopponent}
+            \STATE $\textit{reason} \gets \textit{clausify}(\neg path_E)$ \label{alg:noc-dfs:reason}
             \STATE \textbf{if }not ($\mathcal{E}[e] \gets (\bot, \textit{reason}))$ \textbf{then return $\bot$}
         \ENDIF
-    \ELSIF{$\textit{defined}$} \label{alg:noc-eager:defcheck}
+    \ELSIF{$\textit{defined}$} \label{alg:noc-dfs:defcheck}
         \FOR{$e' \in \textit{edges}(v) \textbf{ where } \mathcal{E}[e'] \ne \bot$} \label{alg:no-opponent-cycle-f1:edgecheck}
             \STATE $p_V \gets path_V \cup \{v\}$
             \STATE $p_E \gets path_E \cup \{e'\}$
             \STATE $w \gets \textit{target}(e')$
             \STATE $\textit{def} \gets \mathcal{E}[e'] = \top$
-            \STATE \textbf{if }not \textit{NOCEager}(
+            \STATE \textbf{if }not \nocdfs(
                 $p_V$,
                 $p_E$,
                 $w$,
@@ -534,30 +534,30 @@ In addition to \nocchecker, we also propose a complete propagator based on Depth
     \ENDIF
     \RETURN $\top$
 \end{algorithmic}
-\label{alg:noc-eager}
+\label{alg:noc-dfs}
 \end{algorithm}
 
-Algorithm~\ref{alg:noc-eager} is also written in a recursive style. The arguments $\mathit{path}_V$ and $\mathit{path}_E$ represent the currently explored path in the DFS procedure, expressed in terms of both vertices and edges. The parameter $v$ denotes the current vertex, $e$ is the currently explored edge, and $\mathcal{E}$ is the array of Boolean variables associated with the edges of the graph. The \noc propagator invokes this function as $\textit{NOCEager}(\emptyset,\ \emptyset,\ v_0,\ -1,\ \mathcal{E},\ \top)$, where $-1$ indicates that no edge has been selected yet from $\mathcal{E}$, as valid edges are indexed with $e \geq 0$.
+Algorithm~\ref{alg:noc-dfs} is also written in a recursive style. The arguments $\mathit{path}_V$ and $\mathit{path}_E$ represent the currently explored path in the DFS procedure, expressed in terms of both vertices and edges. The parameter $v$ denotes the current vertex, $e$ is the currently explored edge, and $\mathcal{E}$ is the array of Boolean variables associated with the edges of the graph. The \noc propagator invokes this function as $\textit{\nocdfs}(\emptyset,\ \emptyset,\ v_0,\ -1,\ \mathcal{E},\ \top)$, where $-1$ indicates that no edge has been selected yet from $\mathcal{E}$, as valid edges are indexed with $e \geq 0$.
 
-First, consider the case where the current vertex $v$ is not already in the current path. This indicates that no cycle has been detected so far, and the algorithm recursively explores each outgoing edge from $v$ whose value is not $\bot$, extending the path accordingly. A basic implementation of \noceager would only explore edges for which $\mathcal{E}[e'] = \top$, thus limiting the search to assigned edges. However, the goal of this propagator is to allow the exploration of at most one unassigned edge controlled by the parameter \textit{defined} (i.e., the else case in line~\ref{alg:noc-eager:defcheck}), in order to proactively eliminate potential cycles before they become committed.
+First, consider the case where the current vertex $v$ is not already in the current path. This indicates that no cycle has been detected so far, and the algorithm recursively explores each outgoing edge from $v$ whose value is not $\bot$, extending the path accordingly. A basic implementation of \nocdfs would only explore edges for which $\mathcal{E}[e'] = \top$, thus limiting the search to assigned edges. However, the goal of this propagator is to allow the exploration of at most one unassigned edge controlled by the parameter \textit{defined} (i.e., the else case in line~\ref{alg:noc-dfs:defcheck}), in order to proactively eliminate potential cycles before they become committed.
 
-In contrast, if the current vertex $v$ has appeared in the path (line~\ref{alg:noc-eager:pathcheck}), this implies that the current edge closes a cycle. The algorithm then determines the highest priority among the vertices in the cycle, and if this priority favors $\opponent$ (line~\ref{alg:noc-eager:checkopponent}), the current edge is set to $\bot$. If the edge had already been assigned $\top$, this causes a conflict and triggers backtracking.
+In contrast, if the current vertex $v$ has appeared in the path (line~\ref{alg:noc-dfs:pathcheck}), this implies that the current edge closes a cycle. The algorithm then determines the highest priority among the vertices in the cycle, and if this priority favors $\opponent$ (line~\ref{alg:noc-dfs:checkopponent}), the current edge is set to $\bot$. If the edge had already been assigned $\top$, this causes a conflict and triggers backtracking.
 
-Since Lazy Clause Generation (LCG) solvers require a justification for each propagation step (to enable clause learning), all edges in the detected cycle are collected to form a clause stating that at least one must be assigned $\bot$ (line~\ref{alg:noc-eager:reason}). For instance, in the scenario shown in Figure~\ref{fig:game02b}, the clause $(\neg \mathcal{E}_0 \vee \neg \mathcal{E}_2 \vee \neg \mathcal{E}_4 \vee \neg \mathcal{E}_6 \vee \neg \mathcal{E}_3)$ is generated as the reason for $\mathcal{E}_3 = \bot$ to prevent the opponent cycle.
+Since Lazy Clause Generation (LCG) solvers require a justification for each propagation step (to enable clause learning), all edges in the detected cycle are collected to form a clause stating that at least one must be assigned $\bot$ (line~\ref{alg:noc-dfs:reason}). For instance, in the scenario shown in Figure~\ref{fig:game02b}, the clause $(\neg \mathcal{E}_0 \vee \neg \mathcal{E}_2 \vee \neg \mathcal{E}_4 \vee \neg \mathcal{E}_6 \vee \neg \mathcal{E}_3)$ is generated as the reason for $\mathcal{E}_3 = \bot$ to prevent the opponent cycle.
 
-The complexity \noceager is primarily driven by the DFS traversal over the graph, with additional work performed when a cycle is detected. In the worst case, the algorithm explores every simple path in the graph starting from the initial vertex. This may result in an exponential number of recursive calls in the number of vertices since each branching decision adds a new path to explore. However, in practice, the number of recursive calls is bounded by the number of edges assigned to $\top$ and at most one unassigned edge, significantly reducing the branching factor. Each recursive call performs a constant number of operations, except when a cycle is found (line~\ref{alg:noc-eager:pathcheck}). Nevertheless, because the algorithm may visit multiple paths and cycles, and because each edge can potentially trigger multiple clause generation steps before being fixed, the overall worst-case complexity remains exponential in the size of the graph. This trade-off is justified by the early pruning capabilities enabled by detecting potentially winning opponent cycles before they are fully formed, especially in graphs with many unassigned edges. In typical solver applications, where assignments propagate quickly and many edges are fixed early, the practical runtime of the propagator is significantly better than the theoretical worst case—as demonstrated by the experimental results presented in section \ref{sec:experiments}, where this approach consistently outperforms alternatives in both speed and effectiveness.
+The complexity \nocdfs is primarily driven by the DFS traversal over the graph, with additional work performed when a cycle is detected. In the worst case, the algorithm explores every simple path in the graph starting from the initial vertex. This may result in an exponential number of recursive calls in the number of vertices since each branching decision adds a new path to explore. However, in practice, the number of recursive calls is bounded by the number of edges assigned to $\top$ and at most one unassigned edge, significantly reducing the branching factor. Each recursive call performs a constant number of operations, except when a cycle is found (line~\ref{alg:noc-dfs:pathcheck}). Nevertheless, because the algorithm may visit multiple paths and cycles, and because each edge can potentially trigger multiple clause generation steps before being fixed, the overall worst-case complexity remains exponential in the size of the graph. This trade-off is justified by the early pruning capabilities enabled by detecting potentially winning opponent cycles before they are fully formed, especially in graphs with many unassigned edges. In typical solver applications, where assignments propagate quickly and many edges are fixed early, the practical runtime of the propagator is significantly better than the theoretical worst case. As the experiments in Section~\ref{sec:versions} show, the worst case rarely arises in practice: \nocdfs solves most benchmark instances with a median time comparable to that of the other propagators. Its impact is further mitigated by solving the game from both players' perspectives in parallel (Section~\ref{sec:parallel}): when the search from one side becomes expensive, the search from the other side is often much easier, and the first run to terminate determines the winner.
 
 \subsection{Improved Filtering Strategy for the No-Opponent-Cycle Propagator}
 
-In order to mitigate the exponential behavior of \noceager, we have developed a variant that memorizes cycles and can quickly remove some new cycles. Algorithm \ref{alg:noc-memo} incorporates a parameter $\textit{memo}$ that stores, for each edge, the starting node of an infinite path and the associated highest priority. This information is updated whenever a cycle is found (line~\ref{alg:noc-memo:update}). If $\textit{memo}$ does not contain information about the next edge $e'$, or a new highest priority was found, then the propagator proceeds recursively as before (lines~\ref{alg:noc-memo:check1} and \ref{alg:noc-memo:check2}). Otherwise, it uses the stored information for the new edge (line~\ref{alg:noc-memo:reuse}). 
-This results in polynomial worst-case runtime, since the recursion is now bounded by the number of edges and the number of different priorities. However, the memoization only captures cycles with the same starting node. The propagator may therefore miss some cycles, rendering it incomplete. To preserve completeness, this variant is therefore used in conjunction with the \nocchecker introduced earlier.
+In order to mitigate the exponential behavior of \nocdfs, we have developed a variant that memorizes cycles and can quickly remove some new cycles. Algorithm \ref{alg:noc-memo} incorporates a parameter $\textit{memo}$ that stores, for each edge, the starting node of an infinite path and the associated highest priority. This information is updated whenever a cycle is found (line~\ref{alg:noc-memo:update}). If $\textit{memo}$ does not contain information about the next edge $e'$, or a new highest priority was found, then the propagator proceeds recursively as before (lines~\ref{alg:noc-memo:check1} and \ref{alg:noc-memo:check2}). Otherwise, it uses the stored information for the new edge (line~\ref{alg:noc-memo:reuse}). 
+This results in polynomial worst-case runtime, since the recursion is now bounded by the number of edges and the number of different priorities. However, the memoization only captures cycles with the same starting node. The propagator may therefore miss some cycles, rendering it incomplete. To preserve completeness, this variant is therefore used in conjunction with the \nocscc introduced earlier.
 
 For the example of Figure \ref{fig:game02}, the updated version of \noc stores a tuple $(v=5, m=3)$ on edge $e_5$, indicating that the best priority reachable from this edge is 3 and that the infinite path starts at $v_5$. This prevents the exploration of the subgraph $\{v_4, v_5, v_6\}$ in future stages.
 %
 Remembering cycles is particularly effective in games where the number of cycles favoring $\player$ exceeds those favoring $\opponent$, as demonstrated below in the section on experiments.
 
 \begin{algorithm}[htb]
-\caption{\textbf{\textit{NOCMemo}}}
+\caption{\textbf{\nocmemo}}
 \small
 \textbf{Input}: Vertex list $path_V$,\ Edge list $path_E$,\ Current vertex $v$,\ Current edge $e$,\ Edge variables $\mathcal{E}$,\ Flag $\textit{defined}$,\ Edge table $\textit{memo}$ \\
 \textbf{Output}: $\top$ is valid; $\bot$ otherwise
@@ -580,12 +580,12 @@ Remembering cycles is particularly effective in games where the number of cycles
             \STATE $\textit{def} \gets \mathcal{E}[e'] = \top$
 
             \IF{$(v_{memo}, m_{memo}) = (-1, -1)$}
-                \STATE \textbf{if }not \textit{NOCMemo}($p_V, p_E, w, e', \mathcal{E}, def , \textit{memo}$) \textbf{then return $\bot$} \label{alg:noc-memo:check1}
+                \STATE \textbf{if }not \nocmemo($p_V, p_E, w, e', \mathcal{E}, def , \textit{memo}$) \textbf{then return $\bot$} \label{alg:noc-memo:check1}
             \ELSE
                 \STATE $i_v \gets \textit{index}(v_{memo},\ path_V)$
                 \STATE $m \gets \max\{\Omega(v') \mid v' \in path_V[i_v:]\}$
                 \IF{$m  > m_{memo}$}
-                    \STATE \textbf{if }not \textit{NOCMemo}($p_V, p_E, w, e', \mathcal{E}, def , \textit{memo}$) \textbf{then return $\bot$} \label{alg:noc-memo:check2}
+                    \STATE \textbf{if }not \nocmemo($p_V, p_E, w, e', \mathcal{E}, def , \textit{memo}$) \textbf{then return $\bot$} \label{alg:noc-memo:check2}
                 \ELSE
                     \STATE $\textit{memo}[e] \gets \textit{memo}[e']$ \label{alg:noc-memo:reuse}
                 \ENDIF
@@ -597,7 +597,7 @@ Remembering cycles is particularly effective in games where the number of cycles
 \label{alg:noc-memo}
 \end{algorithm}
 
-The three versions of the \noc propagator can be used to solve parity games, with \nocmemo requiring the \nocchecker.
+The three versions of the \noc propagator can be used to solve parity games, with \nocmemo requiring the \nocscc.
 
 \subsection{Solving for $\player$ and $\opponent$ in Parallel}\label{sec:parallel}
 
@@ -693,34 +693,34 @@ The integer model replaces redundant edge choices with direct index selections, 
 
 \begin{algorithm}[htb]
 \small
-\caption{\textbf{\textit{NOCEagerInt}}}
+\caption{\textbf{\nocdfsint}}
 \textbf{Input}: Vertex list $path_V$,\ Current vertex $v$,\ Former vertex $\textit{last}$,\ Flag $\textit{defined}$ \\
 \textbf{Output}: $\top$ is valid; $\bot$ otherwise
 \begin{algorithmic}[1]
-    \IF{$v \in path_V$} \label{alg:noc-eager-int:pathcheck}
+    \IF{$v \in path_V$} \label{alg:noc-dfs-int:pathcheck}
         \STATE $i_v \gets \textit{index}(v, path_V)$
         \STATE $m \gets \max\{\Omega(v') \mid v' \in path_V[i_v:]\}$
-        \IF{$m \bmod 2 = \opponent$} \label{alg:noc-eager-int:checkopponent}
-            \STATE $\textit{reason} \gets \textit{clausify}(\neg path_V)$ \label{alg:noc-eager-int:reason}
+        \IF{$m \bmod 2 = \opponent$} \label{alg:noc-dfs-int:checkopponent}
+            \STATE $\textit{reason} \gets \textit{clausify}(\neg path_V)$ \label{alg:noc-dfs-int:reason}
 
-            \IF{$\textit{owner}(last)=\player$} \label{alg:noc-eager-int:filtering}
+            \IF{$\textit{owner}(last)=\player$} \label{alg:noc-dfs-int:filtering}
             \STATE $index \gets \textit{idx}_{\textit{last}}(v)$
-            \STATE \textbf{if }not ($\mathcal{V}_{\textit{last}} \gets (\neq index, \textit{reason}))$ \textbf{then return $\bot$} \label{alg:noc-eager-int:filtering-player}
+            \STATE \textbf{if }not ($\mathcal{V}_{\textit{last}} \gets (\neq index, \textit{reason}))$ \textbf{then return $\bot$} \label{alg:noc-dfs-int:filtering-player}
             \ELSE
-                \STATE \textbf{if }not ($\mathcal{V}_{\textit{last}} \gets (0, \textit{reason}))$ \textbf{then return $\bot$} \label{alg:noc-eager-int:filtering-opponent}
+                \STATE \textbf{if }not ($\mathcal{V}_{\textit{last}} \gets (0, \textit{reason}))$ \textbf{then return $\bot$} \label{alg:noc-dfs-int:filtering-opponent}
             \ENDIF
         \ENDIF
-    \ELSIF{$\textit{defined}$} \label{alg:noc-eager-int:defcheck}
+    \ELSIF{$\textit{defined}$} \label{alg:noc-dfs-int:defcheck}
         \IF{$\textit{owner}(v)=\player$}
-            \STATE $\textit{targetSet} \gets \{vE[\mathcal{V}_v]\}$ \label{alg:noc-eager-int:traversal-player}
+            \STATE $\textit{targetSet} \gets \{vE[\mathcal{V}_v]\}$ \label{alg:noc-dfs-int:traversal-player}
         \ELSE
-            \STATE $\textit{targetSet} \gets vE$ \label{alg:noc-eager-int:traversal-opponent}
+            \STATE $\textit{targetSet} \gets vE$ \label{alg:noc-dfs-int:traversal-opponent}
         \ENDIF
 
-        \FOR{$w \in \textit{targetSet}$} \label{alg:noc-eager-int:edgecheck}
+        \FOR{$w \in \textit{targetSet}$} \label{alg:noc-dfs-int:edgecheck}
             \STATE $p_V \gets path_V \cup \{v\}$
-            \STATE $\textit{def} \gets \mathcal{V}[w] > 0$ \label{alg:noc-eager-int:def}
-            \STATE \textbf{if }not \textit{NOCEagerInt}(
+            \STATE $\textit{def} \gets \mathcal{V}[w] > 0$ \label{alg:noc-dfs-int:def}
+            \STATE \textbf{if }not \nocdfsint(
                 $p_V$,
                 $w$,
                 $v$,
@@ -729,19 +729,19 @@ The integer model replaces redundant edge choices with direct index selections, 
     \ENDIF
     \RETURN $\top$
 \end{algorithmic}
-\label{alg:noc-eager-int}
+\label{alg:noc-dfs-int}
 \end{algorithm}
 
 \paragraph{\nooppc Updated:}
 
-Algorithm~\ref{alg:noc-eager-int} updates the eager propagator (\textit{NOCEager}) to operate directly over integer vertex domains ($\mathcal{V}$), eliminating all references to explicit edge variables ($\mathcal{E}$). The core modifications from Algorithm~\ref{alg:noc-eager} focus on conflict propagation and path exploration:
+Algorithm~\ref{alg:noc-dfs-int} updates the eager propagator (\nocdfs) to operate directly over integer vertex domains ($\mathcal{V}$), eliminating all references to explicit edge variables ($\mathcal{E}$). The core modifications from Algorithm~\ref{alg:noc-dfs} focus on conflict propagation and path exploration:
 
-When an illegal opponent cycle is detected, conflict clauses are framed over vertex variables ($\neg path_V$) rather than edge variables ($\neg path_E$). Instead of setting a single Boolean edge variable to false ($\mathcal{E}[e] \gets \bot$), propagation directly prunes the domain of the predecessor vertex $\textit{last}$ based on its owner where for vertices controlled by $\player$ the propagator prunes only the specific index corresponding to the offending successor ($\mathcal{V}_{\textit{last}} \neq \textit{idx}_{\textit{last}}(v)$) (Line~\ref{alg:noc-eager-int:filtering-player}), leaving other outgoing choices open. For opponent vertices, it invalidates the whole outgoing successor vertex, setting $\mathcal{V}_{\textit{last}} \gets 0$ (Line~\ref{alg:noc-eager-int:filtering-opponent}).
+When an illegal opponent cycle is detected, conflict clauses are framed over vertex variables ($\neg path_V$) rather than edge variables ($\neg path_E$). Instead of setting a single Boolean edge variable to false ($\mathcal{E}[e] \gets \bot$), propagation directly prunes the domain of the predecessor vertex $\textit{last}$ based on its owner where for vertices controlled by $\player$ the propagator prunes only the specific index corresponding to the offending successor ($\mathcal{V}_{\textit{last}} \neq \textit{idx}_{\textit{last}}(v)$) (Line~\ref{alg:noc-dfs-int:filtering-player}), leaving other outgoing choices open. For opponent vertices, it invalidates the whole outgoing successor vertex, setting $\mathcal{V}_{\textit{last}} \gets 0$ (Line~\ref{alg:noc-dfs-int:filtering-opponent}).
 
-Furthermore, instead of iterating over all non-false outgoing edges $e' \in \textit{edges}(v)$, line~\ref{alg:noc-eager-int:defcheck} constructs a candidate successor set ($\textit{targetSet}$) based on node ownership:
-For player nodes ($v \in V_{\player}$), traversal is restricted solely to the single successor $vE[\mathcal{V}_v]$ designated by the integer variable (Line~\ref{alg:noc-eager-int:traversal-player}) and for opponent nodes ($v \in V_{\opponent}$), the algorithm branches across all outgoing successors $vE$ (Line~\ref{alg:noc-eager-int:traversal-opponent}).
+Furthermore, instead of iterating over all non-false outgoing edges $e' \in \textit{edges}(v)$, line~\ref{alg:noc-dfs-int:defcheck} constructs a candidate successor set ($\textit{targetSet}$) based on node ownership:
+For player nodes ($v \in V_{\player}$), traversal is restricted solely to the single successor $vE[\mathcal{V}_v]$ designated by the integer variable (Line~\ref{alg:noc-dfs-int:traversal-player}) and for opponent nodes ($v \in V_{\opponent}$), the algorithm branches across all outgoing successors $vE$ (Line~\ref{alg:noc-dfs-int:traversal-opponent}).
 
-Additionally, vertex assignment status ($\textit{def}$) is determined by verifying whether the target node is active ($\mathcal{V}[w] > 0$), replacing the Boolean edge evaluation ($\mathcal{E}[e'] = \top$) (Line~\ref{alg:noc-eager-int:def}).
+Additionally, vertex assignment status ($\textit{def}$) is determined by verifying whether the target node is active ($\mathcal{V}[w] > 0$), replacing the Boolean edge evaluation ($\mathcal{E}[e'] = \top$) (Line~\ref{alg:noc-dfs-int:def}).
 
 \subsection{Search Strategies and Game-Specific Heuristics}\label{sec:search_heuristics}
 
@@ -764,7 +764,7 @@ When \nocbrancher returns $\text{null}$, the variables that remain unfixed, whic
 
 \begin{algorithm}[htb]
 \small
-\caption{\textbf{\textit{NOCBrancherBool}}}
+\caption{\textbf{\nocbrancherbool}}
 \textbf{Input}: Game graph $G$, vertex variables $\mathcal{V}$, edge variables $\mathcal{E}$, target player $\player$ \\
 \textbf{Output}: Decision variable $\mathcal{E}_e$ to branch on, or $\text{null}$ if finished
 \begin{algorithmic}[1]
@@ -784,7 +784,7 @@ When \nocbrancher returns $\text{null}$, the variables that remain unfixed, whic
 
 \begin{algorithm}[htb]
 \small
-\caption{\textbf{\textit{NOCBrancherInt}}}
+\caption{\textbf{\nocbrancherint}}
 \textbf{Input}: Game graph $G$, vertex integer variables $\mathcal{V}$, target player $\player$ \\
 \textbf{Output}: Decision variable $\mathcal{V}_v$ to branch on, or $\text{null}$ if finished
 \begin{algorithmic}[1]
@@ -849,7 +849,7 @@ Corollary~\ref{cor:duality} justifies the parallel scheme of Section~\ref{sec:pa
 
 \section{Experiments and Evaluation}\label{sec:experiments}
 
-To evaluate our approach, we implemented our method based on \noc propagators using the Constraint Programming (CP) solver Chuffed (version 0.12.1)~\citep{chuffed:2018} and Google OR-Tools (version 9.15)~\citep{Perron:2024}. We used MiniZinc~\citep{DBLP:conf/cp/NethercoteSBBDT07} to model a CP baseline based on progress measures (Section~\ref{sec:cp-smt}).
+To evaluate our approach, we implemented our method based on \noc propagators using the Constraint Programming (CP) solver Chuffed (version 0.12.1)~\citep{chuffed:2018} and Google OR-Tools (version 9.15)~\citep{Perron:2024}. For the comparison between versions of \noc (Section~\ref{sec:versions}), we also ran \noc with the CP solver Gecode, the SAT solver CaDiCaL, and SoNar-CP, an experimental CP solver based on MiniSat and extended with support for external propagators \citep{Hernandez:Github:SoNarCP:2025}. We used MiniZinc~\citep{DBLP:conf/cp/NethercoteSBBDT07} to model a CP baseline based on progress measures (Section~\ref{sec:cp-smt}).
 
 For comparison, we employed several external state-of-the-art solvers: 
 \begin{itemize}
@@ -858,7 +858,7 @@ For comparison, we employed several external state-of-the-art solvers:
     \item State-of-the-Art (SOTA) Parity Game Solvers: We incorporated Oink (actual GitHub version) \citep{vanDijk:2018}, which includes several high-performance algorithms including Priority Promotion ($\textbf{PP}$ and $\textbf{PP+}$) and Parys' improvements ($\textbf{PAR}$). We also included the Zielonka Recursive Algorithm ($\textbf{ZRA}$), with an improved attractor strategy as detailed by \citet{Aggarwal:2023}, which offers better performance. 
 \end{itemize}
 
-All experiments were conducted on a cluster with Intel Xeon 8260 CPUs (24 cores, non-hyperthreaded) with 268.55 GB of RAM, running Linux. Each instance was strictly limited to 16 GB of RAM and 2 Core. The complete source code, including implementations and experimental setups, is available online~\citep{Hernandez:Github:NoOpponentCycle:2026}. Unless stated otherwise, \noc refers to the Boolean encoding solved with Chuffed, using the \noceager propagator and the reachability-guided \nocbrancher (\textsf{Reach}), with the $\even$ and $\odd$ perspectives run in parallel (Section~\ref{sec:parallel}) as two threads sharing the same single core; the reported time is the wall-clock time until the first thread terminates. Other configurations are compared in Tables~\ref{tab:bool_int} and~\ref{tab:branch_bool}.
+All experiments were conducted on a cluster with Intel Xeon 8260 CPUs (24 cores, non-hyperthreaded) with 268.55 GB of RAM, running Linux. Each instance was strictly limited to 16 GB of RAM and 2 Core. The complete source code, including implementations and experimental setups, is available online~\citep{Hernandez:Github:ConstraintParityGames:2026}. Unless stated otherwise, \noc refers to the Boolean encoding solved with Chuffed, using the \nocscc propagator and the reachability-guided \nocbrancher (\textsf{Reach}), with the $\even$ and $\odd$ perspectives run in parallel (Section~\ref{sec:parallel}) as two threads sharing the same single core; the reported time is the wall-clock time until the first thread terminates. Other configurations are compared in Tables~\ref{tab:versions_reach} and~\ref{tab:versions_default}.
 
 We evaluated all algorithms using a standard benchmark set commonly employed in parity game research, drawing from the PGSolver Library \citep{Friedmann:2017} and the Benchmarks for Parity Games \citep{Keiren:2015}. The games were classified into four categories:
 
@@ -902,8 +902,6 @@ PM-SAT(MiniSat) &  1 & 0.721 & 116.390        &  7 & 4.820 & 105.860        & 22
 \end{table}
 
 
-
-
 Table~\ref{tab:smallgames} evaluates the performance of \noc against two primary baselines on small benchmark instances: (1) constraint-based approaches that encode the progress measure into CNF~\citep{Heljanko:2012} and solve the resulting SAT problem with CaDiCaL, Kissat, and MiniSat (denoted PM-SAT), and (2) specialized, non-constraint-based solvers, including the \zra algorithm (Improved Attractor) and various Oink configurations (PP, PP+, PAR).
 
 Overall, \noc substantially outperforms all PM-SAT configurations: it solves $137$ of the $138$ instances, whereas PM-SAT solves between $55$ and $62$, and its total PAR2 time ($1.004$\,s) is between $66\times$ and $73\times$ lower than theirs, with gaps of two to three orders of magnitude on \textsf{ModelCh}, \textsf{PGSolver} and \textsf{RandomG}. PM-SAT struggles most on \textsf{EquivalenceCh}, where it fails on $91\%$ to $97\%$ of the instances. Against the specialized algorithms, \noc remains competitive: on these small games all methods solve almost every instance in a fraction of a second, so the differences between them are small in absolute terms. Over the instances it solves, \noc needs on average $0.135$\,s, against $0.044$--$0.069$\,s for \zra and the Oink variants, and its median time ($0.023$\,s) is essentially the same as that of \zra ($0.022$\,s). The gap on \textsf{ModelCh} is about $0.1$\,s per instance, and on \textsf{PGSolver} and \textsf{RandomG} \noc stays within $2$\,ms of the fastest Oink variant. The only notable difference is a single \textsf{EquivalenceCh} instance on which \noc reaches the timeout, which accounts for most of its PAR2 time on that set ($3.904$\,s); on the remaining $32$ instances of that set its mean time is $0.276$\,s. This is a strong result for a general-purpose constraint solver competing with algorithms designed specifically for parity games.
@@ -937,6 +935,65 @@ Overall, \noc is the most robust solver on these instances: it is the only metho
 
 All reported runtimes are wall-clock times that include both the solver execution time and the internal problem-preparation time (excluding I/O operations such as file reading), and are subject to the 60s timeout. The only exception is PM-SAT: generating the CNF encoding of the progress measure is substantially more expensive than solving it, and was not a primary target of optimization in this work, so we allowed an additional 600 seconds for the encoding. The reported PM-SAT times are therefore a lower bound on the total cost of this approach, and including the total encoding time would only widen the gap with \noc.
 
+\subsection{Comparison between different versions of \noc}\label{sec:versions}
+
+Tables~\ref{tab:versions_reach} and~\ref{tab:versions_default} compare the variants of \noc over all $310$ small- and large-scale instances, varying the encoding (Boolean or integer), the solver engine, the propagator (\textsf{scc}, \textsf{memo+scc} and \textsf{dfs}) and the branching strategy (the reachability-guided \nocbrancher in Table~\ref{tab:versions_reach}, and the default brancher of each solver in Table~\ref{tab:versions_default}). The default brancher selects the first unassigned variable in input order and tries $\top$ first in the Boolean encoding, or the smallest value first in the integer encoding; the exception is CaDiCaL, which uses its own activity-based heuristic (VSIDS/VMTF with saved phases). The median solving time lies between $0.034$\,s and $0.044$\,s for every configuration, so most instances are easy for all variants, and the differences between them are driven by the harder instances.
+
+\begin{table}[ht]
+\centering
+\caption{Performance of \noc variants using the reachability-guided \nocbrancher (\textsf{Reach}), for each encoding, solver engine and propagator, over all $310$ small- and large-scale instances. \#~is the number of instances solved, Mean is the average time (in seconds) over the solved instances, and PAR2 is the average time (in seconds) using PAR2 scoring with a 60s timeout. The best PAR2 time for each propagator is shown in bold. The highlighted row is the default configuration of \noc used in Tables~\ref{tab:smallgames} and~\ref{tab:biggames}.}
+
+\setlength{\tabcolsep}{1.2mm}
+{\small
+\begin{tabular}{ll|rrr|rrr|rrr}
+\toprule
+\textbf{Encoding} & \textbf{Solver} & \multicolumn{3}{c|}{\textsf{\nocscc}} & \multicolumn{3}{c|}{\textsf{\nocmemo+\nocscc}} & \multicolumn{3}{c}{\textsf{\nocdfs}} \\
+ & & \# & Mean & PAR2 & \# & Mean & PAR2 & \# & Mean & PAR2 \\
+\midrule
+\rowcolor{gray!20}
+Boolean & Chuffed  & 309 & 1.587 & \textbf{1.969} & 307 & 1.642 & 2.787 & 298 & 1.332 & \textbf{5.926} \\
+        & CaDiCaL  & 298 & 1.513 & 6.100 & 296 & 1.654 & 6.998 & 294 & 1.497 & 7.613 \\
+        & SoNar    & 308 & 1.592 & 2.356 & 308 & 1.694 & \textbf{2.457} & 297 & 1.253 & 6.233 \\
+\midrule
+Integer & Chuffed  & 302 & 1.415 & 4.476 & 302 & 1.667 & 4.721 & 295 & 1.377 & 7.117 \\
+        & OR-Tools & 302 & 1.460 & 4.520 & 302 & 1.548 & 4.605 & 295 & 1.307 & 7.051 \\
+        & Gecode   & 301 & 1.799 & 5.231 & 302 & 1.678 & 4.731 & 293 & 1.333 & 7.841 \\
+\bottomrule
+\end{tabular}
+}
+\label{tab:versions_reach}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\caption{Performance of \noc variants using the default brancher of each solver, for each encoding, solver engine and propagator, over all $310$ small- and large-scale instances. \#~is the number of instances solved, Mean is the average time (in seconds) over the solved instances, and PAR2 is the average time (in seconds) using PAR2 scoring with a 60s timeout. The best PAR2 time for each propagator is shown in bold.}
+
+\setlength{\tabcolsep}{1.2mm}
+{\small
+\begin{tabular}{ll|rrr|rrr|rrr}
+\toprule
+\textbf{Encoding} & \textbf{Solver} & \multicolumn{3}{c|}{\textsf{\nocscc}} & \multicolumn{3}{c|}{\textsf{\nocmemo+\nocscc}} & \multicolumn{3}{c}{\textsf{\nocdfs}} \\
+ & & \# & Mean & PAR2 & \# & Mean & PAR2 & \# & Mean & PAR2 \\
+\midrule
+Boolean & Chuffed  & 300 & 1.645 & \textbf{5.463} & 299 & 1.676 & \textbf{5.875} & 294 & 1.136 & \textbf{7.271} \\
+        & CaDiCaL  & 292 & 2.382 & 9.212 & 293 & 2.113 & 8.578 & 294 & 1.420 & 7.540 \\
+        & SoNar    & 299 & 1.588 & 5.789 & 299 & 1.683 & 5.881 & 294 & 1.217 & 7.348 \\
+\midrule
+Integer & Chuffed  & 297 & 1.658 & 6.621 & 299 & 2.044 & 6.229 & 293 & 1.384 & 7.889 \\
+        & OR-Tools & 299 & 1.634 & 5.834 & 298 & 1.831 & 6.405 & 293 & 1.339 & 7.846 \\
+        & Gecode   & 295 & 1.980 & 7.690 & 298 & 1.868 & 6.441 & 291 & 1.432 & 8.699 \\
+\bottomrule
+\end{tabular}
+}
+\label{tab:versions_default}
+\end{table}
+
+\paragraph{Branching strategy.} The reachability-guided \nocbrancher is the most influential design choice. With the \nocscc and \nocmemoscc propagators, it improves both the number of solved instances and the PAR2 time for every engine and encoding; it raises the number of solved instances from $300$ to $309$ and reduces the PAR2 time from $5.463$\,s to $1.969$\,s. With \nocdfs, the improvement is smaller, and CaDiCaL obtains a slightly lower PAR2 time with its default brancher ($7.540$\,s vs.\ $7.613$\,s).
+
+\paragraph{Encoding and solver engine.} The Boolean encoding solved with a lazy clause generation solver gives the best results: with \nocbrancher and \nocscc, Chuffed solves $309$ instances and SoNar $308$, against at most $302$ for any engine on the integer encoding. The Boolean encoding does not benefit every engine equally, however: CaDiCaL solves only $298$ instances with a PAR2 time of $6.100$\,s, behind all three integer engines, whose PAR2 times range from $4.476$\,s (Chuffed) to $5.231$\,s (Gecode). With the default brancher, Chuffed on the Boolean encoding obtains the lowest PAR2 time for all three propagators.
+
+\paragraph{Propagator.} \nocscc and \nocmemoscc perform similarly: \nocscc obtains the lower PAR2 time in eight of the twelve configurations, including all Boolean configurations under \nocbrancher, while \nocmemoscc is better with Gecode under both branching strategies, and with CaDiCaL and integer Chuffed under the default brancher. \nocdfs solves fewer instances ($291$--$298$) and obtains higher PAR2 times ($5.926$--$8.699$\,s) than the other two propagators in every configuration except CaDiCaL with its default brancher, even though its mean time over the solved instances is always the lowest. This is because the mean only covers the solved instances, which for \nocdfs exclude the harder ones that the other propagators solve. These results justify the default configuration of \noc used in the rest of the evaluation: the Boolean encoding, solved with Chuffed, using \nocscc and \nocbrancher.
+
 \subsection{Comparison with CP and SMT encodings of the progress measure}\label{sec:cp-smt}
 
 The comparison above covers SAT encodings of the progress measure. To complete the picture of constraint-based approaches, we also compare \noc against encodings that hand the progress measure to more expressive solvers: a MiniZinc CP model that expresses the progress measure using integer variables and constraints, solved by Gecode and CP-SAT, and the SMT model of Section~\ref{sec:smt} that implements the progress measure in difference logic, solved by Z3. In this experiment, \noc was run with the \nocmemo propagator in Chuffed, and all approaches solved the game from Player~$\even$'s perspective only; that is, \noc did not use the parallel search over both players' perspectives described in Section~\ref{sec:parallel}. We use Jurdziński games, which allow the size of the graph to be varied systematically: $J_{\ell,10}$ has 10 blocks and $\ell \in \{10, 20, \dots, 80\}$ levels.
@@ -965,154 +1022,38 @@ $\ell$ & \textbf{Chuffed}(\nocmemo) & \textbf{MiniZinc}(Gecode) & \textbf{MiniZi
 
 Table~\ref{tab:cp-cp} shows that \noc outperforms all three progress-measure approaches by two to three orders of magnitude, and that the gap widens with the size of the game: at 80 levels, \noc needs $0.17$\,s, whereas CP-SAT needs $88.89$\,s, Z3 needs $111.80$\,s, and Gecode exceeds the 5-minute limit. Among the baselines, Z3 is the fastest on small games, but CP-SAT scales better beyond 60 levels. The progress-measure encodings are also expensive in memory: MiniZinc with Gecode used over 256\,GB to complete the larger instances, so, as in the memory experiment of Section~\ref{sec:memory}, these runs were not subject to the 8\,GB limit. Together with Table~\ref{tab:smallgames}, these results show that \noc outperforms SAT-, CP- and SMT-based encodings of the progress measure.
 
-\subsection{Comparison between different versions of \noc}
+\subsection{Analysis of Player Duality}\label{sec:duality}
+
 \begin{table}[ht]
 \centering
-\caption{Performance comparison between Boolean and Integer encodings of \noc using Chuffed and OR-Tools. PTime is the preparation time and STime the solving time (in seconds). Bold values mark the lowest PTime and STime in each suite. Same configuration as Table~\ref{tab:biggames}.}
+\caption{Performance of \noc (Boolean encoding, Chuffed, \nocbrancher) on the small-scale instances when solving the game only from the perspective of Player~$\even$ or only from the perspective of Player~$\odd$, that is, without the parallel search of Section~\ref{sec:parallel}. For each category, the number of instances is given in parentheses; \#~is the number of instances solved, and PAR2 is the average time (in seconds) using PAR2 scoring with a 60s timeout.}
+
 \setlength{\tabcolsep}{1.2mm}
-{\small 
-\begin{tabular}{cl|rrr|rrr|rrr|rrr}
+{\small
+\begin{tabular}{ll|rr|rr|rr|rr}
 \toprule
-\multicolumn{2}{c|}{\textbf{Solver}} & \multicolumn{3}{c|}{\textbf{EquivalenceCh}} & \multicolumn{3}{c|}{\textbf{ModelCh}} & \multicolumn{3}{c|}{\textbf{PGSolver}} & \multicolumn{3}{c}{\textbf{RandomG}} \\
-& & PTime & STime & Solved & PTime & STime & Solved & PTime & STime & Solved & PTime & STime & Solved \\
+\textbf{Propagator} & \textbf{Perspective} & \multicolumn{2}{c|}{\textbf{EquivalenceCh} (33)} & \multicolumn{2}{c|}{\textbf{ModelCh} (57)} & \multicolumn{2}{c|}{\textbf{PGSolver} (23)} & \multicolumn{2}{c}{\textbf{RandomG} (25)} \\
+ & & \# & PAR2 & \# & PAR2 & \# & PAR2 & \# & PAR2 \\
 \midrule
-\multirow{2}{*}{\rotatebox[origin=c]{90}{\textbf{Bool}}} 
-& Chuffed & 21.936 & \textbf{ 0.113} & 36/36 
-          &  7.689 & \textbf{ 0.030} & 33/33 
-          &  3.006 & \textbf{ 4.978} & 52/53 
-          &  0.289 & \textbf{ 0.094} & 50/50 \\
-& ORTools & 41.576 & 28.391 & 36/36 
-          & 14.472 & 13.246 & 32/33 
-          &  3.578 & 43.513 & 34/53 
-          &  0.296 &  3.027 & 49/50 \\
+\nocscc & $\even$ & 28 & 18.357 & 57 & 0.170 & 23 & 0.002 & 25 & 0.000 \\
+ & $\odd$ & 32 & 3.928 & 53 & 8.688 & 23 & 0.002 & 25 & 0.000 \\
 \midrule
-\multirow{2}{*}{\rotatebox[origin=c]{90}{\textbf{Int}}} 
-& Chuffed & \textbf{16.107} & 99.565 &  8/36 
-          & \textbf{ 6.225} & 66.405 & 17/33 
-          & \textbf{ 1.357} &  7.436 & 51/53 
-          & \textbf{ 0.141} &  1.176 & 50/50 \\
-& ORTools & 73.646 & 99.406 & 32/36 
-          & 25.097 &  6.386 & 33/33 
-          &  4.320 &  9.995 & 49/53 
-          &  0.405 &  2.847 & 49/50 \\
+\nocmemoscc & $\even$ & 28 & 18.366 & 57 & 0.981 & 23 & 0.002 & 25 & 0.000 \\
+ & $\odd$ & 32 & 3.986 & 53 & 8.603 & 23 & 0.002 & 25 & 0.000 \\
+\midrule
+\nocdfs & $\even$ & 29 & 15.007 & 53 & 8.530 & 23 & 0.131 & 25 & 0.000 \\
+ & $\odd$ & 30 & 11.073 & 53 & 8.569 & 23 & 0.002 & 25 & 0.000 \\
 \bottomrule
 \end{tabular}
 }
-\label{tab:bool_int}
+\label{tab:duality}
 \end{table}
 
-In the context of competitive parity game solving against state-of-the-art tools, the primary evaluation metric is the total execution time ($\textsf{TTime} = \textsf{PTime} + \textsf{STime}$). Our experimental evaluation proceeds in two phases: comparing the encoding paradigms and assessing the underlying solver engines.
+Table~\ref{tab:duality} isolates the two searches that \noc runs in parallel: each row reports the results of solving the game only from the perspective of Player~$\even$ or only from that of Player~$\odd$, on the small-scale instances.
 
-With Chuffed, the Boolean formulation clearly outperforms the Integer encoding in solving tractability and overall coverage. On structured instances (\textsf{EquivalenceCh} and \textsf{ModelCh}), the Boolean model allows the solver to find solutions almost immediately ($\textsf{STime} < 0.12\,\text{s}$ with Chuffed). Conversely, the Integer model causes severe thrashing during search, driving Chuffed's $\textsf{STime}$ up to $99.565\,\text{s}$ and resulting in widespread timeouts. Although the Integer model reduces preparation overhead ($\textsf{PTime}$) for Chuffed by 19--55\%, this gain is small compared to the resulting penalty in search time. Consequently, with Chuffed the Boolean encoding provides the lowest end-to-end $\textsf{TTime}$.
+\paragraph{Asymmetry between the two perspectives.} The cost of solving a game depends strongly on the perspective from which it is solved, and which perspective is easier depends on the benchmark family. With \nocscc, the $\even$ search solves only $28$ of the $33$ \textsf{EquivalenceCh} instances, with a PAR2 time of $18.357$\,s, while the $\odd$ search solves $32$ with a PAR2 time of $3.928$\,s, almost $5\times$ lower. On \textsf{ModelCh} the situation is reversed: the $\even$ search solves all $57$ instances with a PAR2 time of $0.170$\,s, while the $\odd$ search leaves $4$ instances unsolved and its PAR2 time rises to $8.688$\,s, about $50\times$ higher. \nocmemoscc shows the same pattern ($18.366$\,s vs.\ $3.986$\,s on \textsf{EquivalenceCh}, and $0.981$\,s vs.\ $8.603$\,s on \textsf{ModelCh}). On \textsf{PGSolver} and \textsf{RandomG}, both perspectives solve every instance in a few milliseconds.
 
-The performance of the solvers depends heavily on the chosen encoding. Chuffed is clearly superior for the Boolean model, achieving faster compilation times and solving times between $8\times$ (\textsf{PGSolver}) and over $400\times$ (\textsf{ModelCh}) lower than OR-Tools (solving $171/172$ vs.\ $151/172$ instances). However, OR-Tools displays higher robustness over the Integer representation, successfully solving $163/172$ instances compared to Chuffed's $126/172$, and maintaining a low $\textsf{STime}$ of $6.386\,\text{s}$ on \textsf{ModelCh}. Nonetheless, because OR-Tools consistently introduces higher $\textsf{PTime}$ overhead, the combination of the \textbf{Boolean encoding with Chuffed} delivers the best overall competitive performance.
-
-\def\sat#1{\sathelper#1\relax}
-\def\sathelper#1 #2 #3\relax{%
-  \textnormal{%
-    \makebox[1.0em][r]{#1}$|$\makebox[1.0em][r]{#2}$|$\makebox[1.0em][l]{#3}%
-  }%
-}
-
-\begin{table}[ht]
-\centering
-\caption{Performance comparison of \noc across three heuristic search strategies under Boolean and Integer encodings using Chuffed and OR-Tools. Same configuration as Table~\ref{tab:bool_int}.}
-
-\setlength{\tabcolsep}{3.8pt}
-
-\begin{tabular}{cc|l|rrr|rrr|rrr|rrr}
-\toprule
-\multicolumn{2}{c|}{\textbf{Solver}} & \textbf{Strategy} & 
-        \multicolumn{3}{c|}{\textbf{EquivalenceCh}($N{=}36$)} & 
-        \multicolumn{3}{c|}{\textbf{ModelCh}($N{=}33$)} & 
-        \multicolumn{3}{c|}{\textbf{PGSolver}($N{=}53$)} & 
-        \multicolumn{3}{c}{\textbf{RandomG}($N{=}50$)} \\
-& & 
-  & \multicolumn{1}{c}{\even} & \multicolumn{1}{c}{\odd} & \multicolumn{1}{r|}{\sat{S U T}} 
-  & \multicolumn{1}{c}{\even} & \multicolumn{1}{c}{\odd} & \multicolumn{1}{r|}{\sat{S U T}} 
-  & \multicolumn{1}{c}{\even} & \multicolumn{1}{c}{\odd} & \multicolumn{1}{r|}{\sat{S U T}} 
-  & \multicolumn{1}{c}{\even} & \multicolumn{1}{c}{\odd} & \multicolumn{1}{r}{\sat{S U T}}  \\
-\midrule
-\multirow{6}{*}{\rotatebox[origin=c]{90}{\textbf{Boolean}}} 
-& \multirow{3}{*}{\rotatebox[origin=c]{90}{Chuffed}} 
-& ValMin  & 19 & 17 & \sat{0 36 0} 
-          &  6 & 28 & \sat{0 33 0} 
-          & 31 & 45 & \sat{2 50 1} 
-          & 46 & 47 & \sat{5 45 0} \\
-
-& & Reach   & \textbf{36} & \textbf{36} & \sat{0 36 0} 
-            & \textbf{33} & \textbf{33} & \sat{0 33 0} 
-            & \textbf{31} & \textbf{47} & \sat{3 49 1} 
-            & 32 & 37 & \sat{0 49 1} \\
-            
-& & Rand    & 19 & 17 & \sat{0 36 0} 
-            &  6 & 27 & \sat{0 33 0} 
-            & 28 & 30 & \sat{1 36 16} 
-            & \textbf{49} & \textbf{48} & \sat{3 47 0} \\
-
-\cmidrule{2-15}
-& \multirow{3}{*}{\rotatebox[origin=c]{90}{ORTools}} 
-& ValMin    & 28 & 28 & \sat{0 36 0} 
-            & 30 & 31 & \sat{0 32 1} 
-            & \textbf{27} & 32 & \sat{0 34 19}
-            & \textbf{46} & 38 & \sat{3 46 1} \\
-
-& & Reach   & \textbf{36} & \textbf{36} & \sat{9 27 0} 
-            & \textbf{32} & \textbf{32} & \sat{13 19 1}
-            &         21  & \textbf{39} & \sat{7 39 7}
-            & 16 & 34 & \sat{0 49 1} \\
-            
-& & Rand    & 13 & 12 & \sat{0 21 15}
-            & 12 & 27 & \sat{0 31 2}
-            & 25 & 28 & \sat{0 34 19}
-            & 40 & \textbf{43} & \sat{3 46 1} \\
-\midrule
-\multirow{6}{*}{\rotatebox[origin=c]{90}{\textbf{Integer}}} 
-& \multirow{3}{*}{\rotatebox[origin=c]{90}{Chuffed}} 
-& ValMin    &  8 &  0 & \sat{0 8 28} 
-            &  3 & 15 & \sat{0 17 16} 
-            & 29 & \textbf{48} & \sat{3 48 2}
-            & 47 & 46 & \sat{6 44 0} \\
-
-& & Reach   & \textbf{ 9} & \textbf{ 9} & \sat{1 8 27} 
-            & \textbf{22} & \textbf{22} & \sat{16 17 0}
-            & 29 & 47 & \sat{9 41 3}
-            & 32 & 37 & \sat{0 49 1} \\
-            
-& & Rand    &  8 &  1 & \sat{0 9 27}
-            &  4 & 19 & \sat{0 23 10}
-            & \textbf{31} & 32 & \sat{5 30 18}
-            & \textbf{48} & \textbf{48} & \sat{4 46 0} \\
-
-\cmidrule{2-15}
-& \multirow{3}{*}{\rotatebox[origin=c]{90}{ORTools}} 
-& ValMin    & 25 & 30 & \sat{0 32 4}
-            & 31 & \textbf{32} & \sat{0 33 0} 
-            & \textbf{27} & 47 & \sat{5 44 4}
-            & \textbf{47} & \textbf{41} & \sat{3 46 1} \\
-
-& & Reach   & \textbf{31} & \textbf{32} & \sat{6 26 4}
-            & \textbf{33} & 31 & \sat{9 24 0}
-            & 25 & \textbf{48} & \sat{8 42 3} 
-            & 17 & 34 & \sat{0 49 1} \\
-            
-& & Rand    & 13 & 12 & \sat{0 21 15}
-            & 16 & 26 & \sat{0 31 2} 
-            & 27 & 28 & \sat{1 31 21}
-            & 44 & 37 & \sat{2 46 2} \\
-\bottomrule
-\end{tabular}
-\label{tab:branch_bool}
-\end{table}
-
-\subsection{Analysis of Search Strategies and Player Duality}
-Table~\ref{tab:branch_bool} breaks down the parallel execution of \noc into its dual search threads ($\even$ and $\odd$) and details the terminal resolution status \textbf{Satisfiable | Unsatisfiable | Timeout} ($\textsf{S}|\textsf{U}|\textsf{T}$). Columns $\even$ and $\odd$ give the number of instances solved within the timeout by the thread searching from each player's perspective, while $\textsf{S}|\textsf{U}|\textsf{T}$ reports the outcome of the first thread to terminate.
-
-\paragraph{Player Duality and UNSAT-Driven Resolution.}
-Across all benchmark suites, problem resolution is overwhelmingly driven by unsatisfiability refutations ($\textsf{U}$) rather than direct satisfiable assignments ($\textsf{S}$). For instance, in \textsf{EquivalenceCh} and \textsf{ModelCh}, all completed instances under Boolean Chuffed are resolved exclusively through unsatisfiability proofs ($\textsf{U} = 36$ and $\textsf{U} = 33$, respectively, with $\textsf{S} = 0$). In two-player zero-sum parity games, establishing that one player cannot satisfy their winning condition immediately confirms the opponent's victory. Because refutation complexity varies depending on which player's winning condition is formulated, executing the $\even$ and $\odd$ perspectives in parallel ensures the solver terminates as soon as the faster UNSAT proof is established. Solvers equipped with lazy clause generation (such as Chuffed) exploit this asymmetry effectively by learning compact nogoods from conflict subtrees, yielding zero timeouts ($\textsf{T}{=}0$) across multiple benchmark sets.
-
-\paragraph{Heuristic Specialization.}
-The structural reachability heuristic (\textsf{Reach}) provides the highest per-thread consistency on structured benchmarks: with the Boolean encoding and Chuffed, both the $\even$ and $\odd$ threads solve all \textsf{EquivalenceCh} and \textsf{ModelCh} instances, whereas under \textsf{ValMin} and \textsf{Rand} each thread solves only part of them. Crucially, while refutation via unsatisfiability remains the predominant resolution pathway across all suites, the reachability heuristic significantly enhances the solver's ability to identify direct satisfying assignments ($\textsf{S}$). By guiding search decisions along feasible game transitions rather than relying on arbitrary value orderings, \textsf{Reach} constructs valid winning strategies far more effectively—evident in \textsf{EquivalenceCh} and \textsf{ModelCh} under OR-Tools, where SAT-derived solutions increase noticeably (e.g., reaching $\textsf{S} = 9$ and $\textsf{S} = 13$, compared to $\textsf{S} = 0$ under \textsf{ValMin}). Conversely, with Chuffed, randomized branching (\textsf{Rand}) yields the highest per-thread solved counts on unstructured topologies (\textsf{RandomG}), suggesting that it avoids pathological search traps in dense random graphs where topological reachability offers little guidance.
+\paragraph{Benefit of the parallel search.} Because the instances that are hard from one perspective are often easy from the other, running both searches in parallel combines their strengths. With \nocscc, each perspective alone solves $133$ of the $138$ instances, whereas the parallel search solves $137$ (Table~\ref{tab:smallgames}), and its PAR2 time matches that of the faster perspective in each family: $3.904$\,s on \textsf{EquivalenceCh}, close to the $\odd$ search, and $0.169$\,s on \textsf{ModelCh}, close to the $\even$ search. The two perspectives of \nocdfs are less complementary: on \textsf{ModelCh}, both leave $4$ instances unsolved with similar PAR2 times ($8.530$\,s and $8.569$\,s), and on \textsf{EquivalenceCh} the gap between them is narrower ($15.007$\,s vs.\ $11.073$\,s). In this case, the parallel search has little room to compensate for the weaker propagation, which is consistent with \nocdfs solving fewer instances than the other two propagators in Section~\ref{sec:versions}.
 
 \subsection{Resource Utilization Analysis}\label{sec:memory}
 
