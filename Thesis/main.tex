@@ -1,0 +1,196 @@
+%!TEX program = xelatex
+% =============================================================================
+% Monash University Thesis Template
+% Updated: April 2026
+%
+% GETTING STARTED
+% Compiler: XeLaTeX
+% In Overleaf: File → Settings → Compiler → select XeLaTeX
+
+% To use this template, choose one of the following options:
+%   1. File → Make a Copy (to save a copy to your Overleaf account)
+%   2. File → Download as source (.zip), then from the Overleaf
+%      home page select New Project → Upload Project
+% =============================================================================
+
+% --- Document Class ---
+% Use 'oneside' for digital submission (default).
+% For double-sided printing, change to: twoside
+\documentclass[12pt, a4paper, oneside]{book}
+
+% =============================================================================
+% PRESCRIBED SETTINGS (Front Matter)
+% These settings are required by Monash University for the preliminary pages.
+% Do not modify this section.
+% =============================================================================
+
+\usepackage[a4paper, margin=16mm, includehead, includefoot]{geometry}
+\usepackage{fontspec}
+
+% Front matter font: Arial 12pt (prescribed by Monash)
+\setmainfont[Path=template/fonts/,
+  BoldFont=arialbd.ttf,
+  ItalicFont=ariali.ttf,
+  BoldItalicFont=arialbi.ttf
+]{arial.ttf}
+
+% =============================================================================
+% CUSTOMISABLE SETTINGS (Chapter 1 onwards)
+% From Chapter 1 onwards, Monash does not prescribe the font or font size.
+% You may change the main body font below if you prefer something other than
+% Arial. Some common choices:
+%
+%   \setmainfont{Times New Roman}
+%   \setmainfont{Latin Modern Roman}
+%   \setmainfont{Palatino}
+%
+% To use a different font from Chapter 1 onwards, define it here and apply it
+% at the start of \mainmatter in the document body below.
+% =============================================================================
+
+% =============================================================================
+% REFERENCING
+% Choose ONE referencing style below by uncommenting your preferred option.
+% The style is not prescribed by Monash — use whichever is standard in your
+% discipline. For more options, see: 
+% https://overleaf.com/learn/latex/Questions/Which_BibTeX_Styles_are_Available_on_Overleaf%3F
+% =============================================================================
+
+\bibliographystyle{acm}                    % ACM
+%\bibliographystyle{IEEEtran}              % IEEE
+%\bibliographystyle{apacite}               % APA
+\renewcommand{\bibname}{References}
+
+% =============================================================================
+% PACKAGES
+% =============================================================================
+
+% --- Tables and Figures ---
+\usepackage[table]{xcolor}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{adjustbox}
+\usepackage{tabularx}
+\usepackage{placeins}
+\usepackage[singlelinecheck=false]{caption}
+
+% --- Mathematics ---
+\usepackage{mathtools}
+\usepackage{amssymb, amsfonts}
+
+% --- Links and URLs ---
+\usepackage{url}
+\urlstyle{same}  % Use the same font for URLs as the surrounding text
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    citecolor=blue,
+    filecolor=magenta,
+    urlcolor=blue,
+}
+
+% --- PDF Inclusion (useful for thesis including published works) ---
+\usepackage[final]{pdfpages}
+
+% --- Lists ---
+\usepackage{enumerate}
+
+% --- Text Highlighting (used for template instructions) ---
+\usepackage{soul}
+
+% =============================================================================
+% CUSTOM COMMANDS
+% =============================================================================
+
+% Highlighted instruction text (yellow) — used for template guidance
+\newcommand{\ctext}[3][RGB]{%
+  \begingroup
+  \definecolor{hlcolor}{#1}{#2}\sethlcolor{hlcolor}%
+  \hl{#3}%
+  \endgroup
+}
+
+% Common abbreviations
+\newcommand{\etal}{\textit{et al.}}
+\newcommand{\ie}{\textit{i.e.}}
+\newcommand{\eg}{\textit{e.g.}}
+
+% =============================================================================
+% HEADERS AND FOOTERS
+% =============================================================================
+
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\rfoot{Page | \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\fancypagestyle{plain}{%
+\fancyhf{}
+\rfoot{Page | \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+}
+
+% Chapter heading: "1 Introduction" on one line instead of "Chapter 1\nIntroduction"
+\usepackage{titlesec}
+\titleformat{\chapter}[hang]{\Large\bfseries}{\thechapter}{1em}{}
+\titlespacing*{\chapter}{0pt}{0pt}{1em}
+
+
+% =============================================================================
+% PARAGRAPH FORMATTING
+% =============================================================================
+
+\usepackage{parskip}
+\setlength{\parskip}{0.5\baselineskip}
+%\setlength{\parskip}{1.0\baselineskip}
+
+% =============================================================================
+% DOCUMENT
+% =============================================================================
+
+\begin{document}
+
+% --- Front Matter (roman numerals, unnumbered chapters) ---
+\frontmatter
+\input{front-matter/01-title-page}
+\input{front-matter/02-copyright}
+\input{front-matter/03-abstract}
+
+%% === Declarations (choose one) ===
+\input{front-matter/04-declaration-standard}           % Standard thesis
+\input{front-matter/04-declaration-published-works}   % Thesis including published works
+
+%% === Publications (optional — comment out if you have no publications) ===
+\input{front-matter/05-publications}
+
+%% === Acknowledgements ===
+\input{front-matter/06-acknowledgements}
+
+%% === Lists ===
+\tableofcontents
+% \listoftables
+% \listoffigures
+
+% --- Main Matter (arabic numerals, numbered chapters) ---
+\mainmatter
+
+\input{chapters/01-introduction}
+
+% Add further chapters here, e.g.:
+%\input{chapters/02-literature-review}
+%\input{chapters/03-methodology}
+%\input{chapters/04-results}
+%\input{chapters/05-discussion}
+%\input{chapters/06-conclusion}
+
+% --- Back Matter ---
+\backmatter
+
+\bibliography{references}
+
+%\begin{appendices}
+%\end{appendices}
+
+\end{document}
