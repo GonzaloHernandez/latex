@@ -141,7 +141,7 @@
 \begin{abstract}
 Solving parity games is a central task in formal verification, particularly within model checking and synthesis methods that see widespread industrial application. In this paper, we introduce a constraint-based method for parity games powered by a novel propagation algorithm that eliminates opponent cycles from the game graph. This technique produces an efficient solver by capitalising on the inherent duality between both players. Implemented within a Lazy Clause Generation framework, our approach surpasses all existing constraint-based solvers and competes closely with state-of-the-art specialised non-CP algorithms, frequently matching or exceeding their performance, while preserving the adaptability of general constraint systems.
 
-Because extra constraints can be seamlessly integrated, our framework provides a flexible way to refine problem models and target preferred solutions under supplementary conditions. This adaptability also enables the resolution of parity games bound by additional quantitative constraints, such as cost or resource limits. We present the theoretical foundation of this approach, an empirical evaluation, and an analysis of the results, including a performance comparison across different variants of the new propagator.
+Because extra constraints can be seamlessly integrated, our framework provides a flexible way to refine problem models and target preferred solutions under supplementary conditions. This adaptability also enables the resolution of parity games bound by additional quantitative constraints, such as cost or resource limits. We present the theoretical foundation of this approach, an empirical evaluation, and an analysis of the results, including a performance comparison across the different propagators.
 \end{abstract}
 
 % Use if graphical abstract is present
@@ -448,7 +448,7 @@ Let us illustrate the filtering we want to achieve using this global constraint 
     \label{fig:game02}
 \end{figure}
 
-Stronger versions of the $\mathcal{C}_{\noc}$ constraint can filter out assignments that necessarily lead to cycles with an odd maximum priority. For instance, if the former assignment had been considered first, the constraint could have determined in advance that $\mathcal{E}_3$ \textit{must} be $\bot$, since otherwise an odd cycle would be present.
+Stronger propagators for $\mathcal{C}_{\noc}$ can filter out assignments that necessarily lead to cycles with an odd maximum priority. For instance, if the former assignment had been considered first, the constraint could have determined in advance that $\mathcal{E}_3$ \textit{must} be $\bot$, since otherwise an odd cycle would be present.
 
 \subsection{A No-Opponent-Cycle Checker} \label{sec:nocchecker}
 To enforce $\mathcal{C}_{\noc}$, we propose a checker based on recursively decomposing the graph into Strongly Connected Components (SCCs). By definition, all vertices inside an SCC of size greater than 1 are part of at least one cycle, while single-vertex SCCs may still contain self-loops.
@@ -491,10 +491,10 @@ If the SCC contains more than one vertex, the algorithm identifies the set of ve
 
 On every rejection, the checker generates a clause forbidding the edges that cause the conflict: those on a path from the initial vertex to the rejected SCC, and those on a cycle within it through one of its highest-priority vertices.
 
-The complexity of the \nocscc propagator is polynomial in the size of the input graph. Each call to Tarjan's algorithm computes the SCCs in linear time, i.e., $\mathcal{O}(|V| + |E|)$. In the worst case, the algorithm may recursively remove and reprocess subsets of vertices with maximal priority multiple times. However, each vertex can only be part of a highest-priority set and removed once per recursive level, ensuring that the total number of Tarjan calls remains linear in the number of vertices. As a result, the overall time complexity of the propagator remains $\mathcal{O}(|V| \cdot (|V| + |E|))$ in the worst case.
+The complexity of the checker \nocscc is polynomial in the size of the input graph. Each call to Tarjan's algorithm computes the SCCs in linear time, i.e., $\mathcal{O}(|V| + |E|)$. In the worst case, the algorithm may recursively remove and reprocess subsets of vertices with maximal priority multiple times. However, each vertex can only be part of a highest-priority set and removed once per recursive level, ensuring that the total number of Tarjan calls remains linear in the number of vertices. As a result, the overall time complexity of the propagator remains $\mathcal{O}(|V| \cdot (|V| + |E|))$ in the worst case.
 
 \subsection{An Eager No-Opponent-Cycle Propagator} \label{sec:nocfilter}
-In addition to \nocscc, we also propose a complete propagator based on Depth-first Search (DFS) to explore the arena. The resulting DFS tree captures all possible paths from $v_0$, and can be used to detect all existing cycles. We define the propagator in the context of a \textit{Lazy Clause Generation} solver~\citep{DBLP:journals/constraints/OhrimenkoSC09}, to take advantage of the strong performance of this type of solver, in particular for problems that contain a large number of Boolean clauses. Algorithm~\ref{alg:noc-dfs} presents this version of the propagator, which checks for cycles and reports failure if a cycle with highest priority in favour of $\opponent$ is detected.
+In addition to \nocscc, we also propose a complete propagator based on Depth-first Search (DFS) to explore the arena. The resulting DFS tree captures all possible paths from $v_0$, and can be used to detect all existing cycles. We define the propagator in the context of a \textit{Lazy Clause Generation} solver~\citep{DBLP:journals/constraints/OhrimenkoSC09}, to take advantage of the strong performance of this type of solver, in particular for problems that contain a large number of Boolean clauses. Algorithm~\ref{alg:noc-dfs} presents this propagator, \nocdfs, which checks for cycles and reports failure if a cycle with highest priority in favour of $\opponent$ is detected.
 
 \begin{algorithm}[htb]
 \small
@@ -541,10 +541,10 @@ The complexity \nocdfs is primarily driven by the DFS traversal over the graph, 
 
 \subsection{Improved Filtering Strategy for the No-Opponent-Cycle Propagator}
 
-In order to mitigate the exponential behaviour of \nocdfs, we have developed a variant that memoises cycles and can quickly remove some new cycles. Algorithm \ref{alg:noc-memo} incorporates a parameter $\textit{memo}$ that stores, for each edge, the starting vertex of an infinite path and the associated highest priority. This information is updated whenever a cycle is found (line~\ref{alg:noc-memo:update}). If $\textit{memo}$ does not contain information about the next edge $e'$, or a new highest priority was found, then the propagator proceeds recursively as before (lines~\ref{alg:noc-memo:check1} and \ref{alg:noc-memo:check2}). Otherwise, it uses the stored information for the new edge (line~\ref{alg:noc-memo:reuse}). 
-This results in polynomial worst-case runtime, since the recursion is now bounded by the number of edges and the number of different priorities. However, the memoisation only captures cycles with the same starting vertex. The propagator may therefore miss some cycles, rendering it incomplete. To preserve completeness, this variant is therefore used in conjunction with the \nocscc introduced earlier.
+In order to mitigate the exponential behaviour of \nocdfs, we have developed a propagator, \nocmemo, that memoises cycles and can quickly remove some new cycles. Algorithm \ref{alg:noc-memo} incorporates a parameter $\textit{memo}$ that stores, for each edge, the starting vertex of an infinite path and the associated highest priority. This information is updated whenever a cycle is found (line~\ref{alg:noc-memo:update}). If $\textit{memo}$ does not contain information about the next edge $e'$, or a new highest priority was found, then the propagator proceeds recursively as before (lines~\ref{alg:noc-memo:check1} and \ref{alg:noc-memo:check2}). Otherwise, it uses the stored information for the new edge (line~\ref{alg:noc-memo:reuse}). 
+This results in polynomial worst-case runtime, since the recursion is now bounded by the number of edges and the number of different priorities. However, the memoisation only captures cycles with the same starting vertex. The propagator may therefore miss some cycles, rendering it incomplete. To preserve completeness, we always run it together with the checker \nocscc, and call the combination \nocmemoscc.
 
-For the example of Figure \ref{fig:game02}, the updated version of \noc stores a tuple $(v=5, m=3)$ on edge $e_5$, indicating that the best priority reachable from this edge is 3 and that the infinite path starts at $v_5$. This prevents the exploration of the subgraph $\{v_4, v_5, v_6\}$ in future stages.
+For the example of Figure \ref{fig:game02}, \nocmemo stores a tuple $(v=5, m=3)$ on edge $e_5$, indicating that the best priority reachable from this edge is 3 and that the infinite path starts at $v_5$. This prevents the exploration of the subgraph $\{v_4, v_5, v_6\}$ in future stages.
 
 \begin{algorithm}[htb]
 \caption{\textbf{\nocmemo}}
@@ -587,7 +587,7 @@ For the example of Figure \ref{fig:game02}, the updated version of \noc stores a
 \label{alg:noc-memo}
 \end{algorithm}
 
-The three versions of the \noc propagator can be used to solve parity games, with \nocmemo requiring the \nocscc.
+Each of the three propagators, \nocscc, \nocdfs and \nocmemoscc, can be used on its own to solve parity games.
 
 \subsection{Solving for $\player$ and $\opponent$ in Parallel}\label{sec:parallel}
 
@@ -620,7 +620,7 @@ By launching both queries in parallel, the winning player is determined by the f
 
 In contrast, specialised solvers such as Oink and \zra compute the winning regions of both players simultaneously, so there is no analogous choice of perspective for them to exploit.
 
-\subsection{The Integer Formulation (\nooppc-Int)}\label{sec:noc_int}
+\subsection{The Integer Formulation}\label{sec:noc_int}
 
 Definition~\ref{def:csp} introduces a Boolean encoding of the arena, enabling straightforward implementation via state-of-the-art SAT solvers, where constraints $\mathcal{C}_{v_0}, \mathcal{C}_{\player}, \mathcal{C}_{\opponent}$, and $\mathcal{C}_{E}$ are naturally expressed as clauses. Furthermore, modern SAT solvers such as CaDiCaL provide external propagator interfaces to implement $\mathcal{C}_{\noc}$ \citep{Fazekas:2023}.
 
@@ -839,7 +839,7 @@ Corollary~\ref{cor:duality} justifies the parallel scheme of Section~\ref{sec:pa
 
 \section{Experiments and Evaluation}\label{sec:experiments}
 
-To evaluate our approach, we implemented our method based on \noc propagators using the Constraint Programming (CP) solver Chuffed (version 0.12.1)~\citep{chuffed:2018} and Google OR-Tools (version 9.15)~\citep{Perron:2024}. For the comparison between versions of \noc (Section~\ref{sec:versions}), we also ran \noc with the CP solver Gecode, the SAT solver CaDiCaL, and SoNar-CP, an experimental CP solver based on MiniSat and extended with support for external propagators \citep{Hernandez:Github:SoNarCP:2025}. We used MiniZinc~\citep{DBLP:conf/cp/NethercoteSBBDT07} to model a CP baseline based on progress measures (Section~\ref{sec:cp-smt}).
+To evaluate our approach, we implemented our method based on \noc propagators using the Constraint Programming (CP) solver Chuffed (version 0.12.1)~\citep{chuffed:2018} and Google OR-Tools (version 9.15)~\citep{Perron:2024}. For the comparison between configurations of \noc (Section~\ref{sec:versions}), we also ran \noc with the CP solver Gecode, the SAT solver CaDiCaL, and SoNar-CP, an experimental CP solver based on MiniSat and extended with support for external propagators \citep{Hernandez:Github:SoNarCP:2025}. We used MiniZinc~\citep{DBLP:conf/cp/NethercoteSBBDT07} to model a CP baseline based on progress measures (Section~\ref{sec:cp-smt}).
 
 For comparison, we employed several external state-of-the-art solvers: 
 \begin{itemize}
@@ -931,13 +931,13 @@ Overall, \noc is the most robust solver on these instances: it is the only metho
 
 All reported runtimes are wall-clock times that include both the solver execution time and the internal problem-preparation time (excluding I/O operations such as file reading), and are subject to the 60\,s timeout. The only exception is PM-SAT: generating the CNF encoding of the progress measure is substantially more expensive than solving it, and was not a primary target of optimisation in this work, so we allowed an additional 600\,s for the encoding. The reported PM-SAT times are therefore a lower bound on the total cost of this approach, and including the total encoding time would only widen the gap with \noc.
 
-\subsection{Comparison Between Different Versions of \noc}\label{sec:versions}
+\subsection{Comparison Between Different Configurations of \noc}\label{sec:versions}
 
-Tables~\ref{tab:versions_reach} and~\ref{tab:versions_default} compare the variants of \noc over all $310$ small- and large-scale instances, varying the encoding (Boolean or integer), the solver engine, the propagator (\textsf{scc}, \textsf{memo+scc} and \textsf{dfs}) and the branching strategy (the reachability-guided \nocbrancher in Table~\ref{tab:versions_reach}, and the default brancher of each solver in Table~\ref{tab:versions_default}). The default brancher selects the first unassigned variable in input order and tries $\top$ first in the Boolean encoding, or the smallest value first in the integer encoding; the exception is CaDiCaL, which uses its own activity-based heuristic (VSIDS/VMTF with saved phases). The median solving time lies between $0.034$\,s and $0.044$\,s for every configuration, so most instances are easy for all variants, and the differences between them are driven by the harder instances.
+Tables~\ref{tab:versions_reach} and~\ref{tab:versions_default} compare the configurations of \noc over all $310$ small- and large-scale instances, varying the encoding (Boolean or integer), the solver engine, the propagator (\nocscc, \nocmemoscc and \nocdfs) and the branching strategy (the reachability-guided \nocbrancher in Table~\ref{tab:versions_reach}, and the default brancher of each solver in Table~\ref{tab:versions_default}). The default brancher selects the first unassigned variable in input order and tries $\top$ first in the Boolean encoding, or the smallest value first in the integer encoding; the exception is CaDiCaL, which uses its own activity-based heuristic (VSIDS/VMTF with saved phases). The median solving time lies between $0.034$\,s and $0.044$\,s for every configuration, so most instances are easy for all configurations, and the differences between them are driven by the harder instances.
 
 \begin{table}[ht]
 \centering
-\caption{Performance of \noc variants using the reachability-guided \nocbrancher (\textsf{Reach}), for each encoding, solver engine and propagator, over all $310$ small- and large-scale instances. \#~is the number of instances solved, Mean is the average time (in seconds) over the solved instances, and PAR2 is the average time (in seconds) using PAR2 scoring with a 60\,s timeout. The best PAR2 time for each propagator is shown in bold. The highlighted row is the default configuration of \noc used in Tables~\ref{tab:smallgames} and~\ref{tab:biggames}.}
+\caption{Performance of \noc configurations using the reachability-guided \nocbrancher (\textsf{Reach}), for each encoding, solver engine and propagator, over all $310$ small- and large-scale instances. \#~is the number of instances solved, Mean is the average time (in seconds) over the solved instances, and PAR2 is the average time (in seconds) using PAR2 scoring with a 60\,s timeout. The best PAR2 time for each propagator is shown in bold. The highlighted row is the default configuration of \noc used in Tables~\ref{tab:smallgames} and~\ref{tab:biggames}.}
 
 \setlength{\tabcolsep}{1.2mm}
 {\small
@@ -962,7 +962,7 @@ Integer & Chuffed  & 302 & 1.415 & 4.476 & 302 & 1.667 & 4.721 & 295 & 1.377 & 7
 
 \begin{table}[ht]
 \centering
-\caption{Performance of \noc variants using the default brancher of each solver, for each encoding, solver engine and propagator, over all $310$ small- and large-scale instances. \#~is the number of instances solved, Mean is the average time (in seconds) over the solved instances, and PAR2 is the average time (in seconds) using PAR2 scoring with a 60\,s timeout. The best PAR2 time for each propagator is shown in bold.}
+\caption{Performance of \noc configurations using the default brancher of each solver, for each encoding, solver engine and propagator, over all $310$ small- and large-scale instances. \#~is the number of instances solved, Mean is the average time (in seconds) over the solved instances, and PAR2 is the average time (in seconds) using PAR2 scoring with a 60\,s timeout. The best PAR2 time for each propagator is shown in bold.}
 
 \setlength{\tabcolsep}{1.2mm}
 {\small
