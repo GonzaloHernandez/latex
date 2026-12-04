@@ -139,7 +139,7 @@
 
 % Here goes the abstract
 \begin{abstract}
-Solving parity games is a central task in formal verification, particularly within model checking and synthesis methods that see widespread industrial application. In this paper, we introduce a constraint-based method for parity games powered by a novel propagation algorithm that eliminates opponent cycles from the game graph. This technique produces an efficient solver by capitalising on the inherent duality between both players. Implemented within a Lazy Clause Generation framework, our approach surpasses all existing constraint-based solvers and competes closely with state-of-the-art specialised non-CP algorithms, frequently matching or exceeding their performance, while preserving the adaptability of general constraint systems.
+Solving parity games is a central task in formal verification, particularly within model checking and synthesis methods that see widespread industrial application. In this paper, we introduce a constraint-based method for parity games powered by a novel propagation algorithm that eliminates opponent cycles from the game graph. This technique produces an efficient solver by capitalising on the inherent duality between both players. Implemented within a Lazy Clause Generation framework, our approach surpasses all existing constraint-based solvers and competes closely with state-of-the-art specialised parity game algorithms, frequently matching or exceeding their performance, while preserving the adaptability of general constraint systems.
 
 Because extra constraints can be seamlessly integrated, our framework provides a flexible way to refine problem models and target preferred solutions under supplementary conditions. This adaptability also enables the resolution of parity games bound by additional quantitative constraints, such as cost or resource limits. We present the theoretical foundation of this approach, an empirical evaluation, and an analysis of the results, including a performance comparison across the different propagators.
 \end{abstract}
@@ -209,7 +209,7 @@ case to determine if more general solving frameworks can achieve
 comparable performance while retaining greater modelling flexibility.
 
 An alternative to dedicated algorithms is to reduce the solution of a parity game to
-a constraint problem, for example to a SAT instance representing the game.
+a constraint problem, for example to a Boolean Satisfiability (SAT) instance representing the game.
 The generated SAT instance is satisfiable if and only if Player~$\even$ has a
 winning strategy in the original game. 
 This idea has a lot of potential given the advances in SAT-solving technology,
@@ -250,7 +250,7 @@ parity condition indirectly through a large auxiliary encoding, the solver
 reasons directly about the cycles that would invalidate a candidate winning
 strategy.
 
-Specifically, we propose replacing the SAT-based encoding used to forbid cycles that are won by Player~$\odd$ in the game graph~\citep{Heljanko:2012} with a set of efficient global constraint propagators; this significantly reduces the encoding size of the problem. Two of the proposed propagators are based on depth-first search, and a third is a checker that analyses the strongly connected components (SCCs) of the game graph. These propagators filter edges that would close winning cycles for a selected opponent player and generate explanations for each filtering step, enabling their integration into a Lazy Clause Generation solver~\citep{DBLP:journals/constraints/OhrimenkoSC09}.
+Specifically, we propose replacing the SAT-based encoding used to forbid cycles that are won by Player~$\odd$ in the game graph~\citep{Heljanko:2012} with a set of efficient global constraint propagators; this significantly reduces the encoding size of the problem. Two of the proposed propagators are based on depth-first search, and a third is a checker that analyses the strongly connected components (SCCs) of the game graph. These propagators filter edges that would close winning cycles for a selected opponent player and generate explanations for each filtering step, enabling their integration into an LCG solver~\citep{DBLP:journals/constraints/OhrimenkoSC09}.
 
 An additional feature of this formulation is that it treats the two players
 symmetrically. Because parity games are determined, proving that one player
@@ -297,7 +297,7 @@ integrated effectively within a general constraint-solving architecture.
 This article substantially extends our preliminary conference
 work~\citep{Hernandez:2026:noc}. In addition to a more detailed presentation
 of the \noc framework and its propagators, we investigate alternative
-constraint formulations and solver back ends, compare against CP and SMT
+constraint formulations and solver back ends, compare against CP and Satisfiability Modulo Theories (SMT)
 encodings of the progress measure, provide an expanded analysis
 of search strategies and the duality between the two players, study resource
 utilisation and scalability on larger instances, and examine how the same
@@ -308,7 +308,7 @@ The remainder of this paper is organised as follows. We first present the theore
 
 \section{Preliminaries and Related Work}
 
-This section introduces parity games and overviews the existing translations into Boolean Satisfiability (SAT) and Satisfiability Modulo Theories (SMT).
+This section introduces parity games and overviews the existing translations into SAT and SMT.
 
 \subsection{Parity Games}\label{sec:parity}
 
@@ -320,7 +320,7 @@ A game arena is a tuple $\mathcal{A} = (V_{\subeven}, V_{\subodd}, E, \Omega)$, 
 %
 $E \subseteq V \times V$ is a set of directed edges where every vertex has at least one successor,
 %
-and $\Omega: V \to \mathbb{N}$ is a labelling function that assigns to each vertex a non-negative integer, called its \textit{priority}.
+and $\Omega: V \to \mathbb{N}$ is a labelling function that assigns to each vertex a non-negative integer, called its \textit{priority}. Identifying Player~$\even$ with $0$ and Player~$\odd$ with $1$, we say that a priority $q$ \emph{favours} player $\mathsf{x}\in\{\even,\odd\}$ if $q \bmod 2 = \mathsf{x}$.
 %
 For any vertex \( v \in V \), we write \( vE = \{ w \in V \mid (v, w) \in E \} \) for its set of successors (adjacent to outgoing edges from \( v \)), and \( Ev = \{ u \in V \mid (u, v) \in E \} \) for its set of predecessors (adjacent to incoming edges to \( v \)).
 
@@ -340,7 +340,7 @@ Given an initial vertex $v_0$, a strategy is said to be winning from $v_0$ for P
 
 \subsection{Solving Parity Games Using Satisfiability Modulo Theories}\label{sec:smt}
 
-Besides dedicated methods for parity games, algorithms have been developed to \textit{encode} a given game into constraint-based formalisms, in order to apply off-the-shelf solvers. One such approach~\citep{Heljanko:2012} uses Satisfiability Modulo Theories (SMT) solvers to do so. 
+Besides dedicated methods for parity games, algorithms have been developed to \textit{encode} a given game into constraint-based formalisms, in order to apply off-the-shelf solvers. One such approach~\citep{Heljanko:2012} uses SMT solvers to do so. 
 The encoding is based on the following observation:
 %
 A game is won by Player~$\even$ if, starting at $v_0$, every $v \in V_{\subeven}$ has at least one outgoing edge leading to an infinite path where the highest priority is even. Furthermore, every $v \in V_{\subodd}$ must have all of its outgoing edges leading to infinite paths with the same condition.
@@ -415,7 +415,7 @@ Thus, let \( \player \in \{ \even, \odd \} \) be a player and \( \opponent \in \
 
 \end{definition}
 
-Constraints $\mathcal{C}_{v_0}$, $\mathcal{C}_{\opponent}$ and $\mathcal{C}_{\!E}$ directly correspond to the $S_{v_0}$, $\Phi_\forall$ and $\Phi_V$ constraints in the SMT encoding. We have strengthened the $\Phi_\exists$ constraint into $\mathcal{C}_{\player}$ to enforce that \emph{exactly one} outgoing edge must be activated for each vertex of player $\player$. Additionally, we replace the progress measure constraint $\Phi_A$ with a global constraint $\mathcal{C}_{\noc}$, where \noc stands for \nooppc. This constraint holds if and only if for every path $u_0,\ldots,u_k$ where $1\leq k\leq |V|$, if a cycle is formed by $u_j = u_k$ (for any $j < k$), then the function
+Constraints $\mathcal{C}_{v_0}$, $\mathcal{C}_{\opponent}$ and $\mathcal{C}_{\!E}$ directly correspond to the $S_{v_0}$, $\Phi_\forall$ and $\Phi_V$ constraints in the SMT encoding. We have strengthened the $\Phi_\exists$ constraint into $\mathcal{C}_{\player}$ to enforce that \emph{exactly one} outgoing edge must be activated for each vertex of player $\player$. Additionally, we replace the progress measure constraint $\Phi_A$ with the global \nooppc constraint $\mathcal{C}_{\noc}$. This constraint holds if and only if for every path $u_0,\ldots,u_k$ where $1\leq k\leq |V|$, if a cycle is formed by $u_j = u_k$ (for any $j < k$), then the function
 \[
 f(u_j, \dots, u_k) = \max\{\Omega(u_i) \mid i\in j\dots k\} \bmod 2 \ne \opponent
 \]
@@ -451,7 +451,7 @@ Let us illustrate the filtering we want to achieve using this global constraint 
 Stronger propagators for $\mathcal{C}_{\noc}$ can filter out assignments that necessarily lead to cycles with an odd maximum priority. For instance, if the former assignment had been considered first, the constraint could have determined in advance that $\mathcal{E}_3$ \textit{must} be $\bot$, since otherwise an odd cycle would be present.
 
 \subsection{A No-Opponent-Cycle Checker} \label{sec:nocchecker}
-To enforce $\mathcal{C}_{\noc}$, we propose a checker based on recursively decomposing the graph into Strongly Connected Components (SCCs). By definition, all vertices inside an SCC of size greater than 1 are part of at least one cycle, while single-vertex SCCs may still contain self-loops.
+To enforce $\mathcal{C}_{\noc}$, we propose a checker based on recursively decomposing the graph into SCCs. By definition, all vertices inside an SCC of size greater than 1 are part of at least one cycle, while single-vertex SCCs may still contain self-loops.
 %
 Each resulting subgraph is then evaluated: if it contains a cycle in which the highest priority occurring infinitely often favours $\opponent$, the current assignment is rejected. Otherwise, the maximum priorities favouring $\player$ are removed from the SCC, and new SCCs are computed on the reduced graph.
 %
@@ -494,7 +494,7 @@ On every rejection, the checker generates a clause forbidding the edges that cau
 The complexity of the checker \nocscc is polynomial in the size of the input graph. Each call to Tarjan's algorithm computes the SCCs in linear time, i.e., $\mathcal{O}(|V| + |E|)$. In the worst case, the algorithm may recursively remove and reprocess subsets of vertices with maximal priority multiple times. However, each vertex can only be part of a highest-priority set and removed once per recursive level, ensuring that the total number of Tarjan calls remains linear in the number of vertices. As a result, the overall time complexity of the propagator remains $\mathcal{O}(|V| \cdot (|V| + |E|))$ in the worst case.
 
 \subsection{An Eager No-Opponent-Cycle Propagator} \label{sec:nocfilter}
-In addition to \nocscc, we also propose a complete propagator based on Depth-first Search (DFS) to explore the arena. The resulting DFS tree captures all possible paths from $v_0$, and can be used to detect all existing cycles. We define the propagator in the context of a \textit{Lazy Clause Generation} solver~\citep{DBLP:journals/constraints/OhrimenkoSC09}, to take advantage of the strong performance of this type of solver, in particular for problems that contain a large number of Boolean clauses. Algorithm~\ref{alg:noc-dfs} presents this propagator, \nocdfs, which checks for cycles and reports failure if a cycle with highest priority in favour of $\opponent$ is detected.
+In addition to \nocscc, we also propose a complete propagator based on Depth-first Search (DFS) to explore the arena. The resulting DFS tree captures all possible paths from $v_0$, and can be used to detect all existing cycles. We define the propagator in the context of an LCG solver~\citep{DBLP:journals/constraints/OhrimenkoSC09}, to take advantage of the strong performance of this type of solver, in particular for problems that contain a large number of Boolean clauses. Algorithm~\ref{alg:noc-dfs} presents this propagator, \nocdfs, which checks for cycles and reports failure if a cycle with highest priority in favour of $\opponent$ is detected.
 
 \begin{algorithm}[htb]
 \small
@@ -535,7 +535,7 @@ First, consider the case where the current vertex $v$ is not already in the curr
 
 In contrast, if the current vertex $v$ has appeared in the path (line~\ref{alg:noc-dfs:pathcheck}), this implies that the current edge closes a cycle. The algorithm then determines the highest priority among the vertices in the cycle, and if this priority favours $\opponent$ (line~\ref{alg:noc-dfs:checkopponent}), the current edge is set to $\bot$. If the edge had already been assigned $\top$, this causes a conflict and triggers backtracking.
 
-Since Lazy Clause Generation (LCG) solvers require a justification for each propagation step (to enable clause learning), all edges of the current path $\mathit{path}_E$, from $v_0$ up to and including the edge $e$ that closes the cycle, are collected to form a clause stating that at least one of them must be assigned $\bot$ (line~\ref{alg:noc-dfs:reason}). For instance, in the scenario shown in Figure~\ref{fig:game02b}, the path from $v_0$ is $e_0 e_2 e_3$, which is the cycle $v_0 v_1 v_2 v_0$ itself, so the clause $(\neg \mathcal{E}_0 \vee \neg \mathcal{E}_2 \vee \neg \mathcal{E}_3)$ is generated as the reason for $\mathcal{E}_3 = \bot$.
+Since LCG solvers require a justification for each propagation step (to enable clause learning), all edges of the current path $\mathit{path}_E$, from $v_0$ up to and including the edge $e$ that closes the cycle, are collected to form a clause stating that at least one of them must be assigned $\bot$ (line~\ref{alg:noc-dfs:reason}). For instance, in the scenario shown in Figure~\ref{fig:game02b}, the path from $v_0$ is $e_0 e_2 e_3$, which is the cycle $v_0 v_1 v_2 v_0$ itself, so the clause $(\neg \mathcal{E}_0 \vee \neg \mathcal{E}_2 \vee \neg \mathcal{E}_3)$ is generated as the reason for $\mathcal{E}_3 = \bot$.
 
 The complexity \nocdfs is primarily driven by the DFS traversal over the graph, with additional work performed when a cycle is detected. In the worst case, the algorithm explores every simple path in the graph starting from the initial vertex. This may result in an exponential number of recursive calls in the number of vertices since each branching decision adds a new path to explore. The search follows only edges assigned $\top$, extended by at most one unassigned edge per path, which keeps the branching factor small; however, the number of such paths can still be exponential in the number of vertices. Each recursive call performs a constant number of operations, except when a cycle is found (line~\ref{alg:noc-dfs:pathcheck}). Nevertheless, because the algorithm may visit multiple paths and cycles, and because each edge can potentially trigger multiple clause generation steps before being fixed, the overall worst-case complexity remains exponential in the size of the graph. This trade-off is justified by the early pruning capabilities enabled by detecting potentially winning opponent cycles before they are fully formed, especially in graphs with many unassigned edges. In typical solver applications, where assignments propagate quickly and many edges are fixed early, the practical runtime of the propagator is significantly better than the theoretical worst case. As the experiments in Section~\ref{sec:versions} show, the worst case rarely arises in practice: \nocdfs solves most benchmark instances with a median time comparable to that of the other propagators. Its impact is further mitigated by solving the game from both players' perspectives in parallel (Section~\ref{sec:parallel}): when the search from one side becomes expensive, the search from the other side is often much easier, and the first run to terminate determines the winner.
 
@@ -794,7 +794,7 @@ By coupling decision variable selection directly with reachability, \nocbrancher
 
 \subsection{Soundness and Completeness}\label{sec:correctness}
 
-We now prove that the CSP of Definition~\ref{def:csp} is satisfiable if and only if player $\player$ has a winning strategy from $v_0$. Throughout, we identify Player~$\even$ with $0$ and Player~$\odd$ with $1$, so that a priority $q$ \emph{favours} player $\mathsf{x}\in\{\even,\odd\}$ if and only if $q \bmod 2 = \mathsf{x}$.
+We now prove that the CSP of Definition~\ref{def:csp} is satisfiable if and only if player $\player$ has a winning strategy from $v_0$.
 
 \paragraph{Cycles and lassos.}
 Let $H$ be a directed graph whose vertices are vertices of the arena. A \emph{cycle} in $H$ is a sequence $W = w_0 w_1 \cdots w_n$ with $n \geq 1$, $w_n = w_0$ and $(w_i, w_{i+1})$ an edge of $H$ for all $i < n$, in which vertices may repeat; it is a \emph{simple cycle} if, in addition, $w_0, \ldots, w_{n-1}$ are all different (a self-loop is a simple cycle with $n = 1$). We write $V(W)$ for the set of vertices of $W$ and $\Omega(W) = \max\{\Omega(w) \mid w \in V(W)\}$. A cycle $W$ is an \emph{$\opponent$-cycle} if $\Omega(W) \bmod 2 = \opponent$. A \emph{lasso} from $v_0$ in $H$ is a sequence $v_0 = u_0 u_1 \cdots u_k$ of vertices such that $(u_i,u_{i+1})$ is an edge of $H$ for all $i<k$, the vertices $u_0, \ldots, u_{k-1}$ are all different, and $u_k = u_j$ for some (necessarily unique) $j < k$; its \emph{loop} is the simple cycle $u_j \cdots u_k$. Since $u_0,\ldots,u_{k-1}$ are distinct, every lasso satisfies $k \leq |V|$.
@@ -839,13 +839,13 @@ Corollary~\ref{cor:duality} justifies the parallel scheme of Section~\ref{sec:pa
 
 \section{Experiments and Evaluation}\label{sec:experiments}
 
-To evaluate our approach, we implemented our method based on \noc propagators using the Constraint Programming (CP) solver Chuffed (version 0.12.1)~\citep{chuffed:2018} and Google OR-Tools (version 9.15)~\citep{Perron:2024}. For the comparison between configurations of \noc (Section~\ref{sec:versions}), we also ran \noc with the CP solver Gecode, the SAT solver CaDiCaL, and SoNar-CP, an experimental CP solver based on MiniSat and extended with support for external propagators \citep{Hernandez:Github:SoNarCP:2025}. We used MiniZinc~\citep{DBLP:conf/cp/NethercoteSBBDT07} to model a CP baseline based on progress measures (Section~\ref{sec:cp-smt}).
+To evaluate our approach, we implemented our method based on \noc propagators using the CP solver Chuffed (version 0.12.1)~\citep{chuffed:2018} and Google OR-Tools (version 9.15)~\citep{Perron:2024}. For the comparison between configurations of \noc (Section~\ref{sec:versions}), we also ran \noc with the CP solver Gecode, the SAT solver CaDiCaL, and SoNar-CP, an experimental CP solver based on MiniSat and extended with support for external propagators \citep{Hernandez:Github:SoNarCP:2025}. We used MiniZinc~\citep{DBLP:conf/cp/NethercoteSBBDT07} to model a CP baseline based on progress measures (Section~\ref{sec:cp-smt}).
 
 For comparison, we employed several external state-of-the-art solvers: 
 \begin{itemize}
     \item SAT Solvers (Progress Measure in CNF): We solved the CNF encoding of the progress measure with \textbf{CaDiCaL} (v2.1.3) \citep{Biere:Cadical:2024}, \textbf{MiniSat} (v2.2.0) \citep{Een:MiniSat:2003} and \textbf{Kissat} (v4.0.2) \citep{Biere:Kissat:2024}
     \item CP and SMT Solvers (Progress Measure): We solved the MiniZinc progress-measure model with \textbf{Gecode}~\citep{Gecode:2019} and Google \textbf{CP-SAT}~\citep{Perron:2024}, and the SMT difference-logic encoding with \textbf{Z3} (v4.14.1.0)~\citep{deMoura:2008}.
-    \item State-of-the-Art (SOTA) Parity Game Solvers: We incorporated Oink (current GitHub version) \citep{vanDijk:2018}, which includes several high-performance algorithms including Priority Promotion ($\textbf{PP}$ and $\textbf{PP+}$) and Parys' improvements ($\textbf{PAR}$). We also included the Zielonka Recursive Algorithm ($\textbf{ZRA}$), with an improved attractor strategy as detailed by \citet{Aggarwal:2023}, which offers better performance. We also included two polynomial-time solvers recently added to Oink, motivated by the strongly polynomial algorithm for mean-payoff games claimed by \citet{OpenAI:2026:SPLP} (see Section~\ref{sec:intro}): Extremal Prices with a clipped energy measure ($\textbf{EP}$), which solves the game through the reduction to mean-payoff games, and progress measures with tangle learning using the energy measure ($\textbf{PMTL}$), which bounds the number of lifting rounds and uses EP to solve the remaining vertices. Both solvers are marked as experimental in Oink.
+    \item State-of-the-Art Parity Game Solvers: We incorporated Oink (current GitHub version) \citep{vanDijk:2018}, which includes several high-performance algorithms including Priority Promotion ($\textbf{PP}$ and $\textbf{PP+}$) and Parys' improvements ($\textbf{PAR}$). We also included the Zielonka Recursive Algorithm ($\textbf{ZRA}$), with an improved attractor strategy as detailed by \citet{Aggarwal:2023}, which offers better performance. We also included two polynomial-time solvers recently added to Oink, motivated by the strongly polynomial algorithm for mean-payoff games claimed by \citet{OpenAI:2026:SPLP} (see Section~\ref{sec:intro}): Extremal Prices with a clipped energy measure ($\textbf{EP}$), which solves the game through the reduction to mean-payoff games, and progress measures with tangle learning using the energy measure ($\textbf{PMTL}$), which bounds the number of lifting rounds and uses EP to solve the remaining vertices. Both solvers are marked as experimental in Oink.
 \end{itemize}
 
 All experiments were conducted on a cluster with Intel Xeon 8260 CPUs (24 cores, non-hyperthreaded) with 268.55\,GB of RAM, running Linux. Each instance was strictly limited to 16\,GB of RAM and two CPU cores. The complete source code, including implementations and experimental setups, is available online~\citep{Hernandez:Github:ConstraintParityGames:2026}. Unless stated otherwise, \noc refers to the Boolean encoding solved with Chuffed, using the \nocscc propagator and the reachability-guided \nocbrancher (\textsf{Reach}), with the $\even$ and $\odd$ perspectives run in parallel (Section~\ref{sec:parallel}); the reported time is the wall-clock time until the first thread terminates. Other configurations are compared in Tables~\ref{tab:versions_reach} and~\ref{tab:versions_default}.
@@ -986,7 +986,7 @@ Integer & Chuffed  & 297 & 1.658 & 6.621 & 299 & 2.044 & 6.229 & 293 & 1.384 & 7
 
 \paragraph{Branching strategy.} The reachability-guided \nocbrancher is the most influential design choice. With the \nocscc and \nocmemoscc propagators, it improves both the number of solved instances and the PAR2 time for every engine and encoding; it raises the number of solved instances from $300$ to $309$ and reduces the PAR2 time from $5.463$\,s to $1.969$\,s. With \nocdfs, the improvement is smaller, and CaDiCaL obtains a slightly lower PAR2 time with its default brancher ($7.540$\,s vs.\ $7.613$\,s).
 
-\paragraph{Encoding and solver engine.} The Boolean encoding solved with a lazy clause generation solver gives the best results: with \nocbrancher and \nocscc, Chuffed solves $309$ instances and SoNar $308$, against at most $302$ for any engine on the integer encoding. The Boolean encoding does not benefit every engine equally, however: CaDiCaL solves only $298$ instances with a PAR2 time of $6.100$\,s, behind all three integer engines, whose PAR2 times range from $4.476$\,s (Chuffed) to $5.231$\,s (Gecode). With the default brancher, Chuffed on the Boolean encoding obtains the lowest PAR2 time for all three propagators.
+\paragraph{Encoding and solver engine.} The Boolean encoding solved with an LCG solver gives the best results: with \nocbrancher and \nocscc, Chuffed solves $309$ instances and SoNar $308$, against at most $302$ for any engine on the integer encoding. The Boolean encoding does not benefit every engine equally, however: CaDiCaL solves only $298$ instances with a PAR2 time of $6.100$\,s, behind all three integer engines, whose PAR2 times range from $4.476$\,s (Chuffed) to $5.231$\,s (Gecode). With the default brancher, Chuffed on the Boolean encoding obtains the lowest PAR2 time for all three propagators.
 
 \paragraph{Propagator.} \nocscc and \nocmemoscc perform similarly: \nocscc obtains the lower PAR2 time in eight of the twelve configurations, including all Boolean configurations under \nocbrancher, while \nocmemoscc is better with Gecode under both branching strategies, and with CaDiCaL and integer Chuffed under the default brancher. \nocdfs solves fewer instances ($291$--$298$) and obtains higher PAR2 times ($5.926$--$8.699$\,s) than the other two propagators in every configuration except CaDiCaL with its default brancher, even though its mean time over the solved instances is always the lowest. This is because the mean only covers the solved instances, which for \nocdfs exclude the harder ones that the other propagators solve. These results justify the default configuration of \noc used in the rest of the evaluation: the Boolean encoding, solved with Chuffed, using \nocscc and \nocbrancher.
 
