@@ -167,54 +167,43 @@ Constraint programming \sep Parity games \sep Verification
 
 % \newpage
 \section{Introduction}\label{sec:intro}
-
-Parity games are two-player zero-sum infinite-duration games played on a labelled directed graph, where vertices represent states of the players in the game and edges represent their possible available actions at every state. 
-Solving these games is central to several techniques in automated formal verification, in particular for solving model checking and automated synthesis problems.
-%
-More broadly, parity games provide a canonical algorithmic representation of
-$\omega$-regular winning conditions and arise naturally in the analysis of
+Parity games are two-player zero-sum infinite-duration games played on a labelled directed graph, where vertices represent states of the game and edges represent the actions available in each state. They provide a canonical algorithmic representation of
+$\omega$-regular winning condition s and arise naturally in the analysis of
 systems whose specifications involve nested least and greatest fixpoints.
 In particular, solving parity games is closely connected to model checking
 for the modal $\mu$-calculus, automata-theoretic verification, and the
 synthesis of reactive systems~\citep{vanDijk:2018,Zielonka:1998,Luttenberger:2020}.
-This connection is especially useful because parity games admit
+An important property of parity games is that they admit
 \emph{positional} (also called \emph{memoryless}) winning strategies: whenever a player can win from a
 vertex, it can do so using a strategy that depends only on the current
 vertex. Consequently, algorithms for parity games can serve both as decision
 procedures and as mechanisms for extracting finite witnesses that can be
 interpreted as strategies or controllers.
 
-Since parity games are zero-sum, perfect-information games, solving them amounts to finding which player (usually called Player Even, or $\even$, and Player Odd, or $\odd$) has a winning strategy from a given starting vertex in the graph. 
-It is known that deciding the winner in parity games belongs to
-$\mathsf{UP} \cap \mathsf{co\text{-}UP}$, and therefore also to
+Parity games are determined: from every vertex, exactly one of the two players, called Player Even ($\even$) and Player Odd ($\odd$), has a winning strategy. Solving a game from a given starting vertex therefore amounts to deciding which player this is.
+The problem of deciding the winner is in
+$\mathsf{UP} \cap \mathsf{co\text{-}UP}$, and therefore also in
 $\mathsf{NP} \cap \mathsf{co\text{-}NP}$~\citep{Jurdziński:1998}. Whether parity games can be solved in polynomial time has been an open question for decades.
 
 The picture changed with the
 development of the first quasi-polynomial-time algorithms for parity
 games~\citep{Calude:2017,JurdzinskiLazic:2017}. Several subsequent approaches
 have obtained quasi-polynomial bounds through different characterisations of
-the problem~\citep{Parys:2019,Jurdziński:2022}. At the same time, specialised
-algorithms such as progress measures, recursive algorithms, and priority
+the problem~\citep{Parys:2019,Jurdziński:2022}. At the same time, dedicated
+algorithms such as small progress measures, Zielonka's recursive algorithm, and priority
 promotion remain highly effective in practice~\citep{Jurdziński:2000,
-Benerecetti:2025,vanDijk:2018}. 
+Benerecetti:2025,vanDijk:2018}.
 
-A very recent manuscript released by OpenAI~\citep{OpenAI:2026:SPLP} claims a strongly polynomial algorithm for linear programming as well as for deterministic turn-based mean-payoff games. If confirmed, the latter result would imply that parity games can be decided in polynomial time, via the well-known reduction of parity games to mean-payoff games~\citep{Jurdziński:1998}. At the time of writing, the manuscript has not been peer reviewed, and the machine-checked proofs only cover the linear programming results but not the results on mean-payoff games. A first human-written exposition of the underlying fixed-point technique is given by \citet{Fearnley:2026}.
+A very recent manuscript released by OpenAI~\citep{OpenAI:2026:SPLP} claims a strongly polynomial algorithm for linear programming as well as for deterministic turn-based mean-payoff games. If confirmed, the latter result would imply that parity games can be decided in polynomial time, via the well-known reduction of parity games to mean-payoff games~\citep{Jurdziński:1998}. At the time of writing, the manuscript has not been peer reviewed, and the machine-checked proofs cover only the linear programming results, not those on mean-payoff games. A first human-written exposition of the underlying fixed-point technique is given by \citet{Fearnley:2026}.
 
-Parity games thus present an interesting
-algorithmic situation. Strong worst-case algorithms are known, including quasi-polynomial algorithms and, if the new results hold, polynomial ones. However, performance in practice has long been only loosely related to these worst-case bounds. The solvers that perform best on the benchmark sets typically used in the literature include algorithms with worst-case exponential runtime~\citep{vanDijk:2018}. Our own experiments (Section~\ref{sec:experiments}) are consistent with this observation. The contributions of this paper therefore do not depend on how the complexity question is settled, since we do not make claims about worst-case complexity, but study how parity games can be solved effectively in practice.
+Parity games thus present an interesting algorithmic situation. Algorithms with strong worst-case bounds are known: quasi-polynomial ones and, if the new results hold, polynomial ones. In practice, however, performance has long been only loosely related to these bounds, and the solvers that perform best on the usual benchmark sets include algorithms with exponential worst-case running time~\citep{vanDijk:2018}. Our own experiments (Section~\ref{sec:experiments}) are consistent with this observation. This makes parity games an informative test case for the question of whether a general solving framework can match dedicated algorithms while offering greater modelling flexibility. It also means that our contribution does not depend on how the complexity question is settled: we make no claims about worst-case complexity, and study how parity games can be solved in practice.
 
-
-The strength of these dedicated solvers makes parity games an informative
-case to determine if more general solving frameworks can achieve
-comparable performance while retaining greater modelling flexibility.
-
-An alternative to dedicated algorithms is to reduce the solution of a parity game to
-a constraint problem, for example to a Boolean Satisfiability (SAT) instance representing the game.
+An alternative to dedicated algorithms is to encode a parity game as
+a constraint problem, for example as a Boolean Satisfiability (SAT) instance~\citep{Heljanko:2012}.
 The generated SAT instance is satisfiable if and only if Player~$\even$ has a
-winning strategy in the original game. 
-This idea has a lot of potential given the advances in SAT-solving technology,
-but, as we will show later, it suffers from poor scalability due to the large
-size of the generated CNF formula for a given game.
+winning strategy in the original game.
+This approach benefits from the advances in SAT-solving technology,
+but it scales poorly because of the size of the generated CNF formula: the progress-measure encoding of a Steady game with 5,000 vertices, for example, can contain more than 215 million clauses (Section~\ref{sec:approach}).
 
 This limitation raises a more general question in constraint processing and
 automated reasoning: how much of the structure of a problem should be exposed
@@ -224,7 +213,7 @@ of this question. It is inherently a global property of an infinite play:
 whether a play is winning depends on the priorities that recur indefinitely,
 rather than on any individual transition considered in isolation.
 Encoding such a property using large collections of low-level variables
-and constraints can obscure the graph structure from which the condition
+and constraints hides the graph structure from which the condition
 originates. Constraint Programming (CP), in contrast, allows domain-specific
 reasoning to be encapsulated within \emph{global constraints}, so that
 specialised propagators can exploit the underlying combinatorial structure
@@ -233,9 +222,6 @@ directly~\citep{Apt:2003,Rossi:2006}. When combined with Lazy Clause Generation
 combining problem-specific propagation with the conflict learning mechanisms
 that make modern SAT solving so effective in practice~\citep{DBLP:journals/constraints/OhrimenkoSC09,
 Stuckey:2010}.
-
-In this paper, we address these scalability issues by developing a specialised propagator that takes into account the structure of parity games, which improves performance over existing constraint-based approaches by a wide margin. 
-In particular, we show that our method {\em outperforms all other state-of-the-art constraint-based solvers} in the literature. 
 
 The key observation underlying our approach is that, once the choices of a
 positional strategy are represented in the game graph, the parity condition
@@ -250,7 +236,7 @@ parity condition indirectly through a large auxiliary encoding, the solver
 reasons directly about the cycles that would invalidate a candidate winning
 strategy.
 
-Specifically, we propose replacing the SAT-based encoding used to forbid cycles that are won by Player~$\odd$ in the game graph~\citep{Heljanko:2012} with a set of efficient global constraint propagators; this avoids the large clause sets of the progress-measure encoding. Two of the proposed propagators are based on depth-first search, and a third is a checker that analyses the strongly connected components (SCCs) of the game graph. These propagators filter edges that would close winning cycles for a selected opponent player and generate explanations for each filtering step, enabling their integration into an LCG solver~\citep{DBLP:journals/constraints/OhrimenkoSC09}.
+In this paper, we replace the progress-measure encoding~\citep{Heljanko:2012} with the \noc constraint, which we enforce with three propagators: two based on depth-first search, and a checker that analyses the strongly connected components (SCCs) of the game graph. The propagators detect, or remove in advance, edges that would close a cycle won by the opponent, and explain each inference as a clause, so that they can be integrated into an LCG solver~\citep{DBLP:journals/constraints/OhrimenkoSC09}.
 
 An additional feature of this formulation is that it treats the two players
 symmetrically. Because parity games are determined, proving that one player
@@ -259,11 +245,9 @@ wins. The cost of finding a winning strategy and the cost of refuting one
 need not be symmetric on a particular instance. We therefore exploit this
 duality by solving the game from both players' perspectives, allowing the
 computation to terminate as soon as either search establishes the winner.
-As our experiments show, this is particularly effective in conjunction with
-LCG, where many instances are resolved through comparatively short
-unsatisfiability proofs.
+As our experiments show, the two perspectives are often complementary: games that are hard to solve from one perspective are frequently easy from the other.
 
-We show that our implementation outperforms existing SAT and CP-based approaches and achieves performance comparable to that of state-of-the-art specialised non-CP-based algorithms, often matching or exceeding their results. This work contributes to establishing the CP framework as a practical tool for solving both general and specialised classes of parity games, as well as some extensions with quantitative features. 
+Our implementation outperforms the SAT, Satisfiability Modulo Theories (SMT) and CP encodings of the progress measure by a wide margin, and it is competitive with dedicated parity game solvers: on the larger instances of our benchmark set, it is the only solver that solves every instance.
 
 A general constraint framework also offers an advantage
 that is largely orthogonal to raw solving performance. In verification and
@@ -271,41 +255,28 @@ synthesis applications, one may be interested not only in whether a winning
 strategy exists, but in strategies satisfying additional structural or
 quantitative requirements. Examples include resource or energy constraints,
 cost bounds, or restrictions on the strategies that may be selected
-\citep{ChatterjeeD12,Fijalkow:2014,Weinert:2016}. Such requirements typically
-require modifications to specialised game-solving algorithms. In a CP model,
+\citep{ChatterjeeD12,Fijalkow:2014,Weinert:2016}. Supporting them typically
+means modifying the specialised game-solving algorithm. In a CP model,
 by contrast, they can be expressed as additional constraints while retaining
 the same core parity-game propagator. We use this flexibility later in the
 paper to illustrate how the framework can be adapted to constrained synthesis
 and quantitative variants of parity games.
 
-More generally, the approach explored in this paper illustrates a broader
-methodology for symbolic AI and automated reasoning. Many combinatorial
-reasoning problems admit highly specialised algorithms that exploit their
-mathematical structure, while general-purpose declarative solvers offer
-greater modelling flexibility but may lose some of this structure when the
-problem is compiled into low-level constraints. Global constraints provide
-a way of bridging these two approaches: problem-specific reasoning can be
-encapsulated in specialised propagators while search, learning, and the
-interaction with additional constraints remain delegated to a general-purpose
-solver. Parity games provide a particularly demanding setting in which to
-study this trade-off, since highly optimised specialised algorithms are
-available and the winning condition has a global graph structure. This
-paper is therefore also a case study of the extent to which domain-specific symbolic reasoning can be
-integrated within a general constraint-solving architecture.
+More generally, this paper is a case study of how far domain-specific reasoning can be integrated into a general constraint-solving architecture. Global constraints offer one answer: problem-specific reasoning is encapsulated in propagators, while search, learning, and the interaction with additional constraints are left to a general-purpose solver. Parity games are a demanding test of this approach, since highly optimised dedicated algorithms are available.
 
 This article substantially extends our preliminary conference
 work~\citep{Hernandez:2026:noc}. In addition to a more detailed presentation
 of the \noc framework and its propagators, we investigate alternative
-constraint formulations and solver back ends, compare against CP and Satisfiability Modulo Theories (SMT)
+constraint formulations and solver back ends, compare against CP and SMT
 encodings of the progress measure, provide an expanded analysis
 of search strategies and the duality between the two players, study resource
 utilisation and scalability on larger instances, and examine how the same
 constraint-based framework can accommodate additional requirements on
 winning strategies.
 
-The remainder of this paper is organised as follows. We first present the theoretical foundations and necessary definitions used in further sections, and then introduce our proposed approach, including the design and implementation of the \noc propagators. After that, we provide different experimental results, a comparative analysis against state-of-the-art solvers, and present the extension of our method with additional constraints. At the end of the paper, we focus on a number of concluding remarks, a discussion of the main findings, and propose potential future research directions.
+The remainder of this paper is organised as follows. Section~\ref{sec:prelim} introduces parity games and their SAT and SMT encodings. Section~\ref{sec:approach} presents our constraint model, the \noc propagators, the integer formulation, the search strategy, and the proof of correctness. Section~\ref{sec:experiments} reports the experimental evaluation, Section~\ref{sec:extensions} shows how additional constraints can be added to the model, and Section~\ref{sec:conclusions} concludes and discusses directions for future work.
 
-\section{Preliminaries and Related Work}
+\section{Preliminaries and Related Work}\label{sec:prelim}
 
 This section introduces parity games and overviews the existing translations into SAT and SMT.
 
@@ -379,7 +350,7 @@ These constraints are instances of {\em difference logic}, which is supported by
 
 The difference logic constraints of the progress measure can also be encoded into pure CNF, which enables the use of modern SAT solvers to decide the winner of a parity game. This was the approach chosen in the paper that introduced the SMT encoding~\citep{Heljanko:2012}. 
 
-\section{A Constraint-Based Approach Using an Efficient No-Opponent-Cycle Propagator}
+\section{A Constraint-Based Approach Using an Efficient No-Opponent-Cycle Propagator}\label{sec:approach}
 
 In this section, we present our approach to solving parity games by encoding them into a Constraint Satisfaction Problem (CSP) with three specialised propagators for the winning condition. Our method closely follows the framework presented in the previous section, determining satisfiability by evaluating whether a game starting at $v_0$ is won by Player~$\even$.
 
@@ -453,7 +424,7 @@ Stronger propagators for $\mathcal{C}_{\noc}$ can filter out assignments that ne
 
 We describe three propagators for $\mathcal{C}_{\noc}$. The checker \nocscc (Section~\ref{sec:nocchecker}) only detects violations among the edges already assigned $\top$, by decomposing the active graph into SCCs. The eager propagator \nocdfs (Section~\ref{sec:nocfilter}) also looks one unassigned edge ahead, and sets to $\bot$ every edge that would close an opponent cycle. \nocmemoscc (Section~\ref{sec:nocmemo}) adds memoisation to this search to bound its cost, and is combined with \nocscc for completeness. Section~\ref{sec:versions} compares the three propagators experimentally.
 
-\subsection{A No-Opponent-Cycle Checker} \label{sec:nocchecker}
+\subsection{The Checker \texorpdfstring{\nocscc}{NOC-SCC}}\label{sec:nocchecker}
 To enforce $\mathcal{C}_{\noc}$, we propose a checker based on recursively decomposing the graph into SCCs. By definition, all vertices inside an SCC of size greater than 1 are part of at least one cycle, while single-vertex SCCs may still contain self-loops.
 %
 Each resulting subgraph is then evaluated: if it contains a cycle in which the highest priority occurring infinitely often favours $\opponent$, the current assignment is rejected. Otherwise, the maximum priorities favouring $\player$ are removed from the SCC, and new SCCs are computed on the reduced graph.
@@ -496,7 +467,7 @@ On every rejection, the checker generates a clause forbidding the edges that cau
 
 The complexity of the checker \nocscc is polynomial in the size of the input graph. Each call to Tarjan's algorithm computes the SCCs in linear time, i.e., $\mathcal{O}(|V| + |E|)$. In the worst case, the algorithm may recursively remove and reprocess subsets of vertices with maximal priority multiple times. However, each vertex can only be part of a highest-priority set and removed once per recursive level, ensuring that the total number of Tarjan calls remains linear in the number of vertices. As a result, the overall time complexity of the propagator remains $\mathcal{O}(|V| \cdot (|V| + |E|))$ in the worst case.
 
-\subsection{An Eager No-Opponent-Cycle Propagator} \label{sec:nocfilter}
+\subsection{The Eager Propagator \texorpdfstring{\nocdfs}{NOC-DFS}}\label{sec:nocfilter}
 In addition to \nocscc, we also propose a complete propagator based on Depth-first Search (DFS) to explore the arena. The resulting DFS tree captures all possible paths from $v_0$, and can be used to detect all existing cycles. We define the propagator in the context of an LCG solver~\citep{DBLP:journals/constraints/OhrimenkoSC09}, to take advantage of the strong performance of this type of solver, in particular for problems that contain a large number of Boolean clauses. Algorithm~\ref{alg:noc-dfs} presents this propagator, \nocdfs, which checks for cycles and reports failure if a cycle with highest priority in favour of $\opponent$ is detected.
 
 \begin{algorithm}[htb]
@@ -542,7 +513,7 @@ Since LCG solvers require a justification for each propagation step (to enable c
 
 The complexity \nocdfs is primarily driven by the DFS traversal over the graph, with additional work performed when a cycle is detected. In the worst case, the algorithm explores every simple path in the graph starting from the initial vertex. This may result in an exponential number of recursive calls in the number of vertices since each branching decision adds a new path to explore. The search follows only edges assigned $\top$, extended by at most one unassigned edge per path, which keeps the branching factor small; however, the number of such paths can still be exponential in the number of vertices. Each recursive call performs a constant number of operations, except when a cycle is found (line~\ref{alg:noc-dfs:pathcheck}). Nevertheless, because the algorithm may visit multiple paths and cycles, and because each edge can potentially trigger multiple clause generation steps before being fixed, the overall worst-case complexity remains exponential in the size of the graph. This trade-off is justified by the early pruning capabilities enabled by detecting potentially winning opponent cycles before they are fully formed, especially in graphs with many unassigned edges. In typical solver applications, where assignments propagate quickly and many edges are fixed early, the propagator typically runs much faster than its worst case suggests. As the experiments in Section~\ref{sec:versions} show, the worst case rarely arises in practice: \nocdfs solves most benchmark instances with a median time comparable to that of the other propagators. Its impact is further mitigated by solving the game from both players' perspectives in parallel (Section~\ref{sec:parallel}): when the search from one side becomes expensive, the search from the other side is often much easier, and the first run to terminate determines the winner.
 
-\subsection{Improved Filtering Strategy for the No-Opponent-Cycle Propagator}\label{sec:nocmemo}
+\subsection{The Memoising Propagator \texorpdfstring{\nocmemoscc}{NOC-Memo+SCC}}\label{sec:nocmemo}
 
 In order to mitigate the exponential behaviour of \nocdfs, we have developed a propagator, \nocmemo, that memoises cycles and can quickly remove some new cycles. Algorithm \ref{alg:noc-memo} incorporates a parameter $\textit{memo}$ that stores, for each edge, the starting vertex of an infinite path and the associated highest priority; the entry $(-1,-1)$ indicates that no information has been stored for the edge yet. This information is updated whenever a cycle is found (line~\ref{alg:noc-memo:update}). If $\textit{memo}$ does not contain information about the next edge $e'$, or a new highest priority was found, then the propagator proceeds recursively as before (lines~\ref{alg:noc-memo:check1} and \ref{alg:noc-memo:check2}). Otherwise, it uses the stored information for the new edge (line~\ref{alg:noc-memo:reuse}). 
 This results in polynomial worst-case runtime, since the recursion is now bounded by the number of edges and the number of different priorities. However, the memoisation only captures cycles with the same starting vertex. The propagator may therefore miss some cycles, rendering it incomplete. To preserve completeness, we always run it together with the checker \nocscc, and call the combination \nocmemoscc.
@@ -1068,7 +1039,7 @@ We also evaluated the memory consumption of \noc compared to other methods. Unli
 
 The results of these additional experiments are summarised in Figure~\ref{fig:peakofmemory}. While \noc requires at most 700\,MB of memory for games with 13,000 vertices, and \zra up to 17\,MB, the SAT-based approaches consume far more. In particular, we see that CaDiCaL, MiniSat, and Kissat report memory usage exceeding 39\,GB for the same instances.
 
-\section{Games with Additional Constraints}
+\section{Games with Additional Constraints}\label{sec:extensions}
 
 As we will see in this section, additional constraints, such as quantitative or structural requirements, can be added to our model without any modification to the propagators. Dedicated algorithms, in contrast, typically have to be adapted for each new set of constraints.
 
@@ -1134,7 +1105,7 @@ Note also that these constraints restrict the play selected by the $\mathcal{P}$
 
 Many other extensions, such as multi-dimensional energy bounds and other quantitative payoff constraints, can be modelled similarly using additional constraints or objective functions~\citep{bozzelly:2020,Fijalkow:2014,Mogavero:2015,Weinert:2016}. Further work is needed to precisely define each requirement and establish the appropriate constraints.
 
-\section{Conclusions}
+\section{Conclusions}\label{sec:conclusions}
 We have introduced a constraint-based approach for parity games which does not require integer-based progress measures. The experiments show that our method outperforms existing constraint-based approaches by a wide margin: on the small-scale instances, its total PAR2 time is $66\times$ to $73\times$ lower than that of the SAT encodings of the progress measure; on Jurdziński games, its runtime is two to four orders of magnitude lower than that of the CP and SMT encodings, and its peak memory is over 95\% lower than that of the SAT encodings. At the same time, it remains competitive with state-of-the-art specialised non-CP solvers. 
 
 Our comparison of encodings, solvers, propagators and branching strategies (Section~\ref{sec:versions}) shows which design choices matter. The reachability-guided \nocbrancher has the largest effect: with the Boolean encoding, Chuffed and \nocscc, it raises the number of solved instances from $300$ to $309$ and reduces the PAR2 time from $5.463$\,s to $1.969$\,s, compared with the solver's default branching. The integer formulation needs fewer variables, since it replaces the edge variables by one integer variable per vertex, but the Boolean formulation performs better: with \nocbrancher and \nocscc, Chuffed and SoNar solve $309$ and $308$ instances on it, against at most $302$ for any engine on the integer encoding. Among the propagators, the checker \nocscc is sufficient: it performs similarly to \nocmemoscc, while the eager propagator \nocdfs solves fewer instances in every configuration but one. Finally, solving the game from both players' perspectives concurrently pays off because the two perspectives are complementary (Section~\ref{sec:duality}): with \nocscc, each perspective alone solves $133$ of the $138$ small-scale instances, whereas the concurrent search solves $137$.
