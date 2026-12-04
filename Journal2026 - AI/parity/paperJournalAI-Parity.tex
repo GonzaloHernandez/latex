@@ -322,7 +322,7 @@ The remainder of this paper is organized as follows. We first present the theore
 
 This section introduces parity games and overviews the existing translations into Boolean Satisfiability (SAT) and Satisfiability Modulo Theories (SMT).
 
-\subsection{Parity Games}
+\subsection{Parity Games}\label{sec:parity}
 
 Parity games are two-player zero-sum games played on a labeled directed graph, called the \textit{arena}, where two players, \textit{Even} and \textit{Odd} (denoted~\even or 0, and~\odd or 1, respectively), move a token along adjacent vertices depending on which player controls the current vertex. This process generates a path of states visited by the token. In a parity game, each path is winning for either Player \even or Player \odd. The goal of each player is to enforce a winning path in their favour. We now formalize parity games, including the definition of when a given path in the graph is winning for either player.
 
@@ -348,7 +348,7 @@ The game starts with a token at an initial vertex $v_0 \in V$. Player Even is re
 \subsubsection{Strategies, Plays, and Winning Conditions}
 A memoryless or {\em positional strategy} for player Even (player Odd) is a function $f_{\subeven} : V_{\subeven} \to V$ ($f_{\subodd} : V_{\subodd} \to V$) that dictates how the player should move the token when it is in one of the vertices the player controls. Every pair of memoryless strategies, one for each player, uniquely determines an infinite path $\pi$, called a {\em play}, in the game. Accordingly, $\Omega \pi$ is an infinite sequence of priorities. Let $\pi_k$ be the $(k+1)$-th element in such a sequence of vertices, that is, in such a path. Because arenas are finite, such an infinite sequence of priorities has a finite prefix $\Omega(\pi_0) \Omega(\pi_1) \ldots \Omega(\pi_h)$ of length $h+1$ and an infinite tail $\Omega(\pi_{h+1}) \Omega(\pi_{h+2}) \ldots$ of priorities that are seen infinitely often (given that the graph is finite and the strategies are memoryless/positional). We say that a play~$\pi$ is {\em winning} for player $\even$ (player $\odd$) if the highest priority that appears infinitely often in its associated sequence of priorities $\Omega \pi$ is even (odd). 
 
-Given an initial vertex $v_0$, a strategy is said to be winning from $v_0$ for player~$\even$ (player~$\odd$) if it only generates winning plays for player~$\even$ (player~$\odd$) starting at $v_0$ for all strategies of the other player. It is known that for every vertex~$v\in V$ in a parity game, one of the two players always has a memoryless winning strategy from that vertex~$v$ \citep{Zielonka:1998}. Solving a parity game means deciding, for every vertex~$v\in V$, which player has a memoryless winning strategy from that vertex. In this paper, as in local model checking, we decide the winner from a given initial vertex~$v_0$.
+Given an initial vertex $v_0$, a strategy is said to be winning from $v_0$ for player~$\even$ (player~$\odd$) if it only generates winning plays for player~$\even$ (player~$\odd$) starting at $v_0$ for all strategies of the other player. It is known that for every vertex~$v\in V$ in a parity game, one of the two players always has a memoryless winning strategy from that vertex~$v$ \citep{Zielonka:1998}. Solving a parity game means deciding, for every vertex~$v\in V$, which player has a memoryless winning strategy from that vertex; the set of vertices from which a player has a winning strategy is that player's \emph{winning region}. In this paper, as in local model checking, we decide the winner from a given initial vertex~$v_0$.
 
 \subsection{Solving parity games using SAT-Modulo-Theories}\label{sec:smt}
 
@@ -861,6 +861,8 @@ For comparison, we employed several external state-of-the-art solvers:
 \end{itemize}
 
 All experiments were conducted on a cluster with Intel Xeon 8260 CPUs (24 cores, non-hyperthreaded) with 268.55 GB of RAM, running Linux. Each instance was strictly limited to 16\,GB of RAM and two CPU cores. The complete source code, including implementations and experimental setups, is available online~\citep{Hernandez:Github:ConstraintParityGames:2026}. Unless stated otherwise, \noc refers to the Boolean encoding solved with Chuffed, using the \nocscc propagator and the reachability-guided \nocbrancher (\textsf{Reach}), with the $\even$ and $\odd$ perspectives run in parallel (Section~\ref{sec:parallel}); the reported time is the wall-clock time until the first thread terminates. Other configurations are compared in Tables~\ref{tab:versions_reach} and~\ref{tab:versions_default}.
+
+Since \noc decides the winner from a given initial vertex $v_0$ (Section~\ref{sec:parity}), we selected one vertex of each game uniformly at random and used it as $v_0$ in all runs of \noc and of the progress-measure encodings. Oink and \zra, in contrast, compute the winning regions of both players.
 
 We evaluated all algorithms using a standard benchmark set commonly employed in parity game research, drawing from the PGSolver Library \citep{Friedmann:2017} and the Benchmarks for Parity Games \citep{Keiren:2015}. The games were classified into four categories:
 
