@@ -360,7 +360,7 @@ A CNF formula can then capture the above simple path conditions for winning a ga
 
 These three constraints state that for all vertices controlled by Player~$\even$, if a vertex is on the winning path, then at least one outgoing edge must be on the winning path ($\Phi_\exists$); for all vertices controlled by Player~$\odd$, if the vertex is on the winning path (for Player~$\even$), then all outgoing edges must be on the winning path ($\Phi_\forall$); and for all vertices, if an edge leading to the vertex is on the winning path for Player~$\even$, then the vertex itself is on the winning path ($\Phi_V$).
 
-The fourth and final condition is slightly more difficult to implement: every \textit{infinite} path must satisfy the parity condition, that is, the highest priority that occurs infinitely often along the path must be even. This can be locally encoded using a \textit{progress measure}~\citep{Heljanko:2012,Jurdziński:2000}, expressed with additional integer variables. A variable $x_p^v$ is introduced for every $v \in V$ and every $p \in \textit{Odd}(G)$, corresponding to the set of all odd priorities in the game, defined as $\textit{Odd}(G) = \{ p\in {\mathbb N} \mid p \textit{ is odd and } \Omega(v) = p, \textit{ for some } v \in V \}$. These variables track \textit{progress} along every $ t \in \textit{Inf}(\pi) $, the set of priorities that appear infinitely often in $\pi$, ensuring that $x_p^v > x_p^w$ if the priority is odd, or $x_p^v \geq x_p^w$ if the priority is even. Since odd priorities require the values to strictly decrease along the edges of a path, cycles with odd maximum priorities are ruled out by this constraint. On the other hand, for even priorities, only a non-strict inequality is required, which permits cycles.
+The fourth and final condition is slightly more difficult to implement: every \textit{infinite} path must satisfy the parity condition, that is, the highest priority that occurs infinitely often along the path must be even. This can be locally encoded using a \textit{progress measure}~\citep{Heljanko:2012,Jurdziński:2000}, expressed with additional integer variables. A variable $x_p^v$ is introduced for every $v \in V$ and every $p \in \textit{Odd}(\mathcal{A})$, corresponding to the set of all odd priorities in the game, defined as $\textit{Odd}(\mathcal{A}) = \{ p\in {\mathbb N} \mid p \textit{ is odd and } \Omega(v) = p, \textit{ for some } v \in V \}$. These variables track \textit{progress} along every $ t \in \textit{Inf}(\pi) $, the set of priorities that appear infinitely often in $\pi$, ensuring that $x_p^v > x_p^w$ if the priority is odd, or $x_p^v \geq x_p^w$ if the priority is even. Since odd priorities require the values to strictly decrease along the edges of a path, cycles with odd maximum priorities are ruled out by this constraint. On the other hand, for even priorities, only a non-strict inequality is required, which permits cycles.
 %
 The definition of the progress measure constraints \citep{Heljanko:2012,Cotton:2004} is 
 $\Phi_A = \bigwedge_{(v,w) \in E} \left(T_{(v,w)} \rightarrow \Psi_{(v,w)}\right)$ , where:
@@ -373,7 +373,7 @@ $\Phi_A = \bigwedge_{(v,w) \in E} \left(T_{(v,w)} \rightarrow \Psi_{(v,w)}\right
 \end{cases}
 \]
 
-where $\textit{Odd}^{>p} = \{ q \in \textit{Odd}(G) \mid q > p \}$.
+where $\textit{Odd}^{>p} = \{ q \in \textit{Odd}(\mathcal{A}) \mid q > p \}$.
 
 These constraints are instances of {\em difference logic}, which is supported by some SMT solvers. Thus, an SMT solver can determine the satisfiability of~$(S_{v_0} \wedge \Phi_{\exists} \wedge \Phi_{\forall} \wedge \Phi_V \wedge \Phi_A)$, and, as such, decide whether Player~$\even$ has a winning strategy.
 
@@ -384,7 +384,7 @@ The difference logic constraints of the progress measure can also be encoded int
 In this section, we present our approach to solving parity games by encoding them into a Constraint Satisfaction Problem (CSP) with three specialised propagators for the winning condition. Our method closely follows the framework presented in the previous section, determining satisfiability by evaluating whether a game starting at $v_0$ is won by Player~$\even$.
 
 However, while we retain the constraints $\Phi_\exists$, $\Phi_\forall$, and $\Phi_V$ to ensure connectivity within the arena, we observe that the progress-measure constraints $\Phi_A$ limit the scalability of SAT-based approaches. 
-In the worst case, the size of the encoding grows cubically with the size of the arena. In practice, although the encoding is not always cubic, it is often still prohibitively large. For example, a Steady Game with 5,000 vertices may generate more than 215 million clauses. Such large instances are common in practice, even when the set $\textit{Odd}(G)$ is small.
+In the worst case, the size of the encoding grows cubically with the size of the arena. In practice, although the encoding is not always cubic, it is often still prohibitively large. For example, a Steady Game with 5,000 vertices may generate more than 215 million clauses. Such large instances are common in practice, even when the set $\textit{Odd}(\mathcal{A})$ is small.
 
 Our approach therefore replaces the progress measure with a global constraint that avoids the use of the integer variables $x_p^v$. We also define our model to enable search from both players' perspectives, aiming to determine, efficiently, if the instance is unsatisfiable for either Player~$\even$ or Player~$\odd$.
 
@@ -395,7 +395,7 @@ We first translate the game into a CSP.
 Thus, let \( \player \in \{ \even, \odd \} \) be a player and \( \opponent \in \{ \even, \odd \} \), with \( \opponent \neq \player \), be its opponent.
 
 \begin{definition}\label{def:csp}
-    The CSP for an arena $\mathcal{A}$, starting vertex $v_0$, and determining whether player $\player$ has a winning strategy, is defined as $\mathcal{CSP = (X, D, C)}$, where the set of variables is given by $\mathcal{X} = (\mathcal{V}_v)_{v \in V} \cup (\mathcal{E}_e)_{e \in E}$. All of these variables are Boolean, thus, $\mathcal{D} = \{\bot,\top\}$. The set of constraints, denoted by $\mathcal{C}$, is defined as:
+    The CSP for an arena $\mathcal{A}$, starting vertex $v_0$, and determining whether player $\player$ has a winning strategy, is defined as $\mathcal{CSP}_{\player} = (\mathcal{X}, \mathcal{D}, \mathcal{C})$, where the set of variables is given by $\mathcal{X} = (\mathcal{V}_v)_{v \in V} \cup (\mathcal{E}_e)_{e \in E}$. All of these variables are Boolean, thus, $\mathcal{D} = \{\bot,\top\}$. The set of constraints, denoted by $\mathcal{C}$, is defined as:
     \begin{itemize}
         % [leftmargin=2.1cm, labelwidth=1.7cm, align=left, itemsep=1.0ex, parsep=0pt]
         [leftmargin=3.0cm, labelwidth=2.8cm, align=right, itemsep=1.0ex, parsep=0pt]
@@ -414,6 +414,8 @@ Thus, let \( \player \in \{ \even, \odd \} \) be a player and \( \opponent \in \
 
 \end{definition}
 
+We write $\mathcal{E}_{(v,w)}$ and $\mathcal{E}_e$ interchangeably for the variable of an edge $e = (v,w)$, and, when the vertices and edges of an arena are numbered as in Figure~\ref{fig:game02}, $\mathcal{V}_i$ for $\mathcal{V}_{v_i}$ and $\mathcal{E}_i$ for $\mathcal{E}_{e_i}$.
+
 Constraints $\mathcal{C}_{v_0}$, $\mathcal{C}_{\opponent}$ and $\mathcal{C}_{\!E}$ directly correspond to the $S_{v_0}$, $\Phi_\forall$ and $\Phi_V$ constraints in the SMT encoding. We have strengthened the $\Phi_\exists$ constraint into $\mathcal{C}_{\player}$ to enforce that \emph{exactly one} outgoing edge must be activated for each vertex of player $\player$. Additionally, we replace the progress measure constraint $\Phi_A$ with the global \nooppc constraint $\mathcal{C}_{\noc}$. This constraint holds if and only if for every path $u_0,\ldots,u_k$ where $1\leq k\leq |V|$, if a cycle is formed by $u_j = u_k$ (for any $j < k$), then the function
 \[
 f(u_j, \dots, u_k) = \max\{\Omega(u_i) \mid i\in j\dots k\} \bmod 2 \ne \opponent
@@ -424,7 +426,7 @@ is used to validate that the parity of the maximum  priority value on that cycle
 Let us illustrate the filtering we want to achieve using this global constraint with an example.
 
 \begin{example}\label{exa:jurd-2-1-f0}
-    Figure~\ref{fig:game02} shows the same arena as in Figure~\ref{fig:game01}, but with additional labels for the edges and vertices. Searching from the perspective of Player~$\even$ ($\player = \even$) and starting at vertex $v_0$, after enforcing constraints $\mathcal{C}_{v_0}, \mathcal{C}_{\player}, \mathcal{C}_{\opponent}, \mathcal{C}_{\!E}$ from Definition \ref{def:csp}, assume that the solver makes an initial assignment of $\mathcal{V}_0 = \mathcal{V}_1 = \mathcal{V}_2 = \mathcal{E}_0 = \mathcal{E}_1 = \mathcal{E}_2 = \mathcal{E}_3 = \top$ (see Figure~\ref{fig:game02a}), while the remaining variables are unassigned. At this point, Player~$\odd$ has a winning strategy because edges $\mathcal{E}_0$, $\mathcal{E}_2$ and $\mathcal{E}_3$ form a cycle where the highest priority occurring infinitely often is 3.
+    Figure~\ref{fig:game02} shows the same arena as in Figure~\ref{fig:game01}, but with additional labels for the edges and vertices. Searching from the perspective of Player~$\even$ ($\player = \even$) and starting at vertex $v_0$, after enforcing constraints $\mathcal{C}_{v_0}, \mathcal{C}_{\player}, \mathcal{C}_{\opponent}, \mathcal{C}_{\!E}$ from Definition \ref{def:csp}, assume that the solver makes an initial assignment of $\mathcal{V}_0 = \mathcal{V}_1 = \mathcal{V}_2 = \mathcal{E}_0 = \mathcal{E}_1 = \mathcal{E}_2 = \mathcal{E}_3 = \top$ (see Figure~\ref{fig:game02a}), while the remaining variables are unassigned. At this point, Player~$\odd$ wins against this choice of Player~$\even$, because edges $e_0$, $e_2$ and $e_3$ form a cycle where the highest priority occurring infinitely often is 3.
 
     A checker of $\mathcal{C}_{\noc}$ would, in this situation, report unsatisfiability of the problem, triggering a backtrack and a search for an alternative assignment. The solver would continue the search, possibly exploring another assignment, $\mathcal{V}_0 = \mathcal{V}_1 = \mathcal{V}_2 = \mathcal{V}_3 = \mathcal{E}_0 = \mathcal{E}_1 = \mathcal{E}_2 = \mathcal{E}_4 = \mathcal{E}_6 = \top$ (see Figure~\ref{fig:game02b}). Here, another cycle is formed, but the highest priority occurring infinitely often is 2, which satisfies all constraints, making the problem satisfiable. As a result, starting from $v_0$, this game is won by Player~$\even$.
 \end{example}
@@ -460,7 +462,7 @@ If, in the end, no remaining single vertex has a self-loop with an $\opponent$ p
 \small
 \caption{\textbf{\nocscc}}
 \textbf{Input}: Current game graph $G$ \\
-\textbf{Output}: $\top$ is valid; $\bot$ otherwise
+\textbf{Output}: $\top$ if no conflict is detected; $\bot$ otherwise
 \begin{algorithmic}[1]
     \FOR{$scc \in \textit{Tarjan}(G)$} \label{alg:noc-scc:breakingdown}
         \IF{$|scc| = 1$} \label{alg:noc-scc:single}
@@ -499,7 +501,7 @@ In addition to \nocscc, we also propose a complete propagator based on Depth-fir
 \small
 \caption{\textbf{\nocdfs}}
 \textbf{Input}: Vertex list $path_V$,\ Edge list $path_E$,\ Current vertex $v$,\ Current edge $e$,\ Edge variables $\mathcal{E}$,\ Flag $\textit{defined}$ \\
-\textbf{Output}: $\top$ is valid; $\bot$ otherwise
+\textbf{Output}: $\top$ if no conflict is detected; $\bot$ otherwise
 \begin{algorithmic}[1]
     \IF{$v \in path_V$} \label{alg:noc-dfs:pathcheck}
         \STATE $i_v \gets \textit{index}(v, path_V)$
@@ -510,8 +512,8 @@ In addition to \nocscc, we also propose a complete propagator based on Depth-fir
         \ENDIF
     \ELSIF{$\textit{defined}$} \label{alg:noc-dfs:defcheck}
         \FOR{$e' \in \textit{edges}(v) \textbf{ where } \mathcal{E}[e'] \ne \bot$} \label{alg:no-opponent-cycle-f1:edgecheck}
-            \STATE $p_V \gets path_V \cup \{v\}$
-            \STATE $p_E \gets path_E \cup \{e'\}$
+            \STATE $p_V \gets path_V \cdot v$
+            \STATE $p_E \gets path_E \cdot e'$
             \STATE $w \gets \textit{target}(e')$
             \STATE $\textit{def} \gets \mathcal{E}[e'] = \top$
             \STATE \textbf{if }not \nocdfs(
@@ -528,7 +530,7 @@ In addition to \nocscc, we also propose a complete propagator based on Depth-fir
 \label{alg:noc-dfs}
 \end{algorithm}
 
-Algorithm~\ref{alg:noc-dfs} is also written in a recursive style. The arguments $\mathit{path}_V$ and $\mathit{path}_E$ represent the currently explored path in the DFS procedure, expressed in terms of both vertices and edges. The parameter $v$ denotes the current vertex, $e$ is the currently explored edge, and $\mathcal{E}$ is the array of Boolean variables associated with the edges of the graph. The \noc propagator invokes this function as $\nocdfs(\emptyset,\ \emptyset,\ v_0,\ -1,\ \mathcal{E},\ \top)$, where $-1$ indicates that no edge has been selected yet from $\mathcal{E}$, as valid edges are indexed with $e \geq 0$.
+Algorithm~\ref{alg:noc-dfs} is also written in a recursive style. The arguments $\mathit{path}_V$ and $\mathit{path}_E$ represent the currently explored path in the DFS procedure, expressed in terms of both vertices and edges; we write $\mathit{path} \cdot x$ for the list $\mathit{path}$ extended by the element $x$. The parameter $v$ denotes the current vertex, $e$ is the currently explored edge, and $\mathcal{E}$ is the array of Boolean variables associated with the edges of the graph. The \noc propagator invokes this function as $\nocdfs(\emptyset,\ \emptyset,\ v_0,\ -1,\ \mathcal{E},\ \top)$, where $-1$ indicates that no edge has been selected yet from $\mathcal{E}$, as valid edges are indexed with $e \geq 0$.
 
 First, consider the case where the current vertex $v$ is not already in the current path. This indicates that no cycle has been detected so far, and the algorithm recursively explores each outgoing edge from $v$ whose value is not $\bot$, extending the path accordingly. A basic implementation of \nocdfs would only explore edges for which $\mathcal{E}[e'] = \top$, thus limiting the search to assigned edges. However, the goal of this propagator is to allow the exploration of at most one unassigned edge controlled by the parameter \textit{defined} (i.e., the else case in line~\ref{alg:noc-dfs:defcheck}), in order to proactively eliminate potential cycles before they become committed.
 
@@ -540,7 +542,7 @@ The complexity \nocdfs is primarily driven by the DFS traversal over the graph, 
 
 \subsection{Improved Filtering Strategy for the No-Opponent-Cycle Propagator}
 
-In order to mitigate the exponential behaviour of \nocdfs, we have developed a propagator, \nocmemo, that memoises cycles and can quickly remove some new cycles. Algorithm \ref{alg:noc-memo} incorporates a parameter $\textit{memo}$ that stores, for each edge, the starting vertex of an infinite path and the associated highest priority. This information is updated whenever a cycle is found (line~\ref{alg:noc-memo:update}). If $\textit{memo}$ does not contain information about the next edge $e'$, or a new highest priority was found, then the propagator proceeds recursively as before (lines~\ref{alg:noc-memo:check1} and \ref{alg:noc-memo:check2}). Otherwise, it uses the stored information for the new edge (line~\ref{alg:noc-memo:reuse}). 
+In order to mitigate the exponential behaviour of \nocdfs, we have developed a propagator, \nocmemo, that memoises cycles and can quickly remove some new cycles. Algorithm \ref{alg:noc-memo} incorporates a parameter $\textit{memo}$ that stores, for each edge, the starting vertex of an infinite path and the associated highest priority; the entry $(-1,-1)$ indicates that no information has been stored for the edge yet. This information is updated whenever a cycle is found (line~\ref{alg:noc-memo:update}). If $\textit{memo}$ does not contain information about the next edge $e'$, or a new highest priority was found, then the propagator proceeds recursively as before (lines~\ref{alg:noc-memo:check1} and \ref{alg:noc-memo:check2}). Otherwise, it uses the stored information for the new edge (line~\ref{alg:noc-memo:reuse}). 
 This results in polynomial worst-case runtime, since the recursion is now bounded by the number of edges and the number of different priorities. However, the memoisation only captures cycles with the same starting vertex. The propagator may therefore miss some cycles, rendering it incomplete. To preserve completeness, we always run it together with the checker \nocscc, and call the combination \nocmemoscc.
 
 For the example of Figure \ref{fig:game02}, \nocmemo stores a tuple $(v=5, m=3)$ on edge $e_5$, indicating that the best priority reachable from this edge is 3 and that the infinite path starts at $v_5$. This prevents the exploration of the subgraph $\{v_4, v_5, v_6\}$ in future stages.
@@ -549,7 +551,7 @@ For the example of Figure \ref{fig:game02}, \nocmemo stores a tuple $(v=5, m=3)$
 \caption{\textbf{\nocmemo}}
 \small
 \textbf{Input}: Vertex list $path_V$,\ Edge list $path_E$,\ Current vertex $v$,\ Current edge $e$,\ Edge variables $\mathcal{E}$,\ Flag $\textit{defined}$,\ Edge table $\textit{memo}$ \\
-\textbf{Output}: $\top$ is valid; $\bot$ otherwise
+\textbf{Output}: $\top$ if no conflict is detected; $\bot$ otherwise
 \begin{algorithmic}[1]
     \IF{$v \in path_V$}
         \STATE $i_v \gets$ \textit{index}$(v,\ path_V)$
@@ -563,8 +565,8 @@ For the example of Figure \ref{fig:game02}, \nocmemo stores a tuple $(v=5, m=3)$
         \FOR{$e' \in \textit{edges}(v)\ \textbf{where}\ \mathcal{E}[e'] \ne \bot$}
             \STATE $(v_{memo},\ m_{memo}) \gets \textit{memo}[e']$
 
-            \STATE $p_V \gets path_V \cup \{v\}$
-            \STATE $p_E \gets path_E \cup \{e'\}$
+            \STATE $p_V \gets path_V \cdot v$
+            \STATE $p_E \gets path_E \cdot e'$
             \STATE $w \gets \textit{target}(e')$
             \STATE $\textit{def} \gets \mathcal{E}[e'] = \top$
 
@@ -633,7 +635,7 @@ However, to make use of the integer filtering algorithms of CP solvers (e.g., bo
     \{0, 1\} & \text{if } v \in V_{\opponent}, \text{ where } 1 \text{ denotes that every successor is selected,}
 \end{cases}
 \]
-where $d_v = |vE|$ represents the out-degree of vertex $v$.
+where $d_v = |vE|$ represents the out-degree of vertex $v$. For each vertex $v$, we fix an arbitrary order on its successors and write $vE[i]$ for the $i$-th one, so that $vE = \{vE[1], \dots, vE[d_v]\}$.
 
 The integer formulation unifies vertex activation and outgoing edge selection into a single decision. For player vertices ($v \in V_{\player}$), the domain value $\mathcal{V}_v = i$ directly encodes the selected successor edge $(v, vE[i])$. For opponent vertices ($v \in V_{\opponent}$), the Boolean flag $\mathcal{V}_v = 1$ implies that all outgoing edges are active. This reduces the number of variables from $|V| + |E|$ to $|V|$, although each $\player$-vertex $v$ now has a domain of $d_v + 1$ values, one per outgoing edge plus the inactive value $0$.
 
@@ -684,7 +686,7 @@ The integer model replaces redundant edge choices with direct index selections, 
 \small
 \caption{\textbf{\nocdfsint}}
 \textbf{Input}: Vertex list $path_V$,\ Current vertex $v$,\ Former vertex $\textit{last}$,\ Flag $\textit{defined}$ \\
-\textbf{Output}: $\top$ is valid; $\bot$ otherwise
+\textbf{Output}: $\top$ if no conflict is detected; $\bot$ otherwise
 \begin{algorithmic}[1]
     \IF{$v \in path_V$} \label{alg:noc-dfs-int:pathcheck}
         \STATE $i_v \gets \textit{index}(v, path_V)$
@@ -707,7 +709,7 @@ The integer model replaces redundant edge choices with direct index selections, 
         \ENDIF
 
         \FOR{$w \in \textit{targetSet}$} \label{alg:noc-dfs-int:edgecheck}
-            \STATE $p_V \gets path_V \cup \{v\}$
+            \STATE $p_V \gets path_V \cdot v$
             \STATE $\textit{def} \gets \mathcal{V}[w] > 0$ \label{alg:noc-dfs-int:def}
             \STATE \textbf{if }not \nocdfsint(
                 $p_V$,
@@ -798,7 +800,7 @@ We now prove that the CSP of Definition~\ref{def:csp} is satisfiable if and only
 \paragraph{Cycles and lassos.}
 Let $H$ be a directed graph whose vertices are vertices of the arena. A \emph{cycle} in $H$ is a sequence $W = w_0 w_1 \cdots w_n$ with $n \geq 1$, $w_n = w_0$ and $(w_i, w_{i+1})$ an edge of $H$ for all $i < n$, in which vertices may repeat; it is a \emph{simple cycle} if, in addition, $w_0, \ldots, w_{n-1}$ are all different (a self-loop is a simple cycle with $n = 1$). We write $V(W)$ for the set of vertices of $W$ and $\Omega(W) = \max\{\Omega(w) \mid w \in V(W)\}$. A cycle $W$ is an \emph{$\opponent$-cycle} if $\Omega(W) \bmod 2 = \opponent$. A \emph{lasso} from $v_0$ in $H$ is a sequence $v_0 = u_0 u_1 \cdots u_k$ of vertices such that $(u_i,u_{i+1})$ is an edge of $H$ for all $i<k$, the vertices $u_0, \ldots, u_{k-1}$ are all different, and $u_k = u_j$ for some (necessarily unique) $j < k$; its \emph{loop} is the simple cycle $u_j \cdots u_k$. Since $u_0,\ldots,u_{k-1}$ are distinct, every lasso satisfies $k \leq |V|$.
 
-For a complete assignment $\sigma$ of the variables $\mathcal{X}$, let $A_\sigma = \{ e \in E \mid \sigma(\mathcal{E}_e) = \top\}$ be the set of \emph{active} edges and $G_\sigma = (V, A_\sigma)$ the \emph{active graph}. We denote by $\mathcal{CSP}_{\player}$ the CSP of Definition~\ref{def:csp}.
+For a complete assignment $\sigma$ of the variables $\mathcal{X}$, let $A_\sigma = \{ e \in E \mid \sigma(\mathcal{E}_e) = \top\}$ be the set of \emph{active} edges and $G_\sigma = (V, A_\sigma)$ the \emph{active graph}.
 
 \begin{lemma}[Simple-cycle extraction]\label{lem:extract}
 Every cycle $W$ in $H$ contains a simple cycle $C$ of $H$ with $V(C) \subseteq V(W)$ and $\Omega(C) = \Omega(W)$, obtained by repeatedly splitting $W$ at a repeated vertex into two shorter cycles and keeping one that contains a vertex of maximal priority. In particular, if $W$ is an $\opponent$-cycle, then so is $C$.
