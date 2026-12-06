@@ -1056,49 +1056,27 @@ In (local) model checking, it suffices to determine the winner from a given vert
 
 Our satisfiability encoding can capture multiple winning plays simultaneously. For instance, in Figure~\ref{fig:game02b}, a solution assigning $\top$ to vertices $\mathcal{V}_0$ to $\mathcal{V}_3$ and edges $\mathcal{E}_0$, $\mathcal{E}_1$, $\mathcal{E}_2$, $\mathcal{E}_4$, and $\mathcal{E}_6$ captures two distinct plays: $\langle e_0e_2e_4e_6 \rangle$ and $\langle e_1e_4e_6 \rangle$.
 %
-To extract individual winning plays, we extend the CSP with variables and constraints such that each solution corresponds to exactly one play. We define a sequence of integer variables $(\mathcal{P}_s)_{s \in \{0..\mid V \mid - 1\}}$ to represent the path. More specifically, we also add:
+To extract individual winning plays, we extend the CSP with variables and constraints such that each solution corresponds to exactly one play. We define integer variables $\mathcal{P}_0, \dots, \mathcal{P}_{|V|-1}$ with domain $V$ to represent the play, together with
 \begin{itemize}
-\item $\mathsf{h}$: the position where the cycle starts, so that the finite prefix is $\mathcal{P}_0 \dots \mathcal{P}_{\mathsf{h}-1}$;
-
-\item $\mathsf{t}$: the last position of the cycle.
-\end{itemize} 
-
-\noindent 
-We then introduce three new constraints:
-\begin{itemize}
-\item ($\mathcal{C}_{\textit{path}}$): 
-$\mathsf{t} \in \{0 \dots |V| -1\} \wedge \mathcal{P}_0 = v_0 \wedge \bigwedge_{s \in \{1..\mathsf{t}\}} \bigvee_{e=(v,w) \in E} (\mathcal{E}_e \wedge \mathcal{P}_{s-1} = v \wedge \mathcal{P}_s = w)$;
-This ensures each step follows a valid edge;
+\item $\mathsf{t} \in \{0, \dots, |V|-1\}$: the last position of the play, and
+\item $\mathsf{h} \in \{0, \dots, \mathsf{t}\}$: the position where the cycle starts, so that the prefix is $\mathcal{P}_0 \dots \mathcal{P}_{\mathsf{h}-1}$ and the cycle is $\mathcal{P}_\mathsf{h} \dots \mathcal{P}_\mathsf{t}$.
 \end{itemize}
-
+For vertices $v, w \in V$, we read $\mathcal{E}_{(v,w)}$ as $\bot$ when $(v,w) \notin E$. The play is then described by three constraints:
 \begin{itemize}
-\item ($\mathcal{C}_{\textit{cycle}}$): 
-$\mathsf{h} \in \{0 \dots \mathsf{t}\} \wedge \bigvee_{e=(v,w) \in E} (\mathcal{E}_e \wedge \mathcal{P}_\mathsf{t} = v \wedge \mathcal{P}_\mathsf{h} = w)$; \\
-It ensures that an active edge leads from the last position $\mathsf{t}$ back to position $\mathsf{h}$, closing the cycle;
+\item $\mathcal{C}_{\textit{path}}$: $\mathcal{P}_0 = v_0 \wedge \bigwedge_{s=1}^{\mathsf{t}} \mathcal{E}_{(\mathcal{P}_{s-1},\,\mathcal{P}_s)}$. The play starts at $v_0$, and each step follows an active edge.
+\item $\mathcal{C}_{\textit{cycle}}$: $\mathcal{E}_{(\mathcal{P}_\mathsf{t},\,\mathcal{P}_\mathsf{h})}$. An active edge leads from the last position back to the start of the cycle.
+\item $\mathcal{C}_{\textit{unique}}$: $\bigwedge_{0 \leq i < j \leq \mathsf{t}} \mathcal{P}_i \neq \mathcal{P}_j$. No vertex is visited twice before the cycle closes, so the play consists of a prefix followed by a single cycle.
 \end{itemize}
-
-\begin{itemize}
-\item ($\mathcal{C}_{\textit{unique}}$): 
-$\bigwedge_{i \neq j \in \{0 \dots \mathsf{t}\}} (\mathcal{P}_i \neq \mathcal{P}_j)$; \\
-This constraint enforces only one cycle.
-\end{itemize} 
 
 These path variables and constraints are added to the model alongside the unchanged \noc propagator, for example in MiniZinc with Chuffed as the back end. They give the model access to an individual play, on which further requirements can be stated, as we do for energy conditions in Section~\ref{sec:energy}. 
 
-\subsection{Energy Conditions/Games}\label{sec:energy}
+\subsection{Energy Conditions}\label{sec:energy}
 
-We consider games with additional quantitative objectives. In \textit{Energy Games}~\citep{ChatterjeeD12}, each edge $e \in E$ carries an integer weight $L_e$ (an energy level), and the energy objective with initial credit $c_0 \in \mathbb{N}$ requires the running sum $c_0 + \sum_{i<n} L_{e_i}$ to remain non-negative for every prefix $e_0 \dots e_{n-1}$ of the play. Following \citet{ChatterjeeD12}, we first consider the \emph{unknown initial credit} problem: a play is winning if it satisfies the parity condition and some finite initial credit $c_0$ makes it satisfy the energy objective. For the plays captured by our encoding, which consist of a finite prefix followed by a cycle repeated forever, such a credit exists if and only if the total weight of the cycle is non-negative: the prefix and any partial traversal of the cycle lower the running sum by a bounded amount, whereas a cycle of negative weight decreases it without bound. The constraints below impose this condition on the play selected by the $\mathcal{P}$ variables of Section~\ref{sec:plays}, not on every play consistent with the strategy. They therefore do not solve energy parity games, in which the energy condition must hold for all such plays; this calls for a universal formulation, which we leave for future work.
+We consider games with additional quantitative objectives. In \textit{Energy Games}~\citep{ChatterjeeD12}, each edge $(v,w) \in E$ carries an integer weight $L_{(v,w)}$, and the energy objective with initial credit $c_0 \in \mathbb{N}$ requires the running sum $c_0 + \sum_{i<n} L_{e_i}$ to remain non-negative for every prefix $e_0 \dots e_{n-1}$ of the play. Following \citet{ChatterjeeD12}, we first consider the \emph{unknown initial credit} problem: a play is winning if it satisfies the parity condition and some finite initial credit $c_0$ makes it satisfy the energy objective. For the plays captured by our encoding, which consist of a finite prefix followed by a cycle repeated forever, such a credit exists if and only if the total weight of the cycle is non-negative: the prefix and any partial traversal of the cycle lower the running sum by a bounded amount, whereas a cycle of negative weight decreases it without bound. The constraints below impose this condition on the play selected by the $\mathcal{P}$ variables of Section~\ref{sec:plays}, not on every play consistent with the strategy. They therefore do not solve energy parity games, in which the energy condition must hold for all such plays; this calls for a universal formulation, which we leave for future work.
 %
-This requirement can be encoded using the $\mathcal{P}$ variables introduced earlier. Given a set of energy levels $(L_e)_{e \in E}$, we define integer variables $(\mathcal{I}_s)_{s \in \{0..\mathsf{t} - \mathsf{h}\}}$ to represent the edges in the cycle of the play:
-
+This requirement can be encoded using the $\mathcal{P}$ variables of Section~\ref{sec:plays}, by adding the following constraint, which states that the total weight of the cycle $\mathcal{P}_\mathsf{h} \dots \mathcal{P}_\mathsf{t}$, including the edge that closes it, is non-negative:
 \begin{itemize}
-    \item $\mathcal{C}_{\textit{infEdges}} : \forall s \in \{0..\mathsf{t} - \mathsf{h}\} (\mathcal{I}_s = E(\mathcal{P}_{\mathsf{h}+s}, \mathcal{P}_{\mathsf{h}+((s+1) \bmod (\mathsf{t}-\mathsf{h}+1))}))$
-\end{itemize}
-
-We then impose the following constraint to ensure the total energy level in the cycle is non-negative:
-
-\begin{itemize}
-    \item $\mathcal{C}_{\textit{energy}} : \sum_{s=0}^{\mathsf{t}-\mathsf{h}} L_{\mathcal{I}_s} \geq 0$
+    \item $\mathcal{C}_{\textit{energy}}$: $\sum_{s=\mathsf{h}}^{\mathsf{t}-1} L_{(\mathcal{P}_s,\,\mathcal{P}_{s+1})} + L_{(\mathcal{P}_\mathsf{t},\,\mathcal{P}_\mathsf{h})} \geq 0$.
 \end{itemize}
 
 Many other extensions, such as multi-dimensional energy bounds and other quantitative payoff constraints, can be modelled similarly using additional constraints or objective functions~\citep{bozzelly:2020,Fijalkow:2014,Mogavero:2015,Weinert:2016}. Further work is needed to precisely define each requirement and establish the appropriate constraints.
