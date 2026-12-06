@@ -1044,18 +1044,19 @@ Finally, we compare the memory consumption of \noc with that of the other approa
 
 The results of these additional experiments are summarised in Figure~\ref{fig:peakofmemory}. While \noc requires at most 700\,MB of memory for games with 13,000 vertices, and \zra up to 17\,MB, the SAT-based approaches consume far more. In particular, we see that CaDiCaL, MiniSat, and Kissat report memory usage exceeding 39\,GB for the same instances. 
 
-\paragraph{Summary.} \noc outperforms the SAT, CP and SMT encodings of the progress measure by a wide margin (Tables~\ref{tab:smallgames} and~\ref{tab:cp-cp}) and needs far less memory than the SAT encodings, at most $700$\,MB against more than $39$\,GB (Figure~\ref{fig:peakofmemory}). It is also competitive with dedicated parity game solvers: it is within a fraction of a second of them on the small-scale instances, and it is the only solver that solves all large-scale instances. Among its design choices, the reachability-guided \nocbrancher has the largest effect, the Boolean encoding solved with an LCG solver performs best, the checker \nocscc is sufficient, and solving from both perspectives pays off because the two perspectives are complementary.
-
-\section{Games with Additional Constraints}\label{sec:extensions}
-
-As we will see in this section, additional constraints, such as quantitative or structural requirements, can be added to our model without any modification to the propagators. Dedicated algorithms, in contrast, typically have to be adapted for each new set of constraints.
-
 \begin{figure}
     \centering
     \includegraphics[width=0.7\textwidth]{images/peakmemory.pdf} 
     \caption{Memory usage in GB for solving  Jurdziński parity games (one of the hardest games in the PGSolver collection), constrained to 13,000 vertices.}
     \label{fig:peakofmemory}
 \end{figure}
+
+\paragraph{Summary.} \noc outperforms the SAT, CP and SMT encodings of the progress measure by a wide margin (Tables~\ref{tab:smallgames} and~\ref{tab:cp-cp}) and needs far less memory than the SAT encodings, at most $700$\,MB against more than $39$\,GB (Figure~\ref{fig:peakofmemory}). It is also competitive with dedicated parity game solvers: it is within a fraction of a second of them on the small-scale instances, and it is the only solver that solves all large-scale instances. Among its design choices, the reachability-guided \nocbrancher has the largest effect, the Boolean encoding solved with an LCG solver performs best, the checker \nocscc is sufficient, and solving from both perspectives pays off because the two perspectives are complementary.
+
+\section{Games with Additional Constraints}\label{sec:extensions}
+
+As we will see in this section, additional constraints, such as quantitative or structural requirements, can be added to our model without any modification to the propagators. Dedicated algorithms, in contrast, typically have to be adapted for each new set of constraints.
+
 
 \subsection{Extracting Winning Plays}\label{sec:plays}
 
