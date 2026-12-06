@@ -1050,9 +1050,9 @@ As we will see in this section, additional constraints, such as quantitative or 
     \label{fig:peakofmemory}
 \end{figure}
 
-\subsection{Automated Synthesis of Reactive Systems}
+\subsection{Extracting Winning Plays}\label{sec:plays}
 
-In (local) model checking, it suffices to determine the winner from a given vertex (satisfiable if won by Player~$\even$, unsatisfiable if won by Player~$\odd$). However, applications like automated synthesis~\citep{Bruyere:2022,Finkbeiner:2018,Luttenberger:2020} require explicit winning strategies, that is, a description of the decisions to be made by the winner at each vertex.
+In (local) model checking, it suffices to determine the winner from a given vertex. Applications such as automated synthesis~\citep{Bruyere:2022,Finkbeiner:2018,Luttenberger:2020} also require an explicit winning strategy, that is, a description of the decisions to be made by the winner at each vertex. A solution of $\mathcal{CSP}_{\player}$ already provides one (Theorem~\ref{thm:encoding}). Some requirements, however, are not about the choices made at each vertex, but about the sequence of vertices that the token visits. The energy condition of Section~\ref{sec:energy} is an example: it constrains the sum of the weights collected along a play. To state such requirements, the model needs variables that describe a play.
 
 Our satisfiability encoding can capture multiple winning plays simultaneously. For instance, in Figure~\ref{fig:game02b}, a solution assigning $\top$ to vertices $\mathcal{V}_0$ to $\mathcal{V}_3$ and edges $\mathcal{E}_0$, $\mathcal{E}_1$, $\mathcal{E}_2$, $\mathcal{E}_4$, and $\mathcal{E}_6$ captures two distinct plays: $\langle e_0e_2e_4e_6 \rangle$ and $\langle e_1e_4e_6 \rangle$.
 %
@@ -1083,11 +1083,11 @@ $\bigwedge_{i \neq j \in \{0 \dots \mathsf{t}\}} (\mathcal{P}_i \neq \mathcal{P}
 This constraint enforces only one cycle.
 \end{itemize} 
 
-These constraints can be added in MiniZinc without modifying the core algorithm of \noc. Using Chuffed as the backend, we enumerate all solutions to obtain the set of winning plays, represented as vertex sequences. 
+These path variables and constraints are added to the model alongside the unchanged \noc propagator, for example in MiniZinc with Chuffed as the back end. They give the model access to an individual play, on which further requirements can be stated, as we do for energy conditions in Section~\ref{sec:energy}. 
 
-\subsection{Energy Conditions/Games}
+\subsection{Energy Conditions/Games}\label{sec:energy}
 
-We consider games with additional quantitative objectives. In \textit{Energy Games}~\citep{ChatterjeeD12}, each edge $e \in E$ carries an integer weight $L_e$ (an energy level), and the energy objective with initial credit $c_0 \in \mathbb{N}$ requires the running sum $c_0 + \sum_{i<n} L_{e_i}$ to remain non-negative for every prefix $e_0 \dots e_{n-1}$ of the play. Following \citet{ChatterjeeD12}, we first consider the \emph{unknown initial credit} problem: a play is winning if it satisfies the parity condition and some finite initial credit $c_0$ makes it satisfy the energy objective. For the plays captured by our encoding, which consist of a finite prefix followed by a cycle repeated forever, such a credit exists if and only if the total weight of the cycle is non-negative: the prefix and any partial traversal of the cycle lower the running sum by a bounded amount, whereas a cycle of negative weight decreases it without bound.
+We consider games with additional quantitative objectives. In \textit{Energy Games}~\citep{ChatterjeeD12}, each edge $e \in E$ carries an integer weight $L_e$ (an energy level), and the energy objective with initial credit $c_0 \in \mathbb{N}$ requires the running sum $c_0 + \sum_{i<n} L_{e_i}$ to remain non-negative for every prefix $e_0 \dots e_{n-1}$ of the play. Following \citet{ChatterjeeD12}, we first consider the \emph{unknown initial credit} problem: a play is winning if it satisfies the parity condition and some finite initial credit $c_0$ makes it satisfy the energy objective. For the plays captured by our encoding, which consist of a finite prefix followed by a cycle repeated forever, such a credit exists if and only if the total weight of the cycle is non-negative: the prefix and any partial traversal of the cycle lower the running sum by a bounded amount, whereas a cycle of negative weight decreases it without bound. The constraints below impose this condition on the play selected by the $\mathcal{P}$ variables of Section~\ref{sec:plays}, not on every play consistent with the strategy. They therefore do not solve energy parity games, in which the energy condition must hold for all such plays; this calls for a universal formulation, which we leave for future work.
 %
 This requirement can be encoded using the $\mathcal{P}$ variables introduced earlier. Given a set of energy levels $(L_e)_{e \in E}$, we define integer variables $(\mathcal{I}_s)_{s \in \{0..\mathsf{t} - \mathsf{h}\}}$ to represent the edges in the cycle of the play:
 
@@ -1100,8 +1100,6 @@ We then impose the following constraint to ensure the total energy level in the 
 \begin{itemize}
     \item $\mathcal{C}_{\textit{energy}} : \sum_{s=0}^{\mathsf{t}-\mathsf{h}} L_{\mathcal{I}_s} \geq 0$
 \end{itemize}
-
-Note also that these constraints restrict the play selected by the $\mathcal{P}$ variables; requiring the energy condition on every play consistent with the strategy calls for a universal formulation, which we leave for future work. 
 
 Many other extensions, such as multi-dimensional energy bounds and other quantitative payoff constraints, can be modelled similarly using additional constraints or objective functions~\citep{bozzelly:2020,Fijalkow:2014,Mogavero:2015,Weinert:2016}. Further work is needed to precisely define each requirement and establish the appropriate constraints.
 
