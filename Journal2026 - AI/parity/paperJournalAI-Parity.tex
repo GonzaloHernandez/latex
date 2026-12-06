@@ -203,7 +203,7 @@ a constraint problem, for example as a Boolean Satisfiability (SAT) instance~\ci
 The generated SAT instance is satisfiable if and only if Player~$\even$ has a
 winning strategy in the original game.
 This approach benefits from the advances in SAT-solving technology,
-but it scales poorly because of the size of the generated CNF formula: the progress-measure encoding of a Steady game with 5,000 vertices, for example, can contain more than 215 million clauses (Section~\ref{sec:approach}).
+but it scales poorly because of the size of the generated CNF formula: the progress-measure encoding of a Steady game with 5,000 vertices, for example, can contain more than 215 million clauses (Section~\ref{sec:smt}).
 
 This limitation raises a more general question in constraint processing and
 automated reasoning: how much of the structure of a problem should be exposed
@@ -276,9 +276,9 @@ winning strategies.
 
 The remainder of this paper is organised as follows. Section~\ref{sec:prelim} introduces parity games and their SAT and SMT encodings. Section~\ref{sec:approach} presents our constraint model, the \noc propagators, the integer formulation, the search strategy, and the proof of correctness. Section~\ref{sec:experiments} reports the experimental evaluation, Section~\ref{sec:extensions} shows how additional constraints can be added to the model, and Section~\ref{sec:conclusions} concludes and discusses directions for future work.
 
-\section{Preliminaries and Related Work}\label{sec:prelim}
+\section{Preliminaries}\label{sec:prelim}
 
-This section introduces parity games and overviews the existing translations into SAT and SMT.
+This section introduces parity games and reviews their existing encodings into SAT and SMT.
 
 \subsection{Parity Games}\label{sec:parity}
 
@@ -348,16 +348,13 @@ where $\textit{Odd}^{>p} = \{ q \in \textit{Odd}(\mathcal{A}) \mid q > p \}$.
 
 These constraints are instances of {\em difference logic}, which is supported by some SMT solvers. Thus, an SMT solver can determine the satisfiability of~$(S_{v_0} \wedge \Phi_{\exists} \wedge \Phi_{\forall} \wedge \Phi_V \wedge \Phi_A)$, and, as such, decide whether Player~$\even$ has a winning strategy.
 
-The difference logic constraints of the progress measure can also be encoded into pure CNF, which enables the use of modern SAT solvers to decide the winner of a parity game. This was the approach chosen in the paper that introduced the SMT encoding~\citep{Heljanko:2012}. 
+The difference logic constraints of the progress measure can also be translated into pure CNF, so that the winner can be decided by a SAT solver; this is how \citet{Heljanko:2012}, who introduced the encoding, solve it. The resulting formulas, however, are large. In the worst case, the size of the encoding grows cubically with the size of the arena, and even when it does not, it is often prohibitively large: the encoding of a Steady game with 5,000 vertices, for example, contains more than 215 million clauses. Encodings of this size are common in practice, even when the set $\textit{Odd}(\mathcal{A})$ is small. The progress-measure constraints $\Phi_A$ are therefore the main obstacle to the scalability of this approach, and they are what our approach replaces.
 
 \section{A Constraint-Based Approach Using an Efficient No-Opponent-Cycle Propagator}\label{sec:approach}
 
 In this section, we present our approach to solving parity games by encoding them into a Constraint Satisfaction Problem (CSP) with three specialised propagators for the winning condition. Our method closely follows the framework presented in the previous section, determining satisfiability by evaluating whether a game starting at $v_0$ is won by Player~$\even$.
 
-However, while we retain the constraints $\Phi_\exists$, $\Phi_\forall$, and $\Phi_V$ to ensure connectivity within the arena, we observe that the progress-measure constraints $\Phi_A$ limit the scalability of SAT-based approaches. 
-In the worst case, the size of the encoding grows cubically with the size of the arena. In practice, although the encoding is not always cubic, it is often still prohibitively large. For example, a Steady Game with 5,000 vertices may generate more than 215 million clauses. Such large instances are common in practice, even when the set $\textit{Odd}(\mathcal{A})$ is small.
-
-Our approach therefore replaces the progress measure with a global constraint that avoids the use of the integer variables $x_p^v$. We also define our model to enable search from both players' perspectives, aiming to determine, efficiently, if the instance is unsatisfiable for either Player~$\even$ or Player~$\odd$.
+We retain the constraints $\Phi_\exists$, $\Phi_\forall$, and $\Phi_V$, but replace the progress measure $\Phi_A$ with a global constraint that avoids the use of the integer variables $x_p^v$. We also define our model to enable search from both players' perspectives, aiming to determine, efficiently, if the instance is unsatisfiable for either Player~$\even$ or Player~$\odd$.
 
 \subsection{Characterising Winning Strategies Globally}
 
