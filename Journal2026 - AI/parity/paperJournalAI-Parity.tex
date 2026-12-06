@@ -826,6 +826,8 @@ All experiments were conducted on a cluster with Intel Xeon 8260 CPUs (24 cores,
 
 Since \noc decides the winner from a given initial vertex $v_0$ (Section~\ref{sec:parity}), we selected one vertex of each game uniformly at random and used it as $v_0$ in all runs of \noc and of the progress-measure encodings. Oink and \zra, in contrast, compute the winning regions of both players.
 
+All reported runtimes are wall-clock times that include both the solver execution time and the internal problem-preparation time (excluding I/O operations such as file reading), and are subject to the 60\,s timeout. The only exception is PM-SAT: generating the CNF encoding of the progress measure is substantially more expensive than solving it, and was not a primary target of optimisation in this work, so we allowed an additional 600\,s for the encoding. The reported PM-SAT times are therefore a lower bound on the total cost of this approach, and limiting the encoding to the same $60$\,s would only widen the gap with \noc.
+
 We evaluated all algorithms using a standard benchmark set commonly employed in parity game research, drawing from the PGSolver Library \citep{Friedmann:2017} and the Benchmarks for Parity Games \citep{Keiren:2015}. The games were classified into four categories:
 
 \begin{itemize}
@@ -837,8 +839,12 @@ We evaluated all algorithms using a standard benchmark set commonly employed in 
 
 To evaluate both the feasibility of the SAT encoding of the progress measure on smaller instances and solver scalability on larger ones, we partitioned the benchmark sets into two distinct size categories based on maximum vertex count. The smaller set consists of instances with up to $\approx 10^6$ vertices for \textit{Equivalence Checking} / \textit{Model Checking} and $\approx 10^3$ for \textit{PGSolver} / \textit{Random Games}. The larger set evaluates scalability with up to $\approx 3.5 \times 10^7$ vertices for \textit{Equivalence Checking} / \textit{Model Checking} and $\approx 10^5$ for \textit{PGSolver} / \textit{Random Games}.
 
+Sections~\ref{sec:benchmark} and~\ref{sec:cp-smt} compare \noc with other approaches, Sections~\ref{sec:versions} and~\ref{sec:duality} analyse its design choices, and Section~\ref{sec:memory} reports its memory use.
 
-\subsection{Benchmarking Against Other State-of-the-Art Algorithms}
+
+\subsection{Benchmarking Against Other State-of-the-Art Algorithms}\label{sec:benchmark}
+
+We first compare \noc with the progress-measure encoding solved by SAT solvers and with dedicated parity game solvers, on the small-scale instances (Table~\ref{tab:smallgames}) and on the large-scale instances (Table~\ref{tab:biggames}).
 
 \begin{table}[ht]
 \centering
@@ -870,7 +876,7 @@ PM-SAT(MiniSat) &  1 & 0.721 & 116.390        &  7 & 4.820 & 105.860        & 22
 \end{table}
 
 
-Table~\ref{tab:smallgames} evaluates the performance of \noc against two primary baselines on small benchmark instances: (1) constraint-based approaches that encode the progress measure into CNF~\citep{Heljanko:2012} and solve the resulting SAT problem with CaDiCaL, Kissat, and MiniSat (denoted PM-SAT), and (2) specialised, non-constraint-based solvers, including the \zra algorithm (Improved Attractor) and various Oink configurations (PP, PP+, PAR, EP, PMTL).
+Table~\ref{tab:smallgames} evaluates the performance of \noc against two primary baselines on small benchmark instances: (1) constraint-based approaches that encode the progress measure into CNF~\citep{Heljanko:2012} and solve the resulting SAT problem with CaDiCaL, Kissat, and MiniSat (denoted PM-SAT), and (2) specialised, non-constraint-based solvers, including the \zra algorithm (Improved Attractor) and various Oink algorithms (PP, PP+, PAR, EP, PMTL).
 
 \noc outperforms all PM-SAT configurations by a wide margin: it solves $137$ of the $138$ instances, whereas PM-SAT solves between $55$ and $62$, and its total PAR2 time ($1.004$\,s) is between $66\times$ and $73\times$ lower than theirs, with gaps of two to three orders of magnitude on \textsf{ModelCh}, \textsf{PGSolver} and \textsf{RandomG}. PM-SAT struggles most on \textsf{EquivalenceCh}, where it fails on $91\%$ to $97\%$ of the instances. Against \zra and the classical Oink variants (PP, PP+, PAR), \noc remains competitive: on these small games all of these methods solve almost every instance in a fraction of a second, so the differences between them are small in absolute terms. Over the instances it solves, \noc needs on average $0.135$\,s, against $0.044$--$0.069$\,s for \zra and these Oink variants, and its median time ($0.023$\,s) is essentially the same as that of \zra ($0.022$\,s). The gap on \textsf{ModelCh} is about $0.1$\,s per instance, and on \textsf{PGSolver} and \textsf{RandomG} \noc stays within $2$\,ms of the fastest Oink variant. The only notable difference is a single \textsf{EquivalenceCh} instance on which \noc reaches the timeout, which accounts for most of its PAR2 time on that set ($3.904$\,s); on the remaining $32$ instances of that set its mean time is $0.276$\,s. The two polynomial-time solvers are less robust: Oink(EP) and Oink(PMTL) solve $133$ and $131$ instances, respectively, all of their failures being on \textsf{ModelCh} and, for PMTL, one \textsf{EquivalenceCh} instance, and their total PAR2 times ($5.185$\,s and $6.782$\,s) are about $5\times$ and $7\times$ that of \noc. On these small instances, \noc is thus within a fraction of a second of the dedicated solvers, except for one timeout.
 
@@ -903,11 +909,37 @@ Table~\ref{tab:biggames} presents the evaluation on large-scale benchmark instan
 
 Overall, \noc is the most robust solver on these instances: it is the only method that solves all $172$ instances, ahead of Oink(PP+) ($164$), Oink(PP) and \zra ($161$), Oink(PAR) ($158$), Oink(PMTL) ($146$) and Oink(EP) ($141$), and it achieves the lowest total PAR2 time ($2.744$\,s, compared with $7.030$\,s for the next best, Oink(PP+)). The largest difference is on the \textsf{PGSolver} collection, where \noc is the only method to solve all $53$ instances and its PAR2 time ($0.204$\,s) is about $15\times$ lower than that of Oink(PP) ($3.074$\,s) and more than two orders of magnitude lower than that of \zra ($26.042$\,s). On \textsf{EquivalenceCh}, \noc and \zra are the only methods that solve all $36$ instances, while the Oink variants solve between $14$ (PMTL) and $29$; \zra is slightly faster than \noc ($7.106$\,s vs.\ $8.335$\,s). On \textsf{RandomG}, all solvers solve every instance, but \noc is the slowest ($0.021$\,s against $0.009$\,s for the classical Oink variants). On \textsf{ModelCh}, \noc solves all $33$ instances but is slower than \zra and the classical Oink variants ($4.849$\,s against $1.201$\,s for Oink(PP)); it is, however, ahead of Oink(EP) and Oink(PMTL), which solve $27$ and $31$ instances, with PAR2 times of $25.282$\,s and $12.090$\,s. The two polynomial-time solvers have the highest total PAR2 times of all methods ($25.579$\,s for EP and $20.240$\,s for PMTL), which illustrates the point made in Section~\ref{sec:intro}: a better worst-case bound does not by itself lead to better performance in practice. These results show that a constraint-based approach can compete with dedicated parity game solvers on instances with up to 35 million vertices, and that it is more robust on the hardest family, \textsf{PGSolver}.
 
-All reported runtimes are wall-clock times that include both the solver execution time and the internal problem-preparation time (excluding I/O operations such as file reading), and are subject to the 60\,s timeout. The only exception is PM-SAT: generating the CNF encoding of the progress measure is substantially more expensive than solving it, and was not a primary target of optimisation in this work, so we allowed an additional 600\,s for the encoding. The reported PM-SAT times are therefore a lower bound on the total cost of this approach, and including the total encoding time would only widen the gap with \noc.
+\subsection{Comparison with CP and SMT Encodings of the Progress Measure}\label{sec:cp-smt}
+
+The comparison in Section~\ref{sec:benchmark} covers SAT encodings of the progress measure (Table~\ref{tab:smallgames}). To complete the picture of constraint-based approaches, we also compare \noc against encodings that hand the progress measure to more expressive solvers: a MiniZinc CP model that expresses the progress measure using integer variables and constraints, solved by Gecode and CP-SAT, and the SMT model of Section~\ref{sec:smt} that implements the progress measure in difference logic, solved by Z3. In this experiment, \noc was run in Chuffed on the Boolean encoding, with the \nocscc propagator and the reachability-guided \nocbrancher. All approaches solved the game from Player~$\even$'s perspective only, since the progress-measure encodings are formulated from that side; that is, \noc did not use the parallel search over both players' perspectives described in Section~\ref{sec:parallel}. On these games, \noc is in fact faster from Player~$\odd$'s perspective, so the times reported for \noc are conservative. We use Jurdziński games, which allow the size of the graph to be varied systematically: $J_{\ell,10}$ has 10 blocks and $\ell \in \{10, 20, \dots, 80\}$ levels.
+
+\begin{table}[ht]
+\centering
+\caption{Solving time (in seconds) on Jurdziński games $J_{\ell,10}$ for \noc and for the progress-measure encodings solved by CP (MiniZinc with Gecode and CP-SAT) and SMT (Z3) solvers using default branching. A dash indicates a time exceeding 5 minutes.}
+{\small
+\begin{tabular}{r|rrrr}
+\toprule
+ & \nocscc & PM-CP & PM-CP & PM-SMT \\ $\ell$ & Chuffed & \textbf{MiniZinc}(Gecode) & \textbf{MiniZinc}(CP-SAT) & \textbf{Z3} \\
+\midrule
+10 & \textbf{0.001} &   0.590 &  0.706  &   0.217 \\
+20 & \textbf{0.004} &   3.064 &  2.586  &   0.579 \\
+30 & \textbf{0.003} &  10.571 &  6.149  &   2.637 \\
+40 & \textbf{0.004} &  28.527 & 12.521  &   7.755 \\
+50 & \textbf{0.003} &  63.770 & 22.471  &  18.112 \\
+60 & \textbf{0.005} & 126.876 & 37.415  &  35.762 \\
+70 & \textbf{0.005} & 231.510 & 58.216  &  65.620 \\
+80 & \textbf{0.005} & -       & 88.886  & 111.800 \\
+\bottomrule
+\end{tabular}
+}
+\label{tab:cp-cp}
+\end{table}
+
+Table~\ref{tab:cp-cp} shows that \noc outperforms all three progress-measure approaches by two to four orders of magnitude, and that the gap widens with the size of the game: at 80 levels, \noc needs $0.005$\,s, whereas CP-SAT needs $88.89$\,s, Z3 needs $111.80$\,s, and Gecode exceeds the 5-minute limit. Among the baselines, Z3 is the fastest on small games, but CP-SAT scales better beyond 60 levels. The progress-measure encodings are also expensive in memory: MiniZinc with Gecode used over 256\,GB to complete the larger instances, so, as in the memory experiment of Section~\ref{sec:memory}, these runs were not subject to the 16\,GB limit. Together with Table~\ref{tab:smallgames}, these results show that \noc outperforms SAT-, CP- and SMT-based encodings of the progress measure.
 
 \subsection{Comparison Between Different Configurations of \noc}\label{sec:versions}
 
-Tables~\ref{tab:versions_reach} and~\ref{tab:versions_default} compare the configurations of \noc over all $310$ small- and large-scale instances, varying the encoding (Boolean or integer), the solver engine, the propagator (\nocscc, \nocmemoscc and \nocdfs) and the branching strategy (the reachability-guided \nocbrancher in Table~\ref{tab:versions_reach}, and the default brancher of each solver in Table~\ref{tab:versions_default}). The default brancher selects the first unassigned variable in input order and tries $\top$ first in the Boolean encoding, or the smallest value first in the integer encoding; the exception is CaDiCaL, which uses its own activity-based heuristic (VSIDS/VMTF with saved phases). The median solving time lies between $0.034$\,s and $0.044$\,s for every configuration, so most instances are easy for all configurations, and the differences between them are driven by the harder instances.
+Having compared \noc with other approaches, we now analyse the design choices within \noc. Tables~\ref{tab:versions_reach} and~\ref{tab:versions_default} compare the configurations of \noc over all $310$ small- and large-scale instances, varying the encoding (Boolean or integer), the solver engine, the propagator (\nocscc, \nocmemoscc and \nocdfs) and the branching strategy (the reachability-guided \nocbrancher in Table~\ref{tab:versions_reach}, and the default brancher of each solver in Table~\ref{tab:versions_default}). The default brancher selects the first unassigned variable in input order and tries $\top$ first in the Boolean encoding, or the smallest value first in the integer encoding; the exception is CaDiCaL, which uses its own activity-based heuristic (VSIDS/VMTF with saved phases). The median solving time lies between $0.034$\,s and $0.044$\,s for every configuration, so most instances are easy for all configurations, and the differences between them are driven by the harder instances.
 
 \begin{table}[ht]
 \centering
@@ -962,37 +994,11 @@ Integer & Chuffed  & 297 & 1.658 & 6.621 & 299 & 2.044 & 6.229 & 293 & 1.384 & 7
 
 \paragraph{Encoding and solver engine.} The Boolean encoding solved with an LCG solver gives the best results: with \nocbrancher and \nocscc, Chuffed solves $309$ instances and SoNar $308$, against at most $302$ for any engine on the integer encoding. The Boolean encoding does not benefit every engine equally, however: CaDiCaL solves only $298$ instances with a PAR2 time of $6.100$\,s, behind all three integer engines, whose PAR2 times range from $4.476$\,s (Chuffed) to $5.231$\,s (Gecode). With the default brancher, Chuffed on the Boolean encoding obtains the lowest PAR2 time for all three propagators.
 
-\paragraph{Propagator.} \nocscc and \nocmemoscc perform similarly: \nocscc obtains the lower PAR2 time in eight of the twelve configurations, including all Boolean configurations under \nocbrancher, while \nocmemoscc is better with Gecode under both branching strategies, and with CaDiCaL and integer Chuffed under the default brancher. \nocdfs solves fewer instances ($291$--$298$) and obtains higher PAR2 times ($5.926$--$8.699$\,s) than the other two propagators in every configuration except CaDiCaL with its default brancher, even though its mean time over the solved instances is always the lowest. This is because the mean only covers the solved instances, which for \nocdfs exclude the harder ones that the other propagators solve. Eager filtering therefore does not repay its cost on these benchmarks: in an LCG solver, detecting violations with the checker \nocscc and explaining them is sufficient. These results justify the default configuration of \noc used in the rest of the evaluation: the Boolean encoding, solved with Chuffed, using \nocscc and \nocbrancher.
-
-\subsection{Comparison with CP and SMT Encodings of the Progress Measure}\label{sec:cp-smt}
-
-The comparison above covers SAT encodings of the progress measure. To complete the picture of constraint-based approaches, we also compare \noc against encodings that hand the progress measure to more expressive solvers: a MiniZinc CP model that expresses the progress measure using integer variables and constraints, solved by Gecode and CP-SAT, and the SMT model of Section~\ref{sec:smt} that implements the progress measure in difference logic, solved by Z3. In this experiment, \noc was run in Chuffed on the Boolean encoding, with the \nocscc propagator and the reachability-guided \nocbrancher. All approaches solved the game from Player~$\even$'s perspective only, since the progress-measure encodings are formulated from that side; that is, \noc did not use the parallel search over both players' perspectives described in Section~\ref{sec:parallel}. On these games, \noc is in fact faster from Player~$\odd$'s perspective, so the times reported for \noc are conservative. We use Jurdziński games, which allow the size of the graph to be varied systematically: $J_{\ell,10}$ has 10 blocks and $\ell \in \{10, 20, \dots, 80\}$ levels.
-
-\begin{table}[ht]
-\centering
-\caption{Solving time (in seconds) on Jurdziński games $J_{\ell,10}$ for \noc and for the progress-measure encodings solved by CP (MiniZinc with Gecode and CP-SAT) and SMT (Z3) solvers using default branching. A dash indicates a time exceeding 5 minutes.}
-{\small
-\begin{tabular}{r|rrrr}
-\toprule
- & \nocscc & PM-CP & PM-CP & PM-SMT \\ $\ell$ & Chuffed & \textbf{MiniZinc}(Gecode) & \textbf{MiniZinc}(CP-SAT) & \textbf{Z3} \\
-\midrule
-10 & \textbf{0.001} &   0.590 &  0.706  &   0.217 \\
-20 & \textbf{0.004} &   3.064 &  2.586  &   0.579 \\
-30 & \textbf{0.003} &  10.571 &  6.149  &   2.637 \\
-40 & \textbf{0.004} &  28.527 & 12.521  &   7.755 \\
-50 & \textbf{0.003} &  63.770 & 22.471  &  18.112 \\
-60 & \textbf{0.005} & 126.876 & 37.415  &  35.762 \\
-70 & \textbf{0.005} & 231.510 & 58.216  &  65.620 \\
-80 & \textbf{0.005} & -       & 88.886  & 111.800 \\
-\bottomrule
-\end{tabular}
-}
-\label{tab:cp-cp}
-\end{table}
-
-Table~\ref{tab:cp-cp} shows that \noc outperforms all three progress-measure approaches by two to four orders of magnitude, and that the gap widens with the size of the game: at 80 levels, \noc needs $0.005$\,s, whereas CP-SAT needs $88.89$\,s, Z3 needs $111.80$\,s, and Gecode exceeds the 5-minute limit. Among the baselines, Z3 is the fastest on small games, but CP-SAT scales better beyond 60 levels. The progress-measure encodings are also expensive in memory: MiniZinc with Gecode used over 256\,GB to complete the larger instances, so, as in the memory experiment of Section~\ref{sec:memory}, these runs were not subject to the 16\,GB limit. Together with Table~\ref{tab:smallgames}, these results show that \noc outperforms SAT-, CP- and SMT-based encodings of the progress measure.
+\paragraph{Propagator.} \nocscc and \nocmemoscc perform similarly: \nocscc obtains the lower PAR2 time in eight of the twelve configurations, including all Boolean configurations under \nocbrancher, while \nocmemoscc is better with Gecode under both branching strategies, and with CaDiCaL and integer Chuffed under the default brancher. \nocdfs solves fewer instances ($291$--$298$) and obtains higher PAR2 times ($5.926$--$8.699$\,s) than the other two propagators in every configuration except CaDiCaL with its default brancher, even though its mean time over the solved instances is always the lowest. This is because the mean only covers the solved instances, which for \nocdfs exclude the harder ones that the other propagators solve. Eager filtering therefore does not repay its cost on these benchmarks: in an LCG solver, detecting violations with the checker \nocscc and explaining them is sufficient. These results justify the default configuration of \noc used throughout the evaluation: the Boolean encoding, solved with Chuffed, using \nocscc and \nocbrancher.
 
 \subsection{Analysis of Player Duality}\label{sec:duality}
+
+Section~\ref{sec:parallel} motivated solving each game from both players' perspectives concurrently. We now examine how much each perspective contributes.
 
 \begin{table}[ht]
 \centering
@@ -1030,14 +1036,15 @@ Table~\ref{tab:duality} isolates the two searches that \noc runs in parallel: ea
 
 \paragraph{Asymmetry between the two perspectives.} The cost of solving a game depends strongly on the perspective from which it is solved, and which perspective is easier depends on the benchmark family. With \nocscc, the $\even$ search solves only $28$ of the $33$ \textsf{EquivalenceCh} instances, with a PAR2 time of $18.357$\,s, while the $\odd$ search solves $32$ with a PAR2 time of $3.928$\,s, almost $5\times$ lower. On \textsf{ModelCh} the situation is reversed: the $\even$ search solves all $57$ instances with a PAR2 time of $0.170$\,s, while the $\odd$ search leaves $4$ instances unsolved and its PAR2 time rises to $8.688$\,s, about $50\times$ higher. \nocmemoscc shows the same pattern ($18.366$\,s vs.\ $3.986$\,s on \textsf{EquivalenceCh}, and $0.981$\,s vs.\ $8.603$\,s on \textsf{ModelCh}). On \textsf{PGSolver} and \textsf{RandomG}, both perspectives solve every instance in a few milliseconds. Figure~\ref{fig:duality} shows that this asymmetry holds instance by instance and extends to the large-scale games. With \nocscc and \nocmemoscc, the \textsf{EquivalenceCh} instances on which the $\even$ search times out (hollow markers on the right boundary) are solved by the $\odd$ search in $0.1$ to $40$\,s, whereas the \textsf{ModelCh} instances on which the $\odd$ search times out (hollow markers on the top boundary) are all solved by the $\even$ search. Most \textsf{PGSolver} instances, in contrast, lie between the two $10\times$ lines, so for this family neither perspective has a systematic advantage. \nocdfs behaves differently on the large games: most large \textsf{PGSolver} instances time out from the perspective of Player~$\even$ but are solved from that of Player~$\odd$ in under $6$\,s, and $12$ games remain unsolved from both perspectives, compared with $1$ for \nocscc and $3$ for \nocmemoscc.
 
-\paragraph{Benefit of the parallel search.} Because the instances that are hard from one perspective are often easy from the other, running both searches in parallel combines their strengths. With \nocscc, each perspective alone solves $133$ of the $138$ instances, whereas the parallel search solves $137$ (Table~\ref{tab:smallgames}), and its PAR2 time matches that of the faster perspective in each family: $3.904$\,s on \textsf{EquivalenceCh}, close to the $\odd$ search, and $0.169$\,s on \textsf{ModelCh}, close to the $\even$ search. The two perspectives of \nocdfs are less complementary: on \textsf{ModelCh}, both leave $4$ instances unsolved with similar PAR2 times ($8.530$\,s and $8.569$\,s), and on \textsf{EquivalenceCh} the gap between them is narrower ($15.007$\,s vs.\ $11.073$\,s). In this case, the parallel search has little room to compensate for the the more expensive propagation, which is consistent with \nocdfs solving fewer instances than the other two propagators in Section~\ref{sec:versions}.
+\paragraph{Benefit of the parallel search.} Because the instances that are hard from one perspective are often easy from the other, running both searches in parallel combines their strengths. With \nocscc, each perspective alone solves $133$ of the $138$ instances, whereas the parallel search solves $137$ (Table~\ref{tab:smallgames}), and its PAR2 time matches that of the faster perspective in each family: $3.904$\,s on \textsf{EquivalenceCh}, close to the $\odd$ search, and $0.169$\,s on \textsf{ModelCh}, close to the $\even$ search. The two perspectives of \nocdfs are less complementary: on \textsf{ModelCh}, both leave $4$ instances unsolved with similar PAR2 times ($8.530$\,s and $8.569$\,s), and on \textsf{EquivalenceCh} the gap between them is narrower ($15.007$\,s vs.\ $11.073$\,s). In this case, the parallel search has little room to compensate for the more expensive propagation, which is consistent with \nocdfs solving fewer instances than the other two propagators in Section~\ref{sec:versions}.
 
 \subsection{Resource Utilisation Analysis}\label{sec:memory}
 
-One motivation for developing the \noc propagator was to avoid the resource overhead associated with introducing the Boolean literals and clauses required for the progress measure variables and constraints. 
-We also evaluated the memory consumption of \noc compared to other methods. Unlike the runtime experiments, where each instance was limited to 16\,GB of RAM, for this experiment only we lifted the memory limit and allowed each solver to use the entire memory available on the node (268.55\,GB), so that the peak memory usage of the SAT-based approaches could be measured rather than truncated by the limit.
+Finally, we compare the memory consumption of \noc with that of the other approaches. One reason for developing the \noc propagator was to avoid the large number of variables and clauses that the progress-measure encoding requires. Unlike the runtime experiments, where each instance was limited to 16\,GB of RAM, for this experiment only we lifted the memory limit and allowed each solver to use the entire memory available on the node (268.55\,GB), so that the peak memory usage of the SAT-based approaches could be measured rather than truncated by the limit.
 
-The results of these additional experiments are summarised in Figure~\ref{fig:peakofmemory}. While \noc requires at most 700\,MB of memory for games with 13,000 vertices, and \zra up to 17\,MB, the SAT-based approaches consume far more. In particular, we see that CaDiCaL, MiniSat, and Kissat report memory usage exceeding 39\,GB for the same instances.
+The results of these additional experiments are summarised in Figure~\ref{fig:peakofmemory}. While \noc requires at most 700\,MB of memory for games with 13,000 vertices, and \zra up to 17\,MB, the SAT-based approaches consume far more. In particular, we see that CaDiCaL, MiniSat, and Kissat report memory usage exceeding 39\,GB for the same instances. 
+
+\paragraph{Summary.} \noc outperforms the SAT, CP and SMT encodings of the progress measure by a wide margin (Tables~\ref{tab:smallgames} and~\ref{tab:cp-cp}) and needs far less memory than the SAT encodings, at most $700$\,MB against more than $39$\,GB (Figure~\ref{fig:peakofmemory}). It is also competitive with dedicated parity game solvers: it is within a fraction of a second of them on the small-scale instances, and it is the only solver that solves all large-scale instances. Among its design choices, the reachability-guided \nocbrancher has the largest effect, the Boolean encoding solved with an LCG solver performs best, the checker \nocscc is sufficient, and solving from both perspectives pays off because the two perspectives are complementary.
 
 \section{Games with Additional Constraints}\label{sec:extensions}
 
