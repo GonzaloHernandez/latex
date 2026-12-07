@@ -1,0 +1,251 @@
+
+% =============================================================================
+% THESIS STRUCTURE
+% Central idea: a game is encoded once as a constraint problem whose solutions
+% are positional strategies (Chapter~\ref{ch:encoding}); each \wregular
+% objective only changes the winning-condition constraint over the selected
+% strategy graph. Chapters~\ref{ch:positional}--\ref{ch:stochastic} follow the
+% classification of Chatterjee and Henzinger (2012): objectives with memoryless
+% strategies, combinations that need memory or SCC-level checks, and stochastic
+% arenas.
+% =============================================================================
+
+% =============================================================================
+\chapter{Introduction}\label{ch:intro}
+
+\section{Motivation}\label{sec:intro-motivation}
+% TODO: Verification and synthesis of reactive systems; Church's problem;
+% games on graphs as the model; why a constraint-based approach (flexibility,
+% side constraints, reuse of general solvers).
+
+\section{Research Questions}\label{sec:intro-rq}
+% TODO: E.g. RQ1: Can a single constraint encoding solve games for the
+% classical \wregular objectives? RQ2: Which propagators make it competitive
+% with dedicated algorithms? RQ3: How far does it extend (combined objectives,
+% side constraints, stochastic games)?
+
+\section{Contributions}\label{sec:intro-contributions}
+% TODO: One item per technical chapter.
+
+\section{Publications}\label{sec:intro-publications}
+% TODO: Map each paper to the chapter it forms (parity paper -> Chapter 5).
+
+\section{Thesis Outline}\label{sec:intro-outline}
+
+
+% =============================================================================
+\chapter{\wregular Games}\label{ch:games}
+% Follows Sections 2--7 of Chatterjee and Henzinger (2012).
+
+\section{Arenas}\label{sec:games-arenas}
+% TODO: Turn-based deterministic arenas in full, called 2-player games as in
+% Chatterjee and Henzinger (2012); brief pointer to 1 1/2- and 2 1/2-player
+% games (developed in Chapter~\ref{ch:stochastic}) and concurrent games.
+
+\section{Plays and Strategies}\label{sec:games-strategies}
+% TODO: Plays, histories; memoryless (positional), finite-memory and
+% randomised strategies; outcome of a strategy profile.
+
+\section{Objectives}\label{sec:games-objectives}
+% TODO: State the parity convention used throughout (min vs max; player
+% names \even / \odd) -- the survey uses min-parity, the parity paper max-parity.
+
+\subsection{Reachability and Safety}
+\subsection{B\"uchi and co-B\"uchi}
+\subsection{Parity}
+\subsection{Rabin and Streett}
+\subsection{Muller}
+\subsection{Conjunctions and Disjunctions of Objectives}
+% TODO: Generalised B\"uchi and generalised parity.
+
+\subsection{Hierarchy of Objectives}
+% TODO: Figure relating the objectives (reductions between them).
+
+\section{Winning and Determinacy}\label{sec:games-determinacy}
+% TODO: Winning regions, (positional) determinacy.
+
+\section{Strategy and Computational Complexity}\label{sec:games-complexity}
+% TODO: Table: memory required by each player and complexity of deciding the
+% winner, per objective (survey Section 7).
+
+\section{Classical Algorithms}\label{sec:games-algorithms}
+% TODO: Attractors, Zielonka's recursive algorithm, (small) progress
+% measures (Jurdzi\'nski; used by the SAT encoding in
+% Section~\ref{sec:cp-heljanko}), strategy improvement, quasi-polynomial
+% algorithms.
+
+
+% =============================================================================
+\chapter{Constraint Programming}\label{ch:cp}
+
+\section{Constraint Satisfaction Problems}\label{sec:cp-csp}
+
+\section{Propagation and Global Constraints}\label{sec:cp-propagation}
+
+\section{Lazy Clause Generation}\label{sec:cp-lcg}
+% TODO: Explanations, nogood learning; Chuffed.
+
+\section{SAT and SAT Modulo Theories}\label{sec:cp-sat}
+% TODO: CNF, CDCL; SMT and difference logic (needed for
+% Section~\ref{sec:cp-heljanko}).
+
+\section{Modelling Languages and Solvers}\label{sec:cp-minizinc}
+% TODO: MiniZinc, Chuffed, OR-Tools/SoNar.
+
+\section{Solving Parity Games by a Reduction to SAT}\label{sec:cp-heljanko}
+% Heljanko, Kein\"anen, Lange and Niemel\"a (2012) \cite{Heljanko:2012}.
+% Bridge between Chapter~\ref{ch:games} and Chapter~\ref{ch:encoding}.
+
+\subsection{Winning Strategies as Satisfying Assignments}
+% TODO: Vertex/edge variables S_v, T_{(v,w)}; constraints \Phi_\exists,
+% \Phi_\forall, \Phi_V (paper Sec. 3, "Characterising winning strategies
+% locally").
+
+\subsection{Progress Measures in Difference Logic}
+% TODO: Jurdzi\'nski's progress measures (link to
+% Section~\ref{sec:games-algorithms}); \Phi_A with variables x_p^v over the
+% odd priorities (paper Secs. 4--5).
+
+\subsection{From Difference Logic to SAT}
+% TODO: Bit-blasting the integer variables into a pure CNF encoding
+% (paper Sec. 6).
+
+\subsection{Limitations}
+% TODO: Encoding size (cubic worst case; e.g. >215M clauses for a Steady
+% game with 5,000 vertices); \Phi_A is the bottleneck. Motivates
+% Chapter~\ref{ch:encoding}: keep \Phi_\exists, \Phi_\forall, \Phi_V
+% (strengthened to exactly-one) and replace \Phi_A by a global constraint.
+
+\section{Other Constraint-Based Approaches to Games}\label{sec:cp-games}
+% TODO: CP encodings of progress measures; other SAT/QBF/ASP approaches.
+
+
+% =============================================================================
+\chapter{Encoding Games as Constraint Problems}\label{ch:encoding}
+% Generalises Section 4.1 of the parity paper: everything except the
+% winning-condition constraint is independent of the objective.
+
+\section{Strategies as Edge Selections}\label{sec:enc-variables}
+% TODO: Vertex and edge variables; C_{v_0}, C_player, C_opponent, C_E,
+% and how they relate to \Phi_\exists, \Phi_\forall, \Phi_V of
+% Section~\ref{sec:cp-heljanko}.
+
+\section{The Winning-Condition Constraint}\label{sec:enc-winning}
+% TODO: The objective as a parameter: a constraint over the strategy graph.
+
+\section{Correctness}\label{sec:enc-correctness}
+% TODO: Generic soundness/completeness theorem assuming positional
+% determinacy for the encoded player.
+
+\section{Solving from Both Players' Perspectives}\label{sec:enc-duality}
+
+\section{Boolean and Integer Formulations}\label{sec:enc-formulations}
+
+\section{Search Strategies}\label{sec:enc-search}
+
+\section{Extracting Winning Plays}\label{sec:enc-plays}
+
+
+% =============================================================================
+\chapter{Objectives with Positional Strategies}\label{ch:positional}
+% Each objective as a specialisation of the cycle condition f in C_NOC.
+
+\section{Safety}\label{sec:pos-safety}
+% TODO: Unary constraints only: unsafe vertices cannot be selected.
+
+\section{Reachability}\label{sec:pos-reach}
+% TODO: Strategy graph truncated at the targets is acyclic.
+
+\section{B\"uchi and co-B\"uchi}\label{sec:pos-buchi}
+% TODO: Every cycle visits B / every cycle stays inside C.
+
+\section{Parity}\label{sec:pos-parity}
+% TODO: Core of the parity paper.
+
+\subsection{The \nooppc Constraint}
+\subsection{Propagators}
+% TODO: \nocscc, \nocdfs, \nocmemoscc.
+\subsection{Soundness and Completeness}
+
+\section{Experimental Evaluation}\label{sec:pos-experiments}
+
+
+% =============================================================================
+\chapter{Combined Objectives}\label{ch:combined}
+% Two questions organise the chapter: does the encoded player need memory,
+% and is the player's objective closed under union (cycle check suffices) or
+% not (SCC-level check needed)?
+
+\section{Cycles versus Strongly Connected Sets}\label{sec:comb-union}
+% TODO: Union-closed objectives; why parity/B\"uchi only need cycle checks.
+
+\section{Rabin Objectives}\label{sec:comb-rabin}
+% TODO: Rabin player is positional; constraint forbidding opponent-winning SCCs.
+
+\section{Generalised B\"uchi and Generalised Parity}\label{sec:comb-generalised}
+
+\section{Streett Objectives}\label{sec:comb-streett}
+% TODO: Memory for the Streett player: product with memory or duality.
+
+\section{Muller Objectives}\label{sec:comb-muller}
+% TODO: Latest appearance records / memory structures.
+
+\section{Experimental Evaluation}\label{sec:comb-experiments}
+
+
+% =============================================================================
+\chapter{Constraints Beyond the Winning Condition}\label{ch:side}
+% Extends Section 6 of the parity paper: side constraints without changing
+% the propagators.
+
+\section{Energy Conditions}\label{sec:side-energy}
+
+\section{Costs and Resource Bounds}\label{sec:side-costs}
+
+\section{Preferred Strategies and Optimisation}\label{sec:side-optimisation}
+
+
+% =============================================================================
+\chapter{Stochastic \wregular Games}\label{ch:stochastic}
+% Scope: 1 1/2-player games (MDPs) and 2 1/2-player games (turn-based
+% probabilistic games). Concurrent and nonzero-sum games go to future work
+% unless results are obtained.
+
+% TODO (chapter opening): Following Chatterjee and Henzinger (2012, Sec. 2.1),
+% the games of Chapters~\ref{ch:encoding}--\ref{ch:side} are 2-player games
+% (turn-based deterministic game graphs: S_P = \emptyset). Adding probabilistic
+% vertices S_P gives 2 1/2-player games; removing one of the players
+% (S_1 = \emptyset or S_2 = \emptyset) gives 1 1/2-player games (MDPs).
+% Transition systems (1-player games) are the deterministic special case.
+
+\section{Classes of Stochastic Games}\label{sec:sto-classes}
+% TODO: Table/figure: 1-player (transition systems), 1 1/2-player (MDPs),
+% 2-player (Chapters 4--7), 2 1/2-player; how each is a special case of
+% the 2 1/2-player game graph G = ((S,E),(S_1,S_2,S_P),\delta).
+
+\section{Winning in Stochastic Games}\label{sec:sto-winning}
+% TODO: Sure, almost-sure and limit-sure winning (qualitative analysis);
+% values and optimal strategies (quantitative analysis); which notions
+% coincide for each class.
+
+\section{Probabilistic Vertices in the Encoding}\label{sec:sto-encoding}
+% TODO: How the encoding of Chapter~\ref{ch:encoding} treats S_P vertices
+% (all successors selected, as for the opponent, plus probabilities).
+
+% -----------------------------------------------------------------------------
+\section{\texorpdfstring{$1\frac{1}{2}$}{1 1/2}-Player Games: Markov Decision Processes}\label{sec:sto-mdp}
+
+% -----------------------------------------------------------------------------
+\section{\texorpdfstring{$2\frac{1}{2}$}{2 1/2}-Player Games: Turn-Based Stochastic Games}\label{sec:sto-tbsg}
+
+\section{Experimental Evaluation}\label{sec:sto-experiments}
+
+
+% =============================================================================
+\chapter{Conclusions}\label{ch:conclusions}
+
+\section{Summary of Contributions}\label{sec:conc-summary}
+
+\section{Future Work}\label{sec:conc-future}
+% TODO: Concurrent games, nonzero-sum games (Nash equilibria), partial
+% information, quantitative objectives (mean-payoff).
