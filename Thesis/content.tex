@@ -34,17 +34,66 @@
 
 
 % =============================================================================
-\chapter{\wregular Games}\label{ch:games}
+\chapter{\Wregular Games}\label{ch:games}
 % Follows Sections 2--7 of Chatterjee and Henzinger (2012).
 
+In this chapter we introduce the games that we study in this thesis. They are two-player zero-sum games played on a directed graph, where two players move a token along the vertices of the graph forever. This generates an infinite path, and the winner is decided by an \wregular \emph{objective}, a condition on this path such as reaching a set of vertices, avoiding a set of vertices, or visiting a set of vertices infinitely often. We follow the presentation of Chatterjee and Henzinger~\cite{Chatterjee:2012}, restricted to the games that we need. Section~\ref{sec:games-arenas} defines the arenas where the games are played, and Section~\ref{sec:games-strategies} the plays and strategies. Section~\ref{sec:games-objectives} presents the objectives, from reachability and safety to Muller objectives. Finally, Sections~\ref{sec:games-determinacy} and~\ref{sec:games-complexity} recall what is known about determinacy and the complexity of these games, and Section~\ref{sec:games-algorithms} the classical algorithms to solve them.
+
 \section{Arenas}\label{sec:games-arenas}
-% TODO: Turn-based deterministic arenas in full, called 2-player games as in
-% Chatterjee and Henzinger (2012); brief pointer to 1 1/2- and 2 1/2-player
-% games (developed in Chapter~\ref{ch:stochastic}) and concurrent games.
+
+A game arena is a tuple $\arena = (V_{\subeven}, V_{\subodd}, E)$, where $V = V_{\subeven} \cup V_{\subodd}$ is a finite set of vertices, partitioned into $V_{\subeven}$ (controlled by Player~\even) and $V_{\subodd}$ (controlled by Player~\odd), and $E \subseteq V \times V$ is a set of directed edges where every vertex has at least one successor.
+%
+For any vertex $v \in V$, we write $vE = \{ w \in V \mid (v, w) \in E \}$ for its set of successors (adjacent to outgoing edges from $v$), and $Ev = \{ u \in V \mid (u, v) \in E \}$ for its set of predecessors (adjacent to incoming edges to $v$).
+
+The game starts with a token at an initial vertex $v_0 \in V$. Player~\even is responsible for moving the token when it is on a vertex in $V_{\subeven}$, and Player~\odd is responsible for moving the token when it is on a vertex in $V_{\subodd}$. Because every vertex is required to have at least one outgoing edge, the token travels along the graph generating a path of infinite length. Figure~\ref{fig:arena01} illustrates an instance of a game arena.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.45\textwidth]{images/arena01}
+    \caption{An arena with 7 vertices and 12 edges. Vertices controlled by Player~\even are shown as circles, while vertices controlled by Player~\odd are shown as squares. The numbers inside the vertices are priorities, which are only used by the parity objective (Section~\ref{sec:games-parity}).}
+    \label{fig:arena01}
+\end{figure}
+
+Note that the arena does not say who wins the game. Parity game arenas usually include a function $\Omega$ that assigns a priority to each vertex, because the winner is always decided by these priorities. In this thesis we consider several kinds of objectives, so we keep the arena and the objective apart. The arena only describes how the token can move, and the objective, defined in Section~\ref{sec:games-objectives}, describes which infinite paths are winning for each player. The objective can be a set of target vertices, a set of B\"uchi vertices, a priority function, or a set of Rabin pairs, among others, and the same arena can be used with any of them. This separation is also the base of our encoding in Chapter~\ref{ch:encoding}, where everything except the winning condition is independent of the objective.
+
+We name the players after the parity games, where Player~\even (Even) and Player~\odd (Odd) win with even and odd priorities, respectively. For the other objectives, Player~\even is the player that tries to satisfy the objective and Player~\odd the one that tries to prevent it, which correspond to player~1 and player~2 in~\cite{Chatterjee:2012}.
+
+In the terminology of Chatterjee and Henzinger~\cite{Chatterjee:2012}, these arenas are turn-based deterministic game graphs, or \emph{2-player games}: in each vertex exactly one player chooses the next vertex, and nothing is left to chance. Chapters~\ref{ch:encoding} to~\ref{ch:side} are about 2-player games. In Chapter~\ref{ch:stochastic} we add vertices where the next vertex is chosen at random, which gives \twoandhalf-player games, and we also consider games with a single player and random vertices, the \oneandhalf-player games or Markov decision processes. We do not consider concurrent games, where both players choose their moves at the same time.
 
 \section{Plays and Strategies}\label{sec:games-strategies}
-% TODO: Plays, histories; memoryless (positional), finite-memory and
-% randomised strategies; outcome of a strategy profile.
+
+A \emph{play} in an arena $\arena$ is an infinite path $\pi = \pi_0 \pi_1 \pi_2 \ldots$ with $\pi_0 = v_0$ and $(\pi_i, \pi_{i+1}) \in E$ for every $i \geq 0$. A finite prefix $\pi_0 \ldots \pi_k$ of a play is called a \emph{history}. The players decide where to move the token by following a \emph{strategy}. In general, a strategy can look at the whole history of the game to choose the next vertex, and it can also make this choice at random. Following Chatterjee and Henzinger~\cite{Chatterjee:2012}, we classify strategies according to their use of memory and randomisation, and we consider three kinds of strategies. \emph{Positional} strategies use neither memory nor randomisation, and they are the strategies that our encoding builds in Chapter~\ref{ch:encoding}. \emph{Finite-memory} strategies remember a finite amount of information about the history, and they are needed for objectives such as Streett and Muller (Chapter~\ref{ch:combined}). Finally, \emph{randomised} strategies choose the next vertex according to a probability distribution, and they appear in the stochastic games of Chapter~\ref{ch:stochastic}.
+
+\subsection{Positional Strategies}\label{sec:games-positional}
+
+A \emph{positional strategy} for Player~\even is a function $f_{\subeven} : V_{\subeven} \to V$ with $(v, f_{\subeven}(v)) \in E$ for every $v \in V_{\subeven}$, which tells the player where to move the token from each vertex they control. Positional strategies $f_{\subodd}$ for Player~\odd are defined analogously. A positional strategy only depends on the current vertex, and not on how the token arrived there. For this reason they are also called \emph{memoryless} strategies.
+
+From an initial vertex $v_0$, a pair of positional strategies, one for each player, determines a unique play $\pi = \pi_0 \pi_1 \pi_2 \ldots$ with $\pi_0 = v_0$. Because the arena is finite and both strategies are positional, the play eventually returns to a vertex it has already visited, and from then on it repeats the same cycle forever. A play therefore consists of a finite prefix $\pi_0 \ldots \pi_{h-1}$, followed by a cycle $\pi_h \ldots \pi_t$ that is repeated infinitely often. The vertices that occur infinitely often in $\pi$ are exactly the vertices of this cycle.
+
+If we fix only the positional strategy $f_{\subeven}$ of Player~\even, we obtain the arena $\arena_{f_{\subeven}}$, which keeps all the vertices of $\arena$, the edge $(v, f_{\subeven}(v))$ for each $v \in V_{\subeven}$, and all the outgoing edges of the vertices in $V_{\subodd}$. The plays that follow $f_{\subeven}$ are exactly the infinite paths from $v_0$ in $\arena_{f_{\subeven}}$, because Player~\odd can still choose any of its edges at every visit of a vertex. Note that these plays are not restricted to positional strategies of Player~\odd. When Player~\odd uses memory, the token can leave the same vertex through different edges at different times, and the play does not need to repeat a single cycle.
+
+\begin{example}\label{exa:positional}
+Figure~\ref{fig:strategy01} shows the arena of Figure~\ref{fig:arena01} with names for its vertices and edges, and a positional strategy $f_{\subeven}$ for Player~\even with $f_{\subeven}(v_1) = v_2$, $f_{\subeven}(v_2) = v_3$, $f_{\subeven}(v_4) = v_5$ and $f_{\subeven}(v_6) = v_5$. Vertices $v_1$, $v_4$ and $v_6$ have a single successor, so the only real choice of Player~\even is at $v_2$, where the strategy takes edge $e_4$ instead of $e_3$ or $e_5$. The solid edges form the arena $\arena_{f_{\subeven}}$.
+
+If Player~\odd also follows a positional strategy, for instance $f_{\subodd}(v_0) = v_1$, $f_{\subodd}(v_3) = v_2$ and $f_{\subodd}(v_5) = v_4$, the play from $v_0$ is $v_0 v_1 v_2 v_3 v_2 v_3 \ldots$, with prefix $v_0 v_1$ and cycle $v_2 v_3$. Without fixing the strategy of Player~\odd, the plays from $v_0$ that follow $f_{\subeven}$ are the infinite paths from $v_0$ in $\arena_{f_{\subeven}}$. Player~\odd can only choose between $e_0$ and $e_1$ at $v_0$, and both lead to $v_2$, from where the token moves between $v_2$ and $v_3$ forever. The vertices $v_4$, $v_5$ and $v_6$ cannot be reached from $v_0$ when Player~\even follows $f_{\subeven}$.
+\end{example}
+
+\begin{figure}[!htbp]
+    \centering
+    \input{images/strategy01}
+    \caption{The arena of Figure~\ref{fig:arena01} with names for its vertices and edges. The solid edges form the arena $\arena_{f_{\subeven}}$ for the positional strategy $f_{\subeven}$ of Example~\ref{exa:positional}. The dashed edges $e_3$ and $e_5$ leave $v_2$, and they are not chosen by $f_{\subeven}$.}
+    \label{fig:strategy01}
+\end{figure}
+
+The winner of a play is decided by an objective $\obj$, a set of plays that we define in Section~\ref{sec:games-objectives}. A play $\pi$ is winning for Player~\even if $\pi \in \obj$, and winning for Player~\odd otherwise. A strategy $f_{\subeven}$ for Player~\even is \emph{winning from} $v_0$ if every play from $v_0$ that follows it is winning for Player~\even, whatever strategy Player~\odd uses, that is, if every infinite path from $v_0$ in $\arena_{f_{\subeven}}$ belongs to $\obj$. Winning strategies for Player~\odd are defined analogously, with the plays that do not belong to $\obj$.
+
+\subsection{Finite-Memory Strategies}\label{sec:games-finite-memory}
+% TODO: Memory set M, memory-update and next-move functions (survey Sec.
+% 3.1); positional = |M| = 1; product of the arena with the memory.
+
+\subsection{Randomised Strategies}\label{sec:games-randomised}
+% TODO: Distributions over successors; pure vs randomised; only needed for
+% Chapter~\ref{ch:stochastic}.
 
 \section{Objectives}\label{sec:games-objectives}
 % TODO: State the parity convention used throughout (min vs max; player
@@ -52,7 +101,7 @@
 
 \subsection{Reachability and Safety}
 \subsection{B\"uchi and co-B\"uchi}
-\subsection{Parity}
+\subsection{Parity}\label{sec:games-parity}
 \subsection{Rabin and Streett}
 \subsection{Muller}
 \subsection{Conjunctions and Disjunctions of Objectives}
@@ -62,7 +111,8 @@
 % TODO: Figure relating the objectives (reductions between them).
 
 \section{Winning and Determinacy}\label{sec:games-determinacy}
-% TODO: Winning regions, (positional) determinacy.
+% TODO: Winning regions, (positional) determinacy. Solving a game; as in
+% local model checking, we decide the winner from a given initial vertex v_0.
 
 \section{Strategy and Computational Complexity}\label{sec:games-complexity}
 % TODO: Table: memory required by each player and complexity of deciding the
@@ -206,7 +256,7 @@
 
 
 % =============================================================================
-\chapter{Stochastic \wregular Games}\label{ch:stochastic}
+\chapter{Stochastic \Wregular Games}\label{ch:stochastic}
 % Scope: 1 1/2-player games (MDPs) and 2 1/2-player games (turn-based
 % probabilistic games). Concurrent and nonzero-sum games go to future work
 % unless results are obtained.
@@ -233,10 +283,10 @@
 % (all successors selected, as for the opponent, plus probabilities).
 
 % -----------------------------------------------------------------------------
-\section{\texorpdfstring{$1\frac{1}{2}$}{1 1/2}-Player Games: Markov Decision Processes}\label{sec:sto-mdp}
+\section{\oneandhalf-Player Games: Markov Decision Processes}\label{sec:sto-mdp}
 
 % -----------------------------------------------------------------------------
-\section{\texorpdfstring{$2\frac{1}{2}$}{2 1/2}-Player Games: Turn-Based Stochastic Games}\label{sec:sto-tbsg}
+\section{\twoandhalf-Player Games: Turn-Based Stochastic Games}\label{sec:sto-tbsg}
 
 \section{Experimental Evaluation}\label{sec:sto-experiments}
 

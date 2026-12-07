@@ -1,0 +1,46 @@
+% SKETCH: placeholder until the final figure is drawn.
+% Arena of Figure~\ref{fig:arena01} with names for vertices and edges, and the
+% positional strategy f of Player \even used in Section~\ref{sec:games-positional}:
+% f(v1)=v2, f(v2)=v3, f(v4)=v5, f(v6)=v5. Edges of Player \even that f does not
+% choose are dashed.
+\begin{tikzpicture}[
+    x=3.2cm, y=1.9cm, >={Stealth[length=2mm]},
+    vtx/.style={draw, fill=blue!10, minimum size=8mm, inner sep=0pt, font=\small},
+    even/.style={vtx, circle},
+    odd/.style={vtx, rectangle},
+    vname/.style={font=\footnotesize, inner sep=1pt},
+    elbl/.style={font=\footnotesize, inner sep=1pt},
+    chosen/.style={->, thick},
+    unchosen/.style={->, dashed, gray!60},
+  ]
+  % vertices (priority inside, name below)
+  \node[odd]  (v0) at (0,1) {2};
+  \node[even] (v1) at (1,2) {3};
+  \node[even] (v2) at (1,1) {2};
+  \node[odd]  (v3) at (2,1) {2};
+  \node[even] (v4) at (0,0) {2};
+  \node[odd]  (v5) at (1,0) {3};
+  \node[even] (v6) at (2,0) {2};
+  \foreach \v/\i in {v0/0, v3/3, v4/4, v5/5, v6/6}
+    \node[vname, below=0.5mm] at (\v.south) {$v_{\i}$};
+  \node[vname, above=0.5mm] at (v1.north) {$v_1$};
+  \node[vname, above left=0mm] at (v2.north west) {$v_2$};
+
+  % edges of Player \odd (all kept)
+  \draw[chosen] (v0) -- node[elbl, above left] {$e_0$} (v1);
+  \draw[chosen] (v0) to[bend left=12]  node[elbl, above] {$e_1$} (v2);
+  \draw[chosen] (v3) to[bend left=12]  node[elbl, below] {$e_6$} (v2);
+  \draw[chosen] (v5) to[bend left=12]  node[elbl, left]  {$e_8$} (v2);
+  \draw[chosen] (v5) to[bend left=12]  node[elbl, below] {$e_9$} (v4);
+  \draw[chosen] (v5) to[bend left=12]  node[elbl, above] {$e_{10}$} (v6);
+
+  % edges of Player \even chosen by f
+  \draw[chosen] (v1) -- node[elbl, right] {$e_2$} (v2);
+  \draw[chosen] (v2) to[bend left=12]  node[elbl, above] {$e_4$} (v3);
+  \draw[chosen] (v4) to[bend left=12]  node[elbl, above] {$e_7$} (v5);
+  \draw[chosen] (v6) to[bend left=12]  node[elbl, below] {$e_{11}$} (v5);
+
+  % edges of Player \even not chosen by f
+  \draw[unchosen] (v2) to[bend left=12]  node[elbl, below] {$e_3$} (v0);
+  \draw[unchosen] (v2) to[bend left=12]  node[elbl, right] {$e_5$} (v5);
+\end{tikzpicture}

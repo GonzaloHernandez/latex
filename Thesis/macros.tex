@@ -1,10 +1,10 @@
 % amssymb is not needed: newtxmath (loaded in main.tex) already provides its symbols.
 \usepackage{xspace}
 
-\newcommand{\even}          {\raisebox{0.0ex}{\scalebox{1.0}{$\bigcirc$}}\xspace}
-\newcommand{\odd}           {\scalebox{0.9}{$\square$}\xspace}
+\newcommand{\even}          {\scalebox{1.0}{$\bigcirc$}\xspace}
+\newcommand{\odd}           {\scalebox{1.3}{$\square$}\xspace}
 \newcommand{\subeven}       {\raisebox{0.3ex}{\scalebox{0.7}{$\bigcirc$}}\xspace}
-\newcommand{\subodd}        {\scalebox{0.6}{$\square$}\xspace}
+\newcommand{\subodd}        {\scalebox{0.9}{$\square$}\xspace}
 \newcommand{\player}        {\mathsf{p}\xspace}
 \newcommand{\opponent}      {\overline{\mathsf{p}}\xspace}
 
@@ -19,7 +19,17 @@
 \newcommand{\nocdfsint}     {{\small\textsf{NOC\textit{-}DFSInt}}\xspace}
 \newcommand{\nocmemoscc}    {{\small\textsf{NOC\textit{-}Memo+SCC}}\xspace}
 
-\newcommand{\wregular}      {{\texorpdfstring{$\omega$}{}-Regular}\xspace}
+% omega-regular: lowercase for running text, capitalised for titles
+\newcommand{\wregular}      {{\texorpdfstring{$\omega$}{ω}-regular}\xspace}
+\newcommand{\Wregular}      {{\texorpdfstring{$\omega$}{ω}-Regular}\xspace}
+
+% Game classes (Chatterjee and Henzinger, 2012)
+\newcommand{\oneandhalf}    {\texorpdfstring{$1\frac{1}{2}$}{1 1/2}}
+\newcommand{\twoandhalf}    {\texorpdfstring{$2\frac{1}{2}$}{2 1/2}}
+
+% Arenas
+\newcommand{\arena}         {\mathcal{A}}
+\newcommand{\obj}           {\Phi}                     % an objective (set of plays)
 
 \newcommand{\zra}           {{\small\textsf{ZRA}}\xspace}
 \newcommand{\closerdots}    {.\kern-0.05em.\kern-0.05em.}
