@@ -49,8 +49,8 @@ The game starts with a token at an initial vertex $v_0 \in V$. Player~\even is r
 
 \begin{figure}[!htbp]
     \centering
-    \includegraphics[width=0.45\textwidth]{images/arena01}
-    \caption{An arena with 7 vertices and 12 edges. Vertices controlled by Player~\even are shown as circles, while vertices controlled by Player~\odd are shown as squares. The numbers inside the vertices are priorities, which are only used by the parity objective (Section~\ref{sec:games-parity}).}
+    \includegraphics[width=0.45\textwidth]{images/f01-arena}
+    \caption{An arena with 7 vertices and 12 edges. Vertices controlled by Player~\even are shown as circles, while vertices controlled by Player~\odd are shown as squares.}
     \label{fig:arena01}
 \end{figure}
 
@@ -73,15 +73,15 @@ From an initial vertex $v_0$, a pair of positional strategies, one for each play
 If we fix only the positional strategy $f_{\subeven}$ of Player~\even, we obtain the arena $\arena_{f_{\subeven}}$, which keeps all the vertices of $\arena$, the edge $(v, f_{\subeven}(v))$ for each $v \in V_{\subeven}$, and all the outgoing edges of the vertices in $V_{\subodd}$. The plays that follow $f_{\subeven}$ are exactly the infinite paths from $v_0$ in $\arena_{f_{\subeven}}$, because Player~\odd can still choose any of its edges at every visit of a vertex. Note that these plays are not restricted to positional strategies of Player~\odd. When Player~\odd uses memory, the token can leave the same vertex through different edges at different times, and the play does not need to repeat a single cycle.
 
 \begin{example}\label{exa:positional}
-Figure~\ref{fig:strategy01} shows the arena of Figure~\ref{fig:arena01} with names for its vertices and edges, and a positional strategy $f_{\subeven}$ for Player~\even with $f_{\subeven}(v_1) = v_2$, $f_{\subeven}(v_2) = v_3$, $f_{\subeven}(v_4) = v_5$ and $f_{\subeven}(v_6) = v_5$. Vertices $v_1$, $v_4$ and $v_6$ have a single successor, so the only real choice of Player~\even is at $v_2$, where the strategy takes edge $e_4$ instead of $e_3$ or $e_5$. The solid edges form the arena $\arena_{f_{\subeven}}$.
+Figure~\ref{fig:strategy01} shows the arena of Figure~\ref{fig:arena01} with names for its edges, and a positional strategy $f_{\subeven}$ for Player~\even with $f_{\subeven}(v_1) = v_2$, $f_{\subeven}(v_2) = v_3$, $f_{\subeven}(v_4) = v_5$ and $f_{\subeven}(v_6) = v_5$. Vertices $v_1$, $v_4$ and $v_6$ have a single successor, so the only real choice of Player~\even is at $v_2$, where the strategy takes edge $e_4$ instead of $e_3$ or $e_5$. The solid edges form the arena $\arena_{f_{\subeven}}$.
 
 If Player~\odd also follows a positional strategy, for instance $f_{\subodd}(v_0) = v_1$, $f_{\subodd}(v_3) = v_2$ and $f_{\subodd}(v_5) = v_4$, the play from $v_0$ is $v_0 v_1 v_2 v_3 v_2 v_3 \ldots$, with prefix $v_0 v_1$ and cycle $v_2 v_3$. Without fixing the strategy of Player~\odd, the plays from $v_0$ that follow $f_{\subeven}$ are the infinite paths from $v_0$ in $\arena_{f_{\subeven}}$. Player~\odd can only choose between $e_0$ and $e_1$ at $v_0$, and both lead to $v_2$, from where the token moves between $v_2$ and $v_3$ forever. The vertices $v_4$, $v_5$ and $v_6$ cannot be reached from $v_0$ when Player~\even follows $f_{\subeven}$.
 \end{example}
 
 \begin{figure}[!htbp]
     \centering
-    \input{images/strategy01}
-    \caption{The arena of Figure~\ref{fig:arena01} with names for its vertices and edges. The solid edges form the arena $\arena_{f_{\subeven}}$ for the positional strategy $f_{\subeven}$ of Example~\ref{exa:positional}. The dashed edges $e_3$ and $e_5$ leave $v_2$, and they are not chosen by $f_{\subeven}$.}
+    \includegraphics[width=0.45\textwidth]{images/f02-play}
+    \caption{The arena of Figure~\ref{fig:arena01} with names for its edges. The solid edges form the arena $\arena_{f_{\subeven}}$ for the positional strategy $f_{\subeven}$ of Example~\ref{exa:positional}. The dashed edges $e_3$ and $e_5$ leave $v_2$, and they are not chosen by $f_{\subeven}$.}
     \label{fig:strategy01}
 \end{figure}
 
@@ -102,6 +102,8 @@ The winner of a play is decided by an objective $\obj$, a set of plays that we d
 \subsection{Reachability and Safety}
 \subsection{B\"uchi and co-B\"uchi}
 \subsection{Parity}\label{sec:games-parity}
+% TODO: Figure with the arena of Figure~\ref{fig:arena01} plus priorities
+% (same layout), to show the same arena with a different objective.
 \subsection{Rabin and Streett}
 \subsection{Muller}
 \subsection{Conjunctions and Disjunctions of Objectives}
