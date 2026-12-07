@@ -66,7 +66,7 @@ A \emph{play} in an arena $\arena$ is an infinite path $\pi = \pi_0 \pi_1 \pi_2 
 
 \subsection{Positional Strategies}\label{sec:games-positional}
 
-A \emph{positional strategy} for Player~\even is a function $f_{\subeven} : V_{\subeven} \to V$ with $(v, f_{\subeven}(v)) \in E$ for every $v \in V_{\subeven}$, which tells the player where to move the token from each vertex they control. Positional strategies $f_{\subodd}$ for Player~\odd are defined analogously. A positional strategy only depends on the current vertex, and not on how the token arrived there. For this reason they are also called \emph{memoryless} strategies.
+A \emph{positional strategy} for Player~\even is a function $f_{\subeven} : V_{\subeven} \to V$ with $(v, f_{\subeven}(v)) \in E$ for every $v \in V_{\subeven}$, which tells the player where to move the token from each vertex they control. Positional strategies $f_{\subodd}$ for Player~\odd are defined analogously. A positional strategy only depends on the current vertex, and not on how the token arrived there. For this reason they are also called \emph{memoryless} strategies, and both names are used in the literature~\cite{GimbertZ:2005,Gradel:2008}.
 
 From an initial vertex $v_0$, a pair of positional strategies, one for each player, determines a unique play $\pi = \pi_0 \pi_1 \pi_2 \ldots$ with $\pi_0 = v_0$. Because the arena is finite and both strategies are positional, the play eventually returns to a vertex it has already visited, and from then on it repeats the same cycle forever. A play therefore consists of a finite prefix $\pi_0 \ldots \pi_{h-1}$, followed by a cycle $\pi_h \ldots \pi_t$ that is repeated infinitely often. The vertices that occur infinitely often in $\pi$ are exactly the vertices of this cycle.
 
@@ -88,8 +88,32 @@ If Player~\odd also follows a positional strategy, for instance $f_{\subodd}(v_0
 The winner of a play is decided by an objective $\obj$, a set of plays that we define in Section~\ref{sec:games-objectives}. A play $\pi$ is winning for Player~\even if $\pi \in \obj$, and winning for Player~\odd otherwise. A strategy $f_{\subeven}$ for Player~\even is \emph{winning from} $v_0$ if every play from $v_0$ that follows it is winning for Player~\even, whatever strategy Player~\odd uses, that is, if every infinite path from $v_0$ in $\arena_{f_{\subeven}}$ belongs to $\obj$. Winning strategies for Player~\odd are defined analogously, with the plays that do not belong to $\obj$.
 
 \subsection{Finite-Memory Strategies}\label{sec:games-finite-memory}
-% TODO: Memory set M, memory-update and next-move functions (survey Sec.
-% 3.1); positional = |M| = 1; product of the arena with the memory.
+
+Positional strategies are not enough for every objective. Sometimes a player has to remember something about the history to decide where to move the token. For \wregular objectives, however, a finite amount of memory is always enough. B\"uchi and Landweber~\cite{BuchiL:1969} showed that the winner of a game with an \wregular objective on a finite arena has a winning strategy that can be executed by a finite automaton, and Gurevich and Harrington~\cite{GurevichH:1982} gave a memory, the \emph{latest appearance record}, that is enough for every Muller objective and therefore for every \wregular objective~\cite{Zielonka:1998}. Following Zielonka~\cite{Zielonka:1998} and Chatterjee et al.~\cite{Chatterjee:2007,Chatterjee:2012}, we describe this information with a set $M$ of memory values that is updated with the vertices visited by the token. A \emph{finite-memory strategy} for Player~\even is a tuple $(M, m_0, \mathsf{up}, \mathsf{next})$, where $M$ is a finite set of memory values, $m_0 \in M$ is the initial memory, $\mathsf{up} : M \times V \to M$ is the \emph{memory-update} function, and $\mathsf{next} : V_{\subeven} \times M \to V$ is the \emph{next-move} function, with $(v, \mathsf{next}(v, m)) \in E$ for every $v \in V_{\subeven}$ and $m \in M$. Finite-memory strategies for Player~\odd are defined analogously.
+
+The strategy is used as follows. The game starts at $v_0$ with memory $m_0$. When the token is on a vertex $\pi_i$ with memory $m_i$, and $\pi_i \in V_{\subeven}$, Player~\even moves the token to $\pi_{i+1} = \mathsf{next}(\pi_i, m_i)$. After each move, whoever made it, the memory is updated with the new vertex, $m_{i+1} = \mathsf{up}(m_i, \pi_{i+1})$. In this way the memory summarises the history $\pi_0 \ldots \pi_{i}$, and the choice of Player~\even depends on both the current vertex and this summary. A positional strategy is the special case where $M$ has a single value, since then the memory never changes and the choice only depends on the current vertex.
+
+Some recent works define the memory in a slightly different way~\cite{Bouyer:2022,Bouyer:2023,LeRoux:2018}. There, the vertices or edges of the arena carry colours, such as priorities, and the memory is updated with the colours instead of the vertices. Such a memory is called \emph{chromatic}, and it does not depend on the arena, so the same memory can be used in every arena with the same colours. A memory updated with the vertices, as in our definition, is more general, and it is sometimes called \emph{chaotic}~\cite{Bouyer:2023}. Both definitions coincide when every vertex has its own colour, and for the examples of this chapter we use the vertices.
+
+\begin{example}\label{exa:finite-memory}
+Consider again the arena of Figure~\ref{fig:strategy01}, and suppose that Player~\even wants to visit both $v_0$ and $v_3$ infinitely often. This is a conjunction of two objectives, which we present in Section~\ref{sec:games-conjunctions}. Every edge leaving $v_0$ or $v_3$ leads back to $v_2$, directly or through $v_1$, so the token always returns to $v_2$, where Player~\even makes the decision. No positional strategy can win: if $f_{\subeven}(v_2) = v_3$ the token never visits $v_0$ again, if $f_{\subeven}(v_2) = v_0$ it never visits $v_3$ again, and if $f_{\subeven}(v_2) = v_5$ it visits none of them again.
+
+With two memory values, Player~\even can alternate between $e_4$ and $e_3$. Let $M = \{a, b\}$ with $m_0 = a$, let $\mathsf{next}(v_2, a) = v_3$ and $\mathsf{next}(v_2, b) = v_0$, and let the memory change to $b$ when the token reaches $v_3$, and to $a$ when it reaches $v_0$, that is, $\mathsf{up}(m, v_3) = b$, $\mathsf{up}(m, v_0) = a$, and $\mathsf{up}(m, w) = m$ for every other vertex $w$. The other vertices of Player~\even have a single successor, so $\mathsf{next}$ does not depend on the memory there. Starting at $v_0$, whatever Player~\odd chooses at $v_0$, the token goes to $v_2$ with memory $a$, then to $v_3$, back to $v_2$ with memory $b$, then to $v_0$, and from there the same sequence repeats. For example, if Player~\odd always moves from $v_0$ to $v_1$, the play is $v_0 v_1 v_2 v_3 v_2 v_0 v_1 v_2 v_3 v_2 \ldots$, which visits $v_0$ and $v_3$ infinitely often.
+\end{example}
+
+The memory of Example~\ref{exa:finite-memory} cycles through the two vertices that Player~\even wants to visit, and it moves to the next one each time the current one is reached. This kind of \emph{round-robin} memory is the usual way to combine several objectives of this kind, and we use it in Chapter~\ref{ch:combined}.
+
+Note that in this play the cycle $v_0 v_1 v_2 v_3 v_2$ visits $v_2$ twice, and the token leaves $v_2$ through a different edge each time. This cannot happen when both players follow positional strategies (Section~\ref{sec:games-positional}), but it is still a repeated cycle if we look at the pairs of vertex and memory. This leads to the \emph{product} of the arena with the memory. Given an arena $\arena = (V_{\subeven}, V_{\subodd}, E)$, a set of memory values $M$ and an update function $\mathsf{up}$, the product arena $\arena \times M$ has vertices $V \times M$, where $(v, m)$ is controlled by the same player that controls $v$, and an edge from $(v, m)$ to $(w, \mathsf{up}(m, w))$ for every edge $(v, w) \in E$ and every $m \in M$. The game on $\arena \times M$ starts at $(v_0, m_0)$. A finite-memory strategy for Player~\even in $\arena$ is then a positional strategy in $\arena \times M$~\cite[Lemma~2.4]{Bouyer:2022}, which chooses $(\mathsf{next}(v, m), \mathsf{up}(m, \mathsf{next}(v, m)))$ at each vertex $(v, m)$. In Example~\ref{exa:finite-memory}, vertex $v_2$ becomes the two vertices $(v_2, a)$ and $(v_2, b)$, and the positional strategy on the product takes $e_4$ from the first one and $e_3$ from the second one (Figure~\ref{fig:product01}).
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\textwidth]{images/f03-product}
+    \caption{The product arena $\arena \times M$ for the finite-memory strategy of Example~\ref{exa:finite-memory}, with one copy of the arena for each memory value. Since the memory changes to $b$ when the token reaches $v_3$ and to $a$ when it reaches $v_0$, edges $e_4$ and $e_3$ go from one copy to the other. The solid vertices and edges are the ones visited by the plays that follow the strategy from $(v_0, a)$, with $e_4$ and $e_3$ in orange, and the cycle $(v_0,a)\,(v_1,a)\,(v_2,a)\,(v_3,b)\,(v_2,b)$ visits $v_2$ once in each copy.}
+    \label{fig:product01}
+\end{figure}
+
+
+The product is important for this thesis, because it reduces finite-memory strategies to positional strategies, which are the strategies that our encoding builds. In Chapter~\ref{ch:combined} we use this reduction for the objectives that need memory. For instance, in a game where Player~\even has a Streett objective, Player~\odd can win with a positional strategy, but Player~\even may need finite memory~\cite{Chatterjee:2007,Zielonka:1998}, and in Muller games both players may need memory that is exponential in the number of colours~\cite{DziembowskiJW:1997,LeRoux:2018}. The price is the size of the product, which has $|V| \cdot |M|$ vertices. Section~\ref{sec:games-complexity} recalls how much memory each objective needs.
 
 \subsection{Randomised Strategies}\label{sec:games-randomised}
 % TODO: Distributions over successors; pure vs randomised; only needed for
@@ -106,7 +130,7 @@ The winner of a play is decided by an objective $\obj$, a set of plays that we d
 % (same layout), to show the same arena with a different objective.
 \subsection{Rabin and Streett}
 \subsection{Muller}
-\subsection{Conjunctions and Disjunctions of Objectives}
+\subsection{Conjunctions and Disjunctions of Objectives}\label{sec:games-conjunctions}
 % TODO: Generalised B\"uchi and generalised parity.
 
 \subsection{Hierarchy of Objectives}
