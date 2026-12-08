@@ -534,13 +534,7 @@ This bounds the recursion by the number of edges and the number of different pri
 
 \subsection{Solving for $\player$ and $\opponent$ in Parallel}\label{sec:parallel}
 
-As our experiments will demonstrate, solver performance is heavily dependent on the game's underlying structure. The cost of solving a game can differ greatly between the two perspectives: properties that challenge $\player$'s solution often simplify $\opponent$'s, and vice versa. This problem duality allows us to transform and simplify the solution. By exploiting this, we can avoid a worst-case scenario for one player by solving the game from the opposite perspective. Consequently, solving the game from both perspectives in parallel improves overall efficiency (Section~\ref{sec:duality}). In the example below, the faster of the two searches is the one that fails: from the perspective of $\player$, the \noc propagator removes every choice of $\player$ that would close an $\opponent$-cycle, and once no choice remains, the model is UNSAT. This proves that $\player$ has no winning strategy from $v_0$, and hence that $\opponent$ wins (Corollary~\ref{cor:duality}). We execute both perspectives concurrently and use the result obtained by the faster computation.
-
-Consider solving the parity game instance \texttt{cliquegame-2000.gm} from two different initial positions, vertex $0$ and vertex $123$. In Table~\ref{tab:parallel}, the runtimes of the two perspectives differ by three orders of magnitude:
-\begin{itemize}
-    \item \textbf{Initial vertex $0$:} Proving directly that Player~$\even$ has a winning strategy takes $\approx 35.27$\,s (\texttt{SAT}). In contrast, checking the complementary perspective for Player~$\odd$ determines that Player~$\odd$ has no winning strategy in just $0.035$\,s (\texttt{UNSAT}), indirectly proving Player~$\even$'s victory.
-    \item \textbf{Initial vertex $123$:} The reverse occurs. Proving directly that Player~$\odd$ wins takes $\approx 36.43$\,s (\texttt{SAT}), whereas refuting Player~$\even$'s winning strategy takes only $0.036$\,s (\texttt{UNSAT}).
-\end{itemize}
+How hard a game is for our approach can depend strongly on the perspective from which it is solved. Consider the instance \texttt{cliquegame-2000.gm} with two different initial vertices, $0$ and $123$ (Table~\ref{tab:parallel}). From vertex $0$, Player~$\even$ wins: finding a winning strategy for Player~$\even$ takes $35.271$\,s, whereas proving that Player~$\odd$ has no winning strategy takes $0.035$\,s. From vertex $123$, the roles are exchanged: Player~$\odd$ wins, finding its strategy takes $36.428$\,s, and refuting Player~$\even$ takes $0.036$\,s. In both cases, the faster search is the one that fails. From the perspective of $\player$, the \noc propagator removes every choice of $\player$ that would close a cycle won by $\opponent$, and once no choice remains, the model is \texttt{UNSAT}. This proves that $\player$ has no winning strategy from $v_0$, and hence that $\opponent$ wins (Corollary~\ref{cor:duality}).
 
 \begin{table}[ht]
 \centering
@@ -559,9 +553,7 @@ $123$ & $\odd$ side  & \texttt{SAT}   & \odd  & $36.428$ \\
 \end{tabular}
 \end{table}
 
-By launching both queries in parallel, the winning player is determined by the fastest-terminating query (the \texttt{UNSAT} run) in under $0.04$\,s in both cases, which is nearly three orders of magnitude faster than the slower perspective.
-
-In contrast, specialised solvers such as Oink and \zra compute the winning regions of both players simultaneously, so there is no analogous choice of perspective for them to exploit.
+Since exactly one of the two CSPs is satisfiable, either answer identifies the winner. We therefore run both searches concurrently and stop as soon as one of them terminates. In this example, the winner is known in under $0.04$\,s from both initial vertices, nearly three orders of magnitude faster than with the slower perspective. Section~\ref{sec:duality} shows that this asymmetry is common on the benchmark instances as well.
 
 \subsection{The Integer Formulation}\label{sec:noc_int}
 
