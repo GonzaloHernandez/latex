@@ -310,18 +310,9 @@ A strategy for Player~$\even$ is {\em winning from} $v_0$ if every play from $v_
 
 \subsection{Solving Parity Games Using Satisfiability Modulo Theories}\label{sec:smt}
 
-Besides dedicated methods for parity games, algorithms have been developed to \textit{encode} a given game into constraint-based formalisms, in order to apply off-the-shelf solvers. One such approach~\citep{Heljanko:2012} uses SMT solvers to do so. 
-The encoding is based on the following observation:
-%
-A game is won by Player~$\even$ if, starting at $v_0$, every $v \in V_{\subeven}$ has at least one outgoing edge leading to an infinite path where the highest priority is even. Furthermore, every $v \in V_{\subodd}$ must have all of its outgoing edges leading to infinite paths with the same condition.
-%
-The idea, then, is to construct a CNF formula that is satisfiable if and only if the above condition for winning
-%
-holds. Determining satisfiability is therefore equivalent to proving that Player~$\even$ has a winning strategy, while unsatisfiability proves the same but for Player~$\odd$.
-%
-This approach introduces Boolean variables for the vertices and edges of the arena: $S_v$ for every $v \in V$ and $T_{(v,w)}$ for every $(v, w) \in E$. Variables $S_v$ and $T_{(v,w)}$ represent whether the corresponding vertices and edges lie on a winning path for Player~$\even$.
-%
-A CNF formula can then capture the above simple path conditions for winning a game in the following way:
+Besides dedicated algorithms, a parity game can be encoded into a constraint formalism and handed to an off-the-shelf solver. \citet{Heljanko:2012} propose such an encoding for SMT solvers. It is based on the following observation. Player~$\even$ wins from $v_0$ if, in the part of the arena reached from $v_0$, every vertex of Player~$\even$ has at least one outgoing edge, and every vertex of Player~$\odd$ has all of its outgoing edges, leading only to infinite paths on which the highest priority occurring infinitely often is even. The encoding constructs a formula that is satisfiable if and only if Player~$\even$ wins from $v_0$; by determinacy, it is unsatisfiable if and only if Player~$\odd$ wins.
+
+The encoding introduces Boolean variables $S_v$ for every $v \in V$ and $T_{(v,w)}$ for every $(v, w) \in E$. Together, they describe a strategy for Player~$\even$: $S_v$ holds if $v$ is reached from $v_0$, and $T_{(v,w)}$ holds if the edge $(v,w)$ may be taken. Besides the unit clause $S_{v_0}$, the structural part of the condition above is captured by the following formulas, which are easily brought into CNF:
 
 \begin{itemize}[leftmargin=1.5cm, itemsep=1.0ex, parsep=0pt]
     \item [$\Phi_\exists =$] $\bigwedge_{v \in V_{\subeven}} (S_v \rightarrow \bigvee_{w \in vE} T_{(v,w)})$ 
@@ -329,24 +320,21 @@ A CNF formula can then capture the above simple path conditions for winning a ga
     \item [$\Phi_V =$] $\bigwedge_{w \in V, w \neq v_0} \left( \left(\bigvee_{v \in Ew} T_{(v,w)}\right) \rightarrow S_w \right)$
 \end{itemize}
 
-These three constraints state that for all vertices controlled by Player~$\even$, if a vertex is on the winning path, then at least one outgoing edge must be on the winning path ($\Phi_\exists$); for all vertices controlled by Player~$\odd$, if the vertex is on the winning path (for Player~$\even$), then all outgoing edges must be on the winning path ($\Phi_\forall$); and for all vertices, if an edge leading to the vertex is on the winning path for Player~$\even$, then the vertex itself is on the winning path ($\Phi_V$).
+\noindent $\Phi_\exists$ requires every reached vertex of Player~$\even$ to take at least one of its outgoing edges, $\Phi_\forall$ requires every reached vertex of Player~$\odd$ to allow all of its outgoing edges, and $\Phi_V$ marks the target of every selected edge as reached.
 
-The fourth and final condition is slightly more difficult to implement: every \textit{infinite} path must satisfy the parity condition, that is, the highest priority that occurs infinitely often along the path must be even. This can be locally encoded using a \textit{progress measure}~\citep{Heljanko:2012,Jurdziński:2000}, expressed with additional integer variables. A variable $x_p^v$ is introduced for every $v \in V$ and every $p \in \textit{Odd}(\mathcal{A})$, corresponding to the set of all odd priorities in the game, defined as $\textit{Odd}(\mathcal{A}) = \{ p\in {\mathbb N} \mid p \textit{ is odd and } \Omega(v) = p, \textit{ for some } v \in V \}$. These variables track \textit{progress} along every $ t \in \textit{Inf}(\pi) $, the set of priorities that appear infinitely often in $\pi$, ensuring that $x_p^v > x_p^w$ if the priority is odd, or $x_p^v \geq x_p^w$ if the priority is even. Since odd priorities require the values to strictly decrease along the edges of a path, cycles with odd maximum priorities are ruled out by this constraint. On the other hand, for even priorities, only a non-strict inequality is required, which permits cycles.
+The remaining condition, that every infinite path in the selected subgraph satisfies the parity condition, is harder to express. \citet{Heljanko:2012} encode it locally with a \textit{progress measure}~\citep{Jurdziński:2000}, using integer variables. Let $\textit{Odd}(\mathcal{A}) = \{ p\in {\mathbb N} \mid p \textit{ is odd and } \Omega(v) = p \textit{ for some } v \in V \}$ be the set of odd priorities that occur in the arena. For every $v \in V$ and every $p \in \textit{Odd}(\mathcal{A})$, a variable $x_p^v$ is introduced. Along every selected edge $(v,w)$, the counters of the odd priorities above $\Omega(w)$ must not increase, and if $\Omega(w)$ is itself odd, its own counter must strictly decrease. On a cycle whose highest priority $p$ is odd, the counter of $p$ would therefore have to decrease strictly at least once and never increase, which is impossible. Cycles whose highest priority is even are not ruled out, since the counters of the smaller odd priorities are unconstrained on the edge that enters the vertex of highest priority.
 %
-The definition of the progress measure constraints \citep{Heljanko:2012,Cotton:2004} is 
-$\Phi_A = \bigwedge_{(v,w) \in E} \left(T_{(v,w)} \rightarrow \Psi_{(v,w)}\right)$ , where:
-
+Formally, the progress measure constraints \citep{Heljanko:2012,Cotton:2004} are
+$\Phi_A = \bigwedge_{(v,w) \in E} \left(T_{(v,w)} \rightarrow \Psi_{(v,w)}\right)$, where $\textit{Odd}^{>p} = \{ q \in \textit{Odd}(\mathcal{A}) \mid q > p \}$ and
 \[
 \Psi_{(v,w)} = 
 \begin{cases} 
-\bigwedge_{p \in \textit{Odd}^{>\Omega(w)}} (x_p^v \geq x_p^w) & \text{if } \Omega(w) \text{ is even} \\
+\bigwedge_{p \in \textit{Odd}^{>\Omega(w)}} (x_p^v \geq x_p^w) & \text{if } \Omega(w) \text{ is even,} \\
 (x_{\Omega(w)}^v > x_{\Omega(w)}^w) \land \bigwedge_{p \in \textit{Odd}^{>\Omega(w)}} (x_p^v \geq x_p^w) & \text{if } \Omega(w) \text{ is odd}.
 \end{cases}
 \]
 
-where $\textit{Odd}^{>p} = \{ q \in \textit{Odd}(\mathcal{A}) \mid q > p \}$.
-
-These constraints are instances of {\em difference logic}, which is supported by some SMT solvers. Thus, an SMT solver can determine the satisfiability of~$(S_{v_0} \wedge \Phi_{\exists} \wedge \Phi_{\forall} \wedge \Phi_V \wedge \Phi_A)$, and, as such, decide whether Player~$\even$ has a winning strategy.
+These constraints are instances of {\em difference logic}, which is supported by several SMT solvers. An SMT solver can therefore determine the satisfiability of~$(S_{v_0} \wedge \Phi_{\exists} \wedge \Phi_{\forall} \wedge \Phi_V \wedge \Phi_A)$, and thus decide whether Player~$\even$ wins from $v_0$.
 
 The difference logic constraints of the progress measure can also be translated into pure CNF, so that the winner can be decided by a SAT solver; this is how \citet{Heljanko:2012}, who introduced the encoding, solve it. The resulting formulas, however, are large. In the worst case, the size of the encoding grows cubically with the size of the arena, and even when it does not, it is often prohibitively large: the encoding of a Steady game with 5,000 vertices, for example, contains more than 215 million clauses. Encodings of this size are common in practice, even when the set $\textit{Odd}(\mathcal{A})$ is small. The progress-measure constraints $\Phi_A$ are therefore the main obstacle to the scalability of this approach, and they are what our approach replaces.
 
