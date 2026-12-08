@@ -484,10 +484,11 @@ The complexity of \nocdfs is driven by the DFS traversal of the graph. The searc
 
 \subsection{The Memoising Propagator \texorpdfstring{\nocmemoscc}{NOC-Memo+SCC}}\label{sec:nocmemo}
 
-In order to mitigate the exponential behaviour of \nocdfs, we have developed a propagator, \nocmemo, that memoises cycles and can quickly remove some new cycles. Algorithm \ref{alg:noc-memo} incorporates a parameter $\textit{memo}$ that stores, for each edge, the starting vertex of an infinite path and the associated highest priority; the entry $(-1,-1)$ indicates that no information has been stored for the edge yet. This information is updated whenever a cycle is found (line~\ref{alg:noc-memo:update}). If $\textit{memo}$ does not contain information about the next edge $e'$, or a new highest priority was found, then the propagator proceeds recursively as before (lines~\ref{alg:noc-memo:check1} and \ref{alg:noc-memo:check2}). Otherwise, it uses the stored information for the new edge (line~\ref{alg:noc-memo:reuse}). 
-This results in polynomial worst-case runtime, since the recursion is now bounded by the number of edges and the number of different priorities. However, the memoisation only captures cycles with the same starting vertex. The propagator may therefore miss some cycles, rendering it incomplete. To preserve completeness, we always run it together with the checker \nocscc, and call the combination \nocmemoscc.
+To mitigate the exponential behaviour of \nocdfs, we developed a variant, \nocmemo, that remembers the cycles it has already checked, so that it does not explore the same part of the graph again (Algorithm~\ref{alg:noc-memo}). For the arena of Figure~\ref{fig:game02}, for example, \nocmemo stores the pair $(v_5, 3)$ on edge $e_5$: a cycle reached through $e_5$ closes at $v_5$, and its highest priority is 3. Later searches that reach $e_5$ without a higher priority on the path can then skip the subgraph $\{v_4, v_5, v_6\}$.
 
-For the example of Figure \ref{fig:game02}, \nocmemo stores a tuple $(v=5, m=3)$ on edge $e_5$, indicating that the best priority reachable from this edge is 3 and that the infinite path starts at $v_5$. This prevents the exploration of the subgraph $\{v_4, v_5, v_6\}$ in future stages.
+More precisely, \nocmemo extends \nocdfs with a table $\textit{memo}$ that records, for each edge $e$, a pair $(u, m)$: the vertex $u$ at which a cycle reached through $e$ closes, and the highest priority $m$ on that cycle. The entry $(-1,-1)$ indicates that nothing has been stored for the edge yet. When the search closes a cycle at a vertex $v$ through the edge $e$, it records the vertex and the highest priority of the cycle in $\textit{memo}[e]$ (line~\ref{alg:noc-memo:update}), and then checks the cycle as \nocdfs does. Before following an outgoing edge $e'$ of the current vertex, it looks up $\textit{memo}[e']$. If nothing is stored, it explores $e'$ as before (line~\ref{alg:noc-memo:check1}). Otherwise, a cycle closing at $v_{memo}$ with highest priority $m_{memo}$ has already been found beyond $e'$, and the algorithm computes the highest priority $m$ on the current path from $v_{memo}$ onwards. If $m > m_{memo}$, the cycle through $e'$ now has a higher highest priority and must be checked again, so $e'$ is explored (line~\ref{alg:noc-memo:check2}). Otherwise, exploring $e'$ would only find a cycle that has already been checked, so the algorithm skips $e'$ and copies its entry to the edge $e$ through which the search reached the current vertex (line~\ref{alg:noc-memo:reuse}), which passes the information back along the path.
+
+This bounds the recursion by the number of edges and the number of different priorities, so \nocmemo runs in polynomial time in the worst case. However, the stored information only describes cycles that close at the same vertex, so \nocmemo may miss some opponent cycles. We therefore always run it together with the checker \nocscc, and call the combination \nocmemoscc.
 
 \begin{algorithm}[htb]
 \caption{\textbf{\nocmemo}}
@@ -530,7 +531,6 @@ For the example of Figure \ref{fig:game02}, \nocmemo stores a tuple $(v=5, m=3)$
 \label{alg:noc-memo}
 \end{algorithm}
 
-Each of the three propagators, \nocscc, \nocdfs and \nocmemoscc, can be used on its own to solve parity games.
 
 \subsection{Solving for $\player$ and $\opponent$ in Parallel}\label{sec:parallel}
 
