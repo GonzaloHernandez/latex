@@ -1,0 +1,190 @@
+{
+  "format": "arena",
+  "version": 2,
+  "meta": {
+    "created": "2026-12-07T06:38:17.716Z",
+    "modified": "2026-12-08T21:57:13.998Z",
+    "generator": "sonar-arena 0.1.0"
+  },
+  "domain": {
+    "template": "parity-game",
+    "indexBase": 0,
+    "names": { "graph": "game" },
+    "fields": {
+      "vertexType": { "name": "owners", "export": true },
+      "vertexValue": { "name": "priors", "kind": "integer" },
+      "vertexTag": { "name": "labels" },
+      "edgeType": { "name": "types" },
+      "edgeValue": { "name": "weights", "export": false }
+    }
+  },
+  "types": {
+    "vertex": [
+      { "id": "even", "name": "Even", "symbol": "0", "style": { "shape": "circle" } },
+      { "id": "odd", "name": "Odd", "symbol": "1", "style": { "shape": "square" } }
+    ]
+  },
+  "vertices": [
+    { "id": "v1", "x": 160, "y": 280, "type": "odd", "value": "2", "style": { "fontSize": 15 } },
+    { "id": "v2", "x": 300, "y": 200, "value": "3", "style": { "fontSize": 15 } },
+    { "id": "v3", "x": 300, "y": 280, "value": "2", "style": { "fontSize": 15 } },
+    { "id": "v4", "x": 440, "y": 280, "type": "odd", "value": "2", "style": { "fontSize": 15 } },
+    { "id": "v5", "x": 160, "y": 380, "value": "2", "status": "false", "style": { "fontSize": 15 } },
+    {
+      "id": "v6",
+      "x": 300,
+      "y": 380,
+      "type": "odd",
+      "value": "3",
+      "status": "false",
+      "style": { "fontSize": 15 }
+    },
+    { "id": "v7", "x": 440, "y": 380, "value": "2", "status": "false", "style": { "fontSize": 15 } }
+  ],
+  "edges": [
+    { "id": "e1", "source": "v1", "target": "v2", "style": { "fontSize": 10 } },
+    { "id": "e2", "source": "v1", "target": "v3", "style": { "fontSize": 10 } },
+    { "id": "e3", "source": "v2", "target": "v3", "style": { "fontSize": 10 } },
+    {
+      "id": "e4",
+      "source": "v3",
+      "target": "v1",
+      "status": "true",
+      "geometry": { "bend": 13 },
+      "style": { "fontSize": 10 }
+    },
+    { "id": "e5", "source": "v3", "target": "v4", "style": { "fontSize": 10 } },
+    { "id": "e6", "source": "v3", "target": "v6", "status": "false", "style": { "fontSize": 10 } },
+    { "id": "e7", "source": "v4", "target": "v3", "style": { "fontSize": 10 } },
+    { "id": "e11", "source": "v5", "target": "v6", "status": "false", "style": { "fontSize": 10 } },
+    { "id": "e8", "source": "v6", "target": "v3", "status": "false", "style": { "fontSize": 10 } },
+    { "id": "e9", "source": "v6", "target": "v5", "status": "false", "style": { "fontSize": 10 } },
+    { "id": "e10", "source": "v6", "target": "v7", "status": "false", "style": { "fontSize": 10 } },
+    { "id": "e12", "source": "v7", "target": "v6", "status": "false", "style": { "fontSize": 10 } }
+  ],
+  "layers": [
+    { "id": "graph", "name": "Graph" },
+    { "id": "layer1", "name": "Indexes by vertex" }
+  ],
+  "annotations": [
+    {
+      "id": "a1",
+      "layer": "layer1",
+      "kind": "text",
+      "x": 202,
+      "y": 241,
+      "text": "1",
+      "style": { "fontSize": 10, "textColor": "#0400ff" }
+    },
+    {
+      "id": "a2",
+      "layer": "layer1",
+      "kind": "text",
+      "x": 292,
+      "y": 226,
+      "text": "1",
+      "style": { "fontSize": 10, "textColor": "#0400ff" }
+    },
+    {
+      "id": "a3",
+      "layer": "layer1",
+      "kind": "text",
+      "x": 254,
+      "y": 280,
+      "text": "1",
+      "style": { "fontSize": 10, "textColor": "#0400ff" }
+    },
+    {
+      "id": "a4",
+      "layer": "layer1",
+      "kind": "text",
+      "x": 404,
+      "y": 291,
+      "text": "1",
+      "style": { "fontSize": 10, "textColor": "#0400ff" }
+    },
+    {
+      "id": "a5",
+      "layer": "layer1",
+      "kind": "text",
+      "x": 408,
+      "y": 391,
+      "text": "1",
+      "style": { "fontSize": 10, "textColor": "#0400ff" }
+    },
+    {
+      "id": "a6",
+      "layer": "layer1",
+      "kind": "text",
+      "x": 188,
+      "y": 357,
+      "text": "1",
+      "style": { "fontSize": 10, "textColor": "#0400ff" }
+    },
+    {
+      "id": "a7",
+      "layer": "layer1",
+      "kind": "text",
+      "x": 278,
+      "y": 344,
+      "text": "1",
+      "style": { "fontSize": 10, "textColor": "#0400ff" }
+    },
+    {
+      "id": "a8",
+      "layer": "layer1",
+      "kind": "text",
+      "x": 264,
+      "y": 391,
+      "text": "2",
+      "style": { "fontSize": 10, "textColor": "#0400ff" }
+    },
+    {
+      "id": "a9",
+      "layer": "layer1",
+      "kind": "text",
+      "x": 324,
+      "y": 258,
+      "text": "2",
+      "style": { "fontSize": 10, "textColor": "#0400ff" }
+    },
+    {
+      "id": "a10",
+      "layer": "layer1",
+      "kind": "text",
+      "x": 210,
+      "y": 255,
+      "text": "2",
+      "style": { "fontSize": 10, "textColor": "#0400ff" }
+    },
+    {
+      "id": "a11",
+      "layer": "layer1",
+      "kind": "text",
+      "x": 331,
+      "y": 357,
+      "text": "3",
+      "style": { "fontSize": 10, "textColor": "#0400ff" }
+    },
+    {
+      "id": "a12",
+      "layer": "layer1",
+      "kind": "text",
+      "x": 313,
+      "y": 303,
+      "text": "3",
+      "style": { "fontSize": 10, "textColor": "#0400ff" }
+    }
+  ],
+  "view": {
+    "vertexText": "{value}",
+    "vertexCaption": "$v_{n}$",
+    "edgeText": "$e_{n}$",
+    "statusStyles": {
+      "true": { "stroke": "#f83030", "dash": "dashed" },
+      "false": { "dash": "dashed" }
+    },
+    "grid": { "snap": false }
+  },
+  "export": { "format": "dzn" }
+}
