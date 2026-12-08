@@ -3,7 +3,7 @@
   "version": 2,
   "meta": {
     "created": "2026-12-07T06:38:17.716Z",
-    "modified": "2026-12-08T21:57:13.998Z",
+    "modified": "2026-12-08T23:43:14.922Z",
     "generator": "sonar-arena 0.1.0"
   },
   "domain": {
@@ -180,6 +180,7 @@
     "vertexText": "{value}",
     "vertexCaption": "$v_{n}$",
     "edgeText": "$e_{n}$",
+    "showEdgeText": false,
     "statusStyles": {
       "true": { "stroke": "#f83030", "dash": "dashed" },
       "false": { "dash": "dashed" }
