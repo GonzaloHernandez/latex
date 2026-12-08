@@ -336,22 +336,18 @@ $\Phi_A = \bigwedge_{(v,w) \in E} \left(T_{(v,w)} \rightarrow \Psi_{(v,w)}\right
 
 These constraints are instances of {\em difference logic}, which is supported by several SMT solvers. An SMT solver can therefore determine the satisfiability of~$(S_{v_0} \wedge \Phi_{\exists} \wedge \Phi_{\forall} \wedge \Phi_V \wedge \Phi_A)$, and thus decide whether Player~$\even$ wins from $v_0$.
 
-The difference logic constraints of the progress measure can also be translated into pure CNF, so that the winner can be decided by a SAT solver; this is how \citet{Heljanko:2012}, who introduced the encoding, solve it. The resulting formulas, however, are large. In the worst case, the size of the encoding grows cubically with the size of the arena, and even when it does not, it is often prohibitively large: the encoding of a Steady game with 5,000 vertices, for example, contains more than 215 million clauses. Encodings of this size are common in practice, even when the set $\textit{Odd}(\mathcal{A})$ is small. The progress-measure constraints $\Phi_A$ are therefore the main obstacle to the scalability of this approach, and they are what our approach replaces.
+The difference logic constraints of the progress measure can also be translated into pure CNF, so that the winner can be decided by a SAT solver; this is how \citet{Heljanko:2012}, who introduced the encoding, solve it. The resulting formulas, however, are large. In the worst case, the size of the encoding grows cubically with the size of the arena, and even when it does not, it is often prohibitively large: the encoding of a Steady game with 5,000 vertices, for example, contains more than 215 million clauses. Encodings of this size are common in practice, even when the set $\textit{Odd}(\mathcal{A})$ is small. The progress-measure constraints $\Phi_A$ are therefore the main obstacle to the scalability of this approach.
 
 \section{A Constraint-Based Approach Using an Efficient No-Opponent-Cycle Propagator}\label{sec:approach}
 
-In this section, we present our approach to solving parity games by encoding them into a Constraint Satisfaction Problem (CSP) with three specialised propagators for the winning condition. Our method closely follows the framework presented in the previous section, determining satisfiability by evaluating whether a game starting at $v_0$ is won by Player~$\even$.
-
-We retain the constraints $\Phi_\exists$, $\Phi_\forall$, and $\Phi_V$, but replace the progress measure $\Phi_A$ with a global constraint that avoids the use of the integer variables $x_p^v$. We also define our model to enable search from both players' perspectives, aiming to determine, efficiently, if the instance is unsatisfiable for either Player~$\even$ or Player~$\odd$.
+In this section, we encode a parity game as a Constraint Satisfaction Problem (CSP) whose satisfiability decides the winner, and we enforce the winning condition with three specialised propagators. The model follows the SMT encoding of Section~\ref{sec:smt}: we retain the constraints $\Phi_\exists$, $\Phi_\forall$, and $\Phi_V$, but replace the progress measure $\Phi_A$ with a global constraint that needs no integer variables $x_p^v$. The model is parametrised by the player, so that the search can be run from the perspective of either Player~$\even$ or Player~$\odd$ (Section~\ref{sec:parallel}).
 
 \subsection{Characterising Winning Strategies Globally}
 
-We first translate the game into a CSP.
-%
-Thus, let \( \player \in \{ \even, \odd \} \) be a player and \( \opponent \in \{ \even, \odd \} \), with \( \opponent \neq \player \), be its opponent.
+Let \( \player \in \{ \even, \odd \} \) be a player and \( \opponent \) its opponent.
 
 \begin{definition}\label{def:csp}
-    The CSP for an arena $\mathcal{A}$, starting vertex $v_0$, and determining whether player $\player$ has a winning strategy, is defined as $\mathcal{CSP}_{\player} = (\mathcal{X}, \mathcal{D}, \mathcal{C})$, where the set of variables is given by $\mathcal{X} = (\mathcal{V}_v)_{v \in V} \cup (\mathcal{E}_e)_{e \in E}$. All of these variables are Boolean, thus, $\mathcal{D} = \{\bot,\top\}$. The set of constraints, denoted by $\mathcal{C}$, is defined as:
+    Given an arena $\mathcal{A}$, a starting vertex $v_0$ and a player $\player$, the CSP $\mathcal{CSP}_{\player} = (\mathcal{X}, \mathcal{D}, \mathcal{C})$ has the Boolean variables $\mathcal{X} = (\mathcal{V}_v)_{v \in V} \cup (\mathcal{E}_e)_{e \in E}$, with domain $\mathcal{D} = \{\bot,\top\}$, where $\mathcal{V}_v$ indicates that vertex $v$ is reached and $\mathcal{E}_e$ that edge $e$ is selected, and the following constraints $\mathcal{C}$:
     \begin{itemize}
         % [leftmargin=2.1cm, labelwidth=1.7cm, align=left, itemsep=1.0ex, parsep=0pt]
         [leftmargin=3.0cm, labelwidth=2.8cm, align=right, itemsep=1.0ex, parsep=0pt]
@@ -372,12 +368,11 @@ Thus, let \( \player \in \{ \even, \odd \} \) be a player and \( \opponent \in \
 
 We write $\mathcal{E}_{(v,w)}$ and $\mathcal{E}_e$ interchangeably for the variable of an edge $e = (v,w)$, and, when the vertices and edges of an arena are numbered as in Figure~\ref{fig:game02}, $\mathcal{V}_i$ for $\mathcal{V}_{v_i}$ and $\mathcal{E}_i$ for $\mathcal{E}_{e_i}$.
 
-Constraints $\mathcal{C}_{v_0}$, $\mathcal{C}_{\opponent}$ and $\mathcal{C}_{\!E}$ directly correspond to the $S_{v_0}$, $\Phi_\forall$ and $\Phi_V$ constraints in the SMT encoding. We have strengthened the $\Phi_\exists$ constraint into $\mathcal{C}_{\player}$ to enforce that \emph{exactly one} outgoing edge must be activated for each vertex of player $\player$. Additionally, we replace the progress measure constraint $\Phi_A$ with the global \nooppc constraint $\mathcal{C}_{\noc}$. This constraint holds if and only if for every path $u_0,\ldots,u_k$ where $1\leq k\leq |V|$, if a cycle is formed by $u_j = u_k$ (for any $j < k$), then the function
+Constraints $\mathcal{C}_{v_0}$, $\mathcal{C}_{\opponent}$ and $\mathcal{C}_{\!E}$ directly correspond to the $S_{v_0}$, $\Phi_\forall$ and $\Phi_V$ constraints in the SMT encoding. We have strengthened the $\Phi_\exists$ constraint into $\mathcal{C}_{\player}$, which requires \emph{exactly one} outgoing edge to be selected at each reached vertex of player $\player$, so that every solution describes a positional strategy. Finally, the progress measure constraint $\Phi_A$ is replaced by the global \nooppc constraint $\mathcal{C}_{\noc}$. It ranges over all sequences of vertices $u_0, \ldots, u_k$ with $1 \leq k \leq |V|$. Whenever all edges $(u_i, u_{i+1})$ of such a sequence are selected and the sequence closes a cycle, that is, $u_j = u_k$ for some $j < k$, the constraint requires that the highest priority on the cycle does not favour the opponent:
 \[
-f(u_j, \dots, u_k) = \max\{\Omega(u_i) \mid i\in j\dots k\} \bmod 2 \ne \opponent
+f(u_j, \dots, u_k) \equiv \max\{\Omega(u_i) \mid j \leq i \leq k\} \bmod 2 \ne \opponent.
 \]
-
-is used to validate that the parity of the maximum  priority value on that cycle must differ from the $\opponent$ value. This constraint forbids any cycle in which the highest priority that occurs infinitely often has the same parity as the opponent. Unlike previous formulations that assumed Player~$\odd$ as the default opponent, our construction generalises to any arbitrary pair of players $\player$ and $\opponent$. This ensures that player $\player$ is guaranteed to win if, after ruling out all possible winning strategies for $\opponent$, the CSP remains satisfiable with $\player$ as the winner. This claim is proved formally in Section~\ref{sec:correctness}.
+The selected edges must therefore not contain a cycle that the opponent would win. Previous formulations fix Player~$\odd$ as the opponent; ours is parametrised by the player, and $\mathcal{CSP}_{\player}$ is satisfiable if and only if player $\player$ has a winning strategy from $v_0$, as we prove in Section~\ref{sec:correctness} (Theorem~\ref{thm:encoding}).
 %
 Let us illustrate the filtering we want to achieve using this global constraint with an example.
 
