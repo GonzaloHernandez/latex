@@ -422,7 +422,7 @@ To enforce $\mathcal{C}_{\noc}$, we propose a checker that recursively decompose
             \STATE $v \gets$ an arbitrary vertex in $bestSet$
             \STATE \textbf{if }$\Omega(v) \bmod 2 = \opponent$ \textbf{then return $\bot$} \label{alg:noc-scc:opponent}  
 
-            \STATE \textbf{if }not \nocscc($G \setminus bestSet$) \textbf{then return $\bot$} \label{alg:noc-scc:recursion}
+            \STATE \textbf{if }not \nocscc($scc \setminus bestSet$) \textbf{then return $\bot$} \label{alg:noc-scc:recursion}
         \ENDIF
     \ENDFOR
     \RETURN $\top$
@@ -484,11 +484,11 @@ The complexity of \nocdfs is driven by the DFS traversal of the graph. The searc
 
 \subsection{The Memoising Propagator \texorpdfstring{\nocmemoscc}{NOC-Memo+SCC}}\label{sec:nocmemo}
 
-To mitigate the exponential behaviour of \nocdfs, we developed a variant, \nocmemo, that remembers the cycles it has already checked, so that it does not explore the same part of the graph again (Algorithm~\ref{alg:noc-memo}). For the arena of Figure~\ref{fig:game02}, for example, \nocmemo stores the pair $(v_5, 3)$ on edge $e_5$: a cycle reached through $e_5$ closes at $v_5$, and its highest priority is 3. Later searches that reach $e_5$ without a higher priority on the path can then skip the subgraph $\{v_4, v_5, v_6\}$.
+To mitigate the exponential behaviour of \nocdfs, we developed a variant, \nocmemo, that remembers the cycles it has already checked, so that it does not explore the same part of the graph again (Algorithm~\ref{alg:noc-memo}). For the assignment of Figure~\ref{fig:game02b}, for example, the search first follows $e_0$, $e_2$ and $e_4$ from $v_0$ to $v_3$, and $e_6$ closes the cycle $v_2 v_3 v_2$, whose highest priority is 2; \nocmemo stores the pair $(v_2, 2)$ on $e_6$. When the search later reaches $v_2$ again through $e_1$ and follows $e_4$ to $v_3$, the entry on $e_6$ shows that this cycle has already been checked, since $v_2$ is on the current path and no higher priority has appeared on it. The edge $e_6$ is therefore not explored again, and its entry is copied to $e_4$.
 
-More precisely, \nocmemo extends \nocdfs with a table $\textit{memo}$ that records, for each edge $e$, a pair $(u, m)$: the vertex $u$ at which a cycle reached through $e$ closes, and the highest priority $m$ on that cycle. The entry $(-1,-1)$ indicates that nothing has been stored for the edge yet. When the search closes a cycle at a vertex $v$ through the edge $e$, it records the vertex and the highest priority of the cycle in $\textit{memo}[e]$ (line~\ref{alg:noc-memo:update}), and then checks the cycle as \nocdfs does. Before following an outgoing edge $e'$ of the current vertex, it looks up $\textit{memo}[e']$. If nothing is stored, it explores $e'$ as before (line~\ref{alg:noc-memo:check1}). Otherwise, a cycle closing at $v_{memo}$ with highest priority $m_{memo}$ has already been found beyond $e'$, and the algorithm computes the highest priority $m$ on the current path from $v_{memo}$ onwards. If $m > m_{memo}$, the cycle through $e'$ now has a higher highest priority and must be checked again, so $e'$ is explored (line~\ref{alg:noc-memo:check2}). Otherwise, exploring $e'$ would only find a cycle that has already been checked, so the algorithm skips $e'$ and copies its entry to the edge $e$ through which the search reached the current vertex (line~\ref{alg:noc-memo:reuse}), which passes the information back along the path.
+More precisely, \nocmemo extends \nocdfs with a table $\textit{memo}$ that records, for each edge $e$, a pair $(u, m)$: the vertex $u$ at which a cycle reached through $e$ closes, and the highest priority $m$ on that cycle. The table is empty at the start of each call of the propagator, and the entry $(-1,-1)$ indicates that nothing has been stored for an edge yet. When the search closes a cycle at a vertex $v$ through the edge $e$, it records the vertex and the highest priority of the cycle in $\textit{memo}[e]$ (line~\ref{alg:noc-memo:update}), and then checks the cycle as \nocdfs does. Before following an outgoing edge $e'$ of the current vertex, it looks up $\textit{memo}[e']$. If nothing is stored, it explores $e'$ as before (line~\ref{alg:noc-memo:check1}). Otherwise, a cycle closing at $v_{memo}$ with highest priority $m_{memo}$ has already been found beyond $e'$. If $v_{memo}$ is not on the current path, $e'$ is skipped (line~\ref{alg:noc-memo:onpath}). If it is, the algorithm computes the highest priority $m$ on the current path from $v_{memo}$ onwards, including the current vertex. If $m > m_{memo}$, the cycle through $e'$ now has a higher highest priority and must be checked again, so $e'$ is explored (line~\ref{alg:noc-memo:check2}). Otherwise, exploring $e'$ would only find a cycle that has already been checked, so the algorithm skips $e'$ and copies its entry to the edge $e$ through which the search reached the current vertex (line~\ref{alg:noc-memo:reuse}), which passes the information back along the path.
 
-This bounds the recursion by the number of edges and the number of different priorities, so \nocmemo runs in polynomial time in the worst case. However, the stored information only describes cycles that close at the same vertex, so \nocmemo may miss some opponent cycles. We therefore always run it together with the checker \nocscc, and call the combination \nocmemoscc.
+This bounds the recursion by the number of edges and the number of different priorities, so \nocmemo runs in polynomial time in the worst case. However, since an edge is also skipped when the vertex at which its stored cycle closes is not on the current path, \nocmemo may miss some opponent cycles. We therefore always run it together with the checker \nocscc, and call the combination \nocmemoscc.
 
 \begin{algorithm}[htb]
 \caption{\textbf{\nocmemo}}
@@ -515,9 +515,9 @@ This bounds the recursion by the number of edges and the number of different pri
 
             \IF{$(v_{memo}, m_{memo}) = (-1, -1)$}
                 \STATE \textbf{if }not \nocmemo($p_V, p_E, w, e', \mathcal{E}, def , \textit{memo}$) \textbf{then return $\bot$} \label{alg:noc-memo:check1}
-            \ELSE
+            \ELSIF{$v_{memo} \in path_V$} \label{alg:noc-memo:onpath}
                 \STATE $i_v \gets \textit{index}(v_{memo},\ path_V)$
-                \STATE $m \gets \max\{\Omega(v') \mid v' \in path_V[i_v:]\}$
+                \STATE $m \gets \max\{\Omega(v') \mid v' \in p_V[i_v:]\}$
                 \IF{$m  > m_{memo}$}
                     \STATE \textbf{if }not \nocmemo($p_V, p_E, w, e', \mathcal{E}, def , \textit{memo}$) \textbf{then return $\bot$} \label{alg:noc-memo:check2}
                 \ELSE
