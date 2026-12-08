@@ -987,12 +987,12 @@ Table~\ref{tab:duality} isolates the two searches that \noc runs in parallel: ea
 
 The last experiment compares the memory consumption of \noc with that of the other approaches. One reason for developing the \noc propagator was to avoid the large number of variables and clauses that the progress-measure encoding requires. Unlike the runtime experiments, where each instance was limited to 16\,GB of RAM (except for the Gecode runs of Section~\ref{sec:cp-smt}), for this experiment we lifted the memory limit and allowed each solver to use the entire memory available on the node (268.55\,GB), so that the peak memory usage of the SAT-based approaches could be measured rather than truncated by the limit.
 
-The results of these additional experiments are summarised in Figure~\ref{fig:peakofmemory}. While \noc requires at most 700\,MB of memory for games with 13,000 vertices, and \zra up to 17\,MB, the SAT-based approaches consume far more. In particular, we see that CaDiCaL, MiniSat, and Kissat report memory usage exceeding 39\,GB for the same instances. 
+The results of these additional experiments are summarised in Figure~\ref{fig:peakofmemory}. While \noc requires at most 700\,MB of memory for games with 13,000 vertices, and \zra up to 17\,MB, the SAT-based approaches consume far more. In particular, we see that CaDiCaL, MiniSat, and Kissat use more than 39\,GB on the same instances. 
 
 \begin{figure}
     \centering
-    \includegraphics[width=0.7\textwidth]{images/peakmemory.pdf} 
-    \caption{Memory usage in GB for solving  Jurdziński parity games (one of the hardest games in the PGSolver collection), constrained to 13,000 vertices.}
+    \includegraphics[width=0.7\textwidth]{images/peakmemory_new.pdf} 
+    \caption{Peak memory (log scale) when solving Jurdziński games with 300 to 13,320 vertices.}
     \label{fig:peakofmemory}
 \end{figure}
 
