@@ -59,7 +59,7 @@
 
 
 % Main title of the paper
-\title [mode = title]{A Constraint-Based Approach for Solving Parity Games}  
+\title [mode = title]{A Constraint-Based Approach to Solving Parity Games}  
 
 % Title footnote mark
 % eg: \tnotemark[1]
@@ -1013,11 +1013,11 @@ As we will see in this section, additional constraints, such as quantitative or 
 
 In (local) model checking, it suffices to determine the winner from a given vertex. Applications such as automated synthesis~\citep{Bruyere:2022,Finkbeiner:2018,Luttenberger:2020} also require an explicit winning strategy, that is, a description of the decisions to be made by the winner at each vertex. A solution of $\mathcal{CSP}_{\player}$ already provides one (Theorem~\ref{thm:encoding}). Some requirements, however, are not about the choices made at each vertex, but about the sequence of vertices that the token visits. The energy condition of Section~\ref{sec:energy} is an example: it constrains the sum of the weights collected along a play. To state such requirements, the model needs variables that describe a play.
 
-Our satisfiability encoding can capture multiple winning plays simultaneously. For instance, in Figure~\ref{fig:game02b}, a solution assigning $\top$ to vertices $\mathcal{V}_0$ to $\mathcal{V}_3$ and edges $\mathcal{E}_0$, $\mathcal{E}_1$, $\mathcal{E}_2$, $\mathcal{E}_4$, and $\mathcal{E}_6$ captures two distinct plays: $\langle e_0e_2e_4e_6 \rangle$ and $\langle e_1e_4e_6 \rangle$.
+A single solution can contain several plays. In Figure~\ref{fig:game02b}, for instance, the solution that assigns $\top$ to $\mathcal{V}_0, \ldots, \mathcal{V}_3$ and to $\mathcal{E}_0$, $\mathcal{E}_1$, $\mathcal{E}_2$, $\mathcal{E}_4$ and $\mathcal{E}_6$ contains two plays from $v_0$, $v_0 v_1 (v_2 v_3)^\omega$ and $v_0 (v_2 v_3)^\omega$, because Player~$\odd$ can move from $v_0$ either to $v_1$ or to $v_2$.
 %
 To extract individual winning plays, we extend the CSP with variables and constraints such that each solution corresponds to exactly one play. We define integer variables $\mathcal{P}_0, \dots, \mathcal{P}_{|V|-1}$ with domain $V$ to represent the play, together with
 \begin{itemize}
-\item $\mathsf{t} \in \{0, \dots, |V|-1\}$: the last position of the play, and
+\item $\mathsf{t} \in \{0, \dots, |V|-1\}$: the last position before the play repeats, and
 \item $\mathsf{h} \in \{0, \dots, \mathsf{t}\}$: the position where the cycle starts, so that the prefix is $\mathcal{P}_0 \dots \mathcal{P}_{\mathsf{h}-1}$ and the cycle is $\mathcal{P}_\mathsf{h} \dots \mathcal{P}_\mathsf{t}$.
 \end{itemize}
 For vertices $v, w \in V$, we read $\mathcal{E}_{(v,w)}$ as $\bot$ when $(v,w) \notin E$. The play is then described by three constraints:
@@ -1038,7 +1038,7 @@ The condition that the cycle has non-negative total weight is encoded by the fol
     \item $\mathcal{C}_{\textit{energy}}$: $\sum_{s=\mathsf{h}}^{\mathsf{t}-1} L_{(\mathcal{P}_s,\,\mathcal{P}_{s+1})} + L_{(\mathcal{P}_\mathsf{t},\,\mathcal{P}_\mathsf{h})} \geq 0$.
 \end{itemize}
 
-Many other extensions, such as multi-dimensional energy bounds and other quantitative payoff constraints, can be modelled similarly using additional constraints or objective functions~\citep{bozzelly:2020,Fijalkow:2014,Mogavero:2015,Weinert:2016}. Further work is needed to precisely define each requirement and establish the appropriate constraints.
+Many other extensions, such as multi-dimensional energy bounds and other quantitative payoff constraints, can be modelled similarly using additional constraints or objective functions~\citep{bozzelly:2020,Fijalkow:2014,Mogavero:2015,Weinert:2016}.
 
 \section{Conclusions}\label{sec:conclusions}
 We have introduced a constraint-based approach to solving parity games that replaces the progress measure with a global constraint. On the small-scale instances, its total PAR2 time is $66\times$ to $73\times$ lower than that of the SAT encodings of the progress measure. On Jurdziński games, its runtime is two to four orders of magnitude lower than that of the CP and SMT encodings, and its peak memory is over 95\% lower than that of the SAT encodings. It is also competitive with dedicated parity game solvers, and on the larger instances it is the only solver that solves every instance.
