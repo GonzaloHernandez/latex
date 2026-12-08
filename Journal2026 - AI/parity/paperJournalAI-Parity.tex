@@ -561,17 +561,15 @@ Definition~\ref{def:csp} introduces a Boolean encoding of the arena, enabling st
 
 CP solvers, however, work natively with integer variables and their filtering algorithms (e.g., bounds consistency). We therefore also investigate an alternative, integer-based formulation, in which the choice of player $\player$ at a vertex is a single integer variable rather than a set of Boolean edge variables. The constraints follow Definition~\ref{def:csp}, with the following modifications:
 
-\paragraph{Variable domains.} The variable set $\mathcal{X}$ defines a decision variable $\mathcal{V}_v$ for each vertex $v \in V$ over an integer domain $\mathcal{D}_{\mathbb{Z}}(v)$, where $0$ indicates that a vertex is inactive ($\bot$). Specifically:
+\paragraph{Variable domains.} Each vertex $v \in V$ has a single integer variable $\mathcal{V}_v$ with domain
 \[
 \mathcal{D}_{\mathbb{Z}}(v) = 
 \begin{cases} 
-    \{0, \dots, d_v\} & \text{if } v \in V_{\player}, \text{ where } \mathcal{V}_v = i > 0 \text{ selects the } i\text{-th successor } vE[i], \\
-    \{0, 1\} & \text{if } v \in V_{\opponent}, \text{ where } 1 \text{ denotes that every successor is selected,}
+    \{0, \dots, d_v\} & \text{if } v \in V_{\player}, \\
+    \{0, 1\} & \text{if } v \in V_{\opponent},
 \end{cases}
 \]
-where $d_v = |vE|$ represents the out-degree of vertex $v$. For each vertex $v$, we fix an arbitrary order on its successors and write $vE[i]$ for the $i$-th one, so that $vE = \{vE[1], \dots, vE[d_v]\}$.
-
-The integer formulation unifies vertex activation and outgoing edge selection into a single decision. For player vertices ($v \in V_{\player}$), the domain value $\mathcal{V}_v = i$ directly encodes the selected successor edge $(v, vE[i])$. For opponent vertices ($v \in V_{\opponent}$), the Boolean flag $\mathcal{V}_v = 1$ implies that all outgoing edges are active. This reduces the number of variables from $|V| + |E|$ to $|V|$, although each $\player$-vertex $v$ now has a domain of $d_v + 1$ values, one per outgoing edge plus the inactive value $0$.
+where $d_v = |vE|$ is the out-degree of $v$. For each vertex $v$, we fix an arbitrary order on its successors and write $vE[i]$ for the $i$-th one, so that $vE = \{vE[1], \dots, vE[d_v]\}$. The value $0$ means that $v$ is inactive. For a vertex of player $\player$, a value $i > 0$ means that $v$ is active and that the edge $(v, vE[i])$ is selected; for a vertex of the opponent, the value $1$ means that $v$ is active and that all its outgoing edges are selected. Vertex activation and edge selection thus become a single decision, and the number of variables drops from $|V| + |E|$ to $|V|$, although each vertex $v$ of player $\player$ now has a domain of $d_v + 1$ values.
 
 \paragraph{Constraint updates.} 
 The integer encoding eliminates the edge variables. The original constraint $\mathcal{C}_{\player}$ ($\sum \mathcal{E}_{(v,w)} = 1$) is subsumed by domain construction, while edge-to-vertex reachability ($\mathcal{C}_{E}$) is folded directly into $\mathcal{C}_{\player}$ and $\mathcal{C}_{\opponent}$:
@@ -587,25 +585,24 @@ The integer encoding eliminates the edge variables. The original constraint $\ma
     \item [$\mathcal{C}_{\noc}(f)$ :] $\bigwedge_{u_0, \dots, u_k} \left( \left( \bigwedge_{i=0}^{k-1} \text{Active}(u_i, u_{i+1}) \right) \to \bigwedge_{j=0}^{k-1} ((u_j = u_k) \to f(u_j, \dots, u_k)) \right)$
 
 \end{itemize}
-\noindent where the edge activation predicate $\text{Active}(v, w)$ for $w \in vE$ is defined as:
+\noindent Here, $\text{idx}_v(w) \in \{1, \dots, d_v\}$ denotes the index of the successor $w$ in $vE$, so that $vE[\text{idx}_v(w)] = w$, and the predicate $\text{Active}(v, w)$, which states that the edge $(v,w)$ is selected, is
 \[
 \text{Active}(v, w) \equiv 
 \begin{cases} 
-    \mathcal{V}_v = \text{idx}_v(w) & \text{if } v \in V_{\player} \\
-    \mathcal{V}_v > 0 & \text{if } v \in V_{\opponent}
+    \mathcal{V}_v = \text{idx}_v(w) & \text{if } v \in V_{\player}, \\
+    \mathcal{V}_v > 0 & \text{if } v \in V_{\opponent}.
 \end{cases}
 \]
-\noindent where $\text{idx}_v(w) \in \{1, \dots, d_v\}$ denotes the unique index of successor $w$ in $vE$ (i.e., $vE[\text{idx}_v(w)] = w$).
 
 \begin{figure}
     \centering
     \includegraphics[width=0.35\textwidth]{images/game03.pdf}
-    \caption{Integer variable representation of the search state from Example~\ref{exa:jurd-2-1-f0}. Domain values $\mathcal{V}_v = i$ directly designate the selected $i$-th successor $vE[i]$ for player vertices.}
+    \caption{Integer representation of the second (satisfiable) assignment of Example~\ref{exa:jurd-2-1-f0}. The blue numbers are the values of the vertex variables: for a vertex of player $\player$, the value $i$ selects the successor $vE[i]$.}
     \label{fig:game03}
 \end{figure}
 
 \paragraph{Revisiting Example~\ref{exa:jurd-2-1-f0} under integer variables.}
-To illustrate the difference in variable representation, consider the assignments described in Example~\ref{exa:jurd-2-1-f0} and Figure~\ref{fig:game03}.  In the \textit{Boolean/SAT formulation}, the initial failing search state required assigning seven distinct Boolean variables: three vertex variables ($\mathcal{V}_0 = \mathcal{V}_1 = \mathcal{V}_2 = \top$) and four explicit edge variables ($\mathcal{E}_0 = \mathcal{E}_1 = \mathcal{E}_2 = \mathcal{E}_3 = \top$).  In the \textit{Integer formulation}, the explicit edge variables ($\mathcal{E}_e$) are eliminated entirely. Since $v_0$ is an opponent vertex, $\mathcal{V}_0 = 1$ activates all its outgoing edges, while for player vertices the value selects the successor following the edge labels in Figure~\ref{fig:game03} (e.g., $\mathcal{V}_2 = 1$ selects $e_3$). The same initial state is thus encoded using only three vertex domain assignments:
+To illustrate the difference in variable representation, consider the assignments described in Example~\ref{exa:jurd-2-1-f0} and Figure~\ref{fig:game03}.  In the Boolean formulation, the initial failing search state required assigning seven distinct Boolean variables: three vertex variables ($\mathcal{V}_0 = \mathcal{V}_1 = \mathcal{V}_2 = \top$) and four explicit edge variables ($\mathcal{E}_0 = \mathcal{E}_1 = \mathcal{E}_2 = \mathcal{E}_3 = \top$).  In the integer formulation, the explicit edge variables ($\mathcal{E}_e$) are eliminated entirely. Since $v_0$ is an opponent vertex, $\mathcal{V}_0 = 1$ activates all its outgoing edges, while for player vertices the value selects the successor following the edge labels in Figure~\ref{fig:game03} (e.g., $\mathcal{V}_2 = 1$ selects $e_3$). The same initial state is thus encoded using only three vertex domain assignments:
 \[
     \mathcal{V}_0 = \textcolor{blue}{1}, \quad \mathcal{V}_1 = \textcolor{blue}{1}, \quad \mathcal{V}_2 = \textcolor{blue}{1}
 \]
@@ -637,7 +634,7 @@ The integer model thus needs fewer variables, at the price of larger domains. Th
         \ENDIF
     \ELSIF{$\textit{defined}$} \label{alg:noc-dfs-int:defcheck}
         \IF{$\textit{owner}(v)=\player$}
-            \STATE $\textit{targetSet} \gets \{vE[\mathcal{V}_v]\}$ \label{alg:noc-dfs-int:traversal-player}
+            \STATE $\textit{targetSet} \gets \{vE[i] \mid i \in \mathcal{D}(\mathcal{V}_v),\ i > 0\}$ \label{alg:noc-dfs-int:traversal-player}
         \ELSE
             \STATE $\textit{targetSet} \gets vE$ \label{alg:noc-dfs-int:traversal-opponent}
         \ENDIF
@@ -658,15 +655,7 @@ The integer model thus needs fewer variables, at the price of larger domains. Th
 \end{algorithm}
 
 \paragraph{The propagator for integer variables.}
-
-Algorithm~\ref{alg:noc-dfs-int} updates the eager propagator (\nocdfs) to operate directly over integer vertex domains ($\mathcal{V}$), eliminating all references to explicit edge variables ($\mathcal{E}$). The core modifications from Algorithm~\ref{alg:noc-dfs} focus on conflict propagation and path exploration:
-
-When an illegal opponent cycle is detected, conflict clauses are framed over vertex variables ($\neg path_V$) rather than edge variables ($\neg path_E$). Instead of setting a single Boolean edge variable to false ($\mathcal{E}[e] \gets \bot$), propagation directly prunes the domain of the predecessor vertex $\textit{last}$ based on its owner where for vertices controlled by $\player$ the propagator prunes only the specific index corresponding to the offending successor ($\mathcal{V}_{\textit{last}} \neq \textit{idx}_{\textit{last}}(v)$) (line~\ref{alg:noc-dfs-int:filtering-player}), leaving other outgoing choices open. For opponent vertices, it invalidates the whole outgoing successor vertex, setting $\mathcal{V}_{\textit{last}} \gets 0$ (line~\ref{alg:noc-dfs-int:filtering-opponent}).
-
-Furthermore, instead of iterating over all non-false outgoing edges $e' \in \textit{edges}(v)$, line~\ref{alg:noc-dfs-int:defcheck} constructs a candidate successor set ($\textit{targetSet}$) based on vertex ownership:
-For player vertices ($v \in V_{\player}$), traversal is restricted solely to the single successor $vE[\mathcal{V}_v]$ designated by the integer variable (line~\ref{alg:noc-dfs-int:traversal-player}) and for opponent vertices ($v \in V_{\opponent}$), the algorithm branches across all outgoing successors $vE$ (line~\ref{alg:noc-dfs-int:traversal-opponent}).
-
-Additionally, vertex assignment status ($\textit{def}$) is determined by verifying whether the target vertex is active ($\mathcal{V}[w] > 0$), replacing the Boolean edge evaluation ($\mathcal{E}[e'] = \top$) (line~\ref{alg:noc-dfs-int:def}).
+Algorithm~\ref{alg:noc-dfs-int} adapts the eager propagator \nocdfs to the integer encoding; \nocscc and \nocmemoscc are adapted analogously. The algorithm works only on the vertex variables $\mathcal{V}$, and differs from Algorithm~\ref{alg:noc-dfs} in three places. First, the explanation of a detected opponent cycle is a clause over the vertex variables of the path ($\neg path_V$) instead of its edge variables (line~\ref{alg:noc-dfs-int:reason}). Second, the filtering step depends on who owns the predecessor $\textit{last}$ of the vertex $v$ that closes the cycle. If $\textit{last}$ belongs to $\player$, the propagator removes only the value that selects $v$ from the domain of $\mathcal{V}_{\textit{last}}$ (line~\ref{alg:noc-dfs-int:filtering-player}), and the other successors remain available. If it belongs to $\opponent$, all of its successors are selected whenever it is active, so the propagator deactivates $\textit{last}$ itself by setting $\mathcal{V}_{\textit{last}}$ to $0$ (line~\ref{alg:noc-dfs-int:filtering-opponent}). Third, the successors to explore depend on the owner of the current vertex $v$: for a vertex of $\player$, the successors whose index is still in the domain of $\mathcal{V}_v$, which is only the selected successor $vE[\mathcal{V}_v]$ once $\mathcal{V}_v$ is fixed (line~\ref{alg:noc-dfs-int:traversal-player}), and for a vertex of $\opponent$, all of its successors (line~\ref{alg:noc-dfs-int:traversal-opponent}). The flag $\textit{def}$, which in Algorithm~\ref{alg:noc-dfs} records whether an edge is assigned $\top$, now records whether the target vertex is active ($\mathcal{V}[w] > 0$, line~\ref{alg:noc-dfs-int:def}).
 
 \subsection{Search Strategies and Game-Specific Heuristics}\label{sec:search_heuristics}
 
