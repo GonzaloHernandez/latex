@@ -716,7 +716,7 @@ When \nocbrancher returns $\text{null}$, the variables that remain unfixed, whic
 
 By coupling decision variable selection directly with reachability, \nocbrancher ensures that search tree exploration constructs a positional winning strategy outward from $v_0$, without branching on vertices that the strategy does not reach (see Section~\ref{sec:versions} for its effect).
 
-\subsection{Soundness and Completeness}\label{sec:correctness}
+\subsection{Soundness and Completeness of the Encoding}\label{sec:correctness}
 
 We now prove that the CSP of Definition~\ref{def:csp} is satisfiable if and only if player $\player$ has a winning strategy from $v_0$.
 
@@ -733,12 +733,14 @@ Every cycle $W$ in $H$ contains a simple cycle $C$ of $H$ with $V(C) \subseteq V
 Let $C$ be a simple cycle of $H$ such that some vertex of $C$ is reachable from $v_0$ in $H$. Then there is a lasso from $v_0$ in $H$ whose loop has vertex set $V(C)$, obtained by following a shortest path from $v_0$ to $V(C)$ and then going once around $C$. In particular, the loop has maximal priority $\Omega(C)$.
 \end{lemma}
 
+\noindent Both lemmas follow directly from the constructions given in their statements.
+
 \begin{proposition}[Characterisation of the \noc constraint]\label{prop:noc-char}
 A complete assignment $\sigma$ satisfies $\mathcal{C}_{\noc}$ iff $G_\sigma$ contains no $\opponent$-cycle.
 \end{proposition}
 
 \begin{pf}
-By definition, a violation of $\mathcal{C}_{\noc}$ is an $\opponent$-cycle $u_j \cdots u_k$ of $G_\sigma$, and Lemma~\ref{lem:extract} turns it into a simple one. Conversely, a simple $\opponent$-cycle has at most $|V|$ edges and is therefore itself a violation of $\mathcal{C}_{\noc}$. \qed
+If $\sigma$ violates $\mathcal{C}_{\noc}$, the violating sequence contains an $\opponent$-cycle $u_j \cdots u_k$ of $G_\sigma$. Conversely, if $G_\sigma$ contains an $\opponent$-cycle, it contains a simple one by Lemma~\ref{lem:extract}, which has at most $|V|$ edges and is therefore a violation of $\mathcal{C}_{\noc}$. \qed
 \end{pf}
 
 \begin{theorem}[Soundness and completeness of the encoding]\label{thm:encoding}
@@ -748,7 +750,7 @@ For every arena $\mathcal{A}$, initial vertex $v_0$ and player $\player$, player
 \begin{pf}
 \emph{Soundness.} Let $\sigma$ be a solution of $\mathcal{CSP}_{\player}$. Let $f_{\player}(v)$ be the unique active successor of each active $v \in V_{\player}$ (by $\mathcal{C}_{\player}$), and an arbitrary successor otherwise. By $\mathcal{C}_{v_0}$, $\mathcal{C}_{\opponent}$ and $\mathcal{C}_{\!E}$, every play $\pi$ from $v_0$ consistent with $f_{\player}$, whatever the opponent does, uses only active edges, so it is an infinite path in $G_\sigma$. Let $u$ be a vertex of maximal priority $m$ among those visited infinitely often. The segment of $\pi$ between two occurrences of $u$, taken after the last visit to any vertex visited finitely often, is a cycle $W$ in $G_\sigma$ with $\Omega(W) = m$. By Proposition~\ref{prop:noc-char}, $W$ is not an $\opponent$-cycle, so $m$ favours $\player$ and $\pi$ is won by $\player$. Hence $f_{\player}$ is a positional winning strategy for $\player$ from $v_0$.
 
-\emph{Completeness.} By positional determinacy~\citep{Zielonka:1998}, $\player$ has a positional winning strategy $f_{\player}$ from $v_0$. Let $E_f = \{(v, f_{\player}(v)) \mid v \in V_{\player}\} \cup \{(v,w) \in E \mid v \in V_{\opponent}\}$, let $R$ be the set of vertices reachable from $v_0$ in $(V, E_f)$, and let $\sigma$ activate exactly the vertices of $R$ and the edges of $E_f$ leaving $R$. Then $\mathcal{C}_{v_0}$, $\mathcal{C}_{\player}$, $\mathcal{C}_{\opponent}$ and $\mathcal{C}_{\!E}$ hold by construction, and every vertex of $R$ is reachable from $v_0$ in $G_\sigma$. Suppose $G_\sigma$ contains an $\opponent$-cycle. Its vertices lie in $R$, so Lemmas~\ref{lem:extract} and~\ref{lem:lasso} give a lasso $u_0 \cdots u_k$ in $G_\sigma$ with $u_k = u_j$ whose loop is an $\opponent$-cycle. Let $\opponent$ play $g(u_i) = u_{i+1}$ for every $u_i \in V_{\opponent}$ with $i < k$; this is well defined because $u_0, \ldots, u_{k-1}$ are all different. The edges of $G_\sigma$ leaving $V_{\player}$ are moves of $f_{\player}$, so the play of $f_{\player}$ and $g$ is $u_0 \cdots u_{j-1}(u_j \cdots u_{k-1})^\omega$. The vertices it visits infinitely often are those of the loop, whose maximal priority favours $\opponent$, so this play is won by $\opponent$. This contradicts the assumption that $f_{\player}$ is winning, so $\sigma$ satisfies $\mathcal{C}_{\noc}$ by Proposition~\ref{prop:noc-char} and is a solution of $\mathcal{CSP}_{\player}$. \qed
+\emph{Completeness.} Suppose that $\player$ has a winning strategy from $v_0$. By positional determinacy~\citep{Zielonka:1998}, we may assume that it is a positional strategy $f_{\player}$. Let $E_f = \{(v, f_{\player}(v)) \mid v \in V_{\player}\} \cup \{(v,w) \in E \mid v \in V_{\opponent}\}$, let $R$ be the set of vertices reachable from $v_0$ in $(V, E_f)$, and let $\sigma$ activate exactly the vertices of $R$ and the edges of $E_f$ whose source is in $R$. Then $\mathcal{C}_{v_0}$, $\mathcal{C}_{\player}$, $\mathcal{C}_{\opponent}$ and $\mathcal{C}_{\!E}$ hold by construction, and every vertex of $R$ is reachable from $v_0$ in $G_\sigma$. Suppose $G_\sigma$ contains an $\opponent$-cycle. Its vertices lie in $R$, so Lemmas~\ref{lem:extract} and~\ref{lem:lasso} give a lasso $u_0 \cdots u_k$ in $G_\sigma$ with $u_k = u_j$ whose loop is an $\opponent$-cycle. Let $\opponent$ play $g(u_i) = u_{i+1}$ for every $u_i \in V_{\opponent}$ with $i < k$; this is well defined because $u_0, \ldots, u_{k-1}$ are all different. Every edge of $G_\sigma$ whose source is in $V_{\player}$ is a move of $f_{\player}$, so the play of $f_{\player}$ and $g$ is $u_0 \cdots u_{j-1}(u_j \cdots u_{k-1})^\omega$. The vertices it visits infinitely often are those of the loop, whose maximal priority favours $\opponent$, so this play is won by $\opponent$. This contradicts the assumption that $f_{\player}$ is winning, so $\sigma$ satisfies $\mathcal{C}_{\noc}$ by Proposition~\ref{prop:noc-char} and is a solution of $\mathcal{CSP}_{\player}$. \qed
 \end{pf}
 
 \begin{corollary}[Duality]\label{cor:duality}
