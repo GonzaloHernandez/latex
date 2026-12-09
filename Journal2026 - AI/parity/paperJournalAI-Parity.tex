@@ -946,8 +946,8 @@ Section~\ref{sec:parallel} motivated solving each game from both players' perspe
 \nocscc & $\even$ & 28 & 18.357 & 57 & 0.170 & 23 & 0.002 & 25 & 0.000 \\
  & $\odd$ & 32 & 3.928 & 53 & 8.688 & 23 & 0.002 & 25 & 0.000 \\
 \midrule
-\nocmemoscc & $\even$ & 28 & 18.366 & 57 & 0.981 & 23 & 0.002 & 25 & 0.000 \\
- & $\odd$ & 32 & 3.986 & 53 & 8.603 & 23 & 0.002 & 25 & 0.000 \\
+\nocmemoscc & $\even$ & 28 & 18.366 & 57 & 1.021 & 23 & 0.001 & 25 & 0.000 \\
+ & $\odd$ & 32 & 3.989 & 53 & 8.604 & 23 & 0.001 & 25 & 0.000 \\
 \midrule
 \nocdfs & $\even$ & 29 & 15.007 & 53 & 8.530 & 23 & 0.131 & 25 & 0.000 \\
  & $\odd$ & 30 & 11.073 & 53 & 8.569 & 23 & 0.002 & 25 & 0.000 \\
@@ -960,7 +960,7 @@ Section~\ref{sec:parallel} motivated solving each game from both players' perspe
 
 Table~\ref{tab:duality} isolates the two searches that \noc runs in parallel: each row reports the results of solving the game only from the perspective of Player~$\even$ or only from that of Player~$\odd$, on the small-scale instances.
 
-\paragraph{Asymmetry between the two perspectives.} The cost of solving a game depends strongly on the perspective from which it is solved, and which perspective is easier depends on the benchmark family. With \nocscc, the $\even$ search solves only $28$ of the $33$ \textsf{EquivalenceCh} instances, with a PAR2 time of $18.357$\,s, while the $\odd$ search solves $32$ with a PAR2 time of $3.928$\,s, almost $5\times$ lower. On \textsf{ModelCh} the situation is reversed: the $\even$ search solves all $57$ instances with a PAR2 time of $0.170$\,s, while the $\odd$ search leaves $4$ instances unsolved and its PAR2 time rises to $8.688$\,s, about $50\times$ higher. \nocmemoscc shows the same pattern ($18.366$\,s vs.\ $3.986$\,s on \textsf{EquivalenceCh}, and $0.981$\,s vs.\ $8.603$\,s on \textsf{ModelCh}). On \textsf{PGSolver} and \textsf{RandomG}, both perspectives of \nocscc and \nocmemoscc solve every instance in a few milliseconds.
+\paragraph{Asymmetry between the two perspectives.} The cost of solving a game depends strongly on the perspective from which it is solved, and which perspective is easier depends on the benchmark family. With \nocscc, the $\even$ search solves only $28$ of the $33$ \textsf{EquivalenceCh} instances, with a PAR2 time of $18.357$\,s, while the $\odd$ search solves $32$ with a PAR2 time of $3.928$\,s, almost $5\times$ lower. On \textsf{ModelCh} the situation is reversed: the $\even$ search solves all $57$ instances with a PAR2 time of $0.170$\,s, while the $\odd$ search leaves $4$ instances unsolved and its PAR2 time rises to $8.688$\,s, about $50\times$ higher. \nocmemoscc shows the same pattern ($18.366$\,s vs.\ $3.989$\,s on \textsf{EquivalenceCh}, and $1.021$\,s vs.\ $8.604$\,s on \textsf{ModelCh}). On \textsf{PGSolver} and \textsf{RandomG}, both perspectives of \nocscc and \nocmemoscc solve every instance in a few milliseconds.
 
 \paragraph{Benefit of the parallel search.} Because the instances that are hard from one perspective are often easy from the other, running both searches in parallel combines their strengths. With \nocscc, each perspective alone solves $133$ of the $138$ instances, whereas the parallel search solves $137$ (Table~\ref{tab:smallgames}), and its PAR2 time matches that of the faster perspective in each family: $3.904$\,s on \textsf{EquivalenceCh}, close to the $\odd$ search, and $0.169$\,s on \textsf{ModelCh}, close to the $\even$ search. The two perspectives of \nocdfs are less complementary. On \textsf{ModelCh}, both leave $4$ instances unsolved with similar PAR2 times ($8.530$\,s and $8.569$\,s), and on \textsf{EquivalenceCh} the gap between them is narrower ($15.007$\,s vs.\ $11.073$\,s). In this case, the parallel search has little room to compensate for the more expensive propagation, which is consistent with \nocdfs solving fewer instances than the other two propagators in Section~\ref{sec:versions}.
 
