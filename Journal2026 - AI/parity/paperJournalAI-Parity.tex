@@ -522,7 +522,7 @@ Every vertex becomes grey at most once per call, so every edge is examined at mo
 
 \subsection{Solving for $\player$ and $\opponent$ in Parallel}\label{sec:parallel}
 
-How hard a game is for our approach can depend strongly on the perspective from which it is solved. Consider the instance \texttt{elevatorverification-u-5.gm} from the \textsf{PGSolver} collection, which has 16,355 vertices (Table~\ref{tab:parallel}). From the initial vertex used in our experiments, Player~$\odd$ wins. Finding a winning strategy for Player~$\odd$ takes $1.3891$\,s, whereas proving that Player~$\even$ has no winning strategy takes $0.0216$\,s. The faster search is the one that fails. From the perspective of $\player$, every choice of $\player$ that closes a cycle won by $\opponent$ leads to a conflict, and once all choices of $\player$ at some vertex have been refuted, the model is \texttt{UNSAT}. This proves that $\player$ has no winning strategy from $v_0$, and hence that $\opponent$ wins (Corollary~\ref{cor:duality}).
+How hard a game is for our approach can depend strongly on the perspective from which it is solved. Consider the instance \texttt{elevatorverification-u-5.gm} from the \textsf{PGSolver} collection, which has 16,355 vertices (Table~\ref{tab:parallel}). From the initial vertex used in our experiments, Player~$\odd$ wins. Finding a winning strategy for Player~$\odd$ takes $1.389$\,s, whereas proving that Player~$\even$ has no winning strategy takes $0.022$\,s. The faster search is the one that fails. From the perspective of $\player$, every choice of $\player$ that closes a cycle won by $\opponent$ leads to a conflict, and once all choices of $\player$ at some vertex have been refuted, the model is \texttt{UNSAT}. This proves that $\player$ has no winning strategy from $v_0$, and hence that $\opponent$ wins (Corollary~\ref{cor:duality}).
 
 \begin{table}[ht]
 \centering
@@ -532,13 +532,13 @@ How hard a game is for our approach can depend strongly on the perspective from 
 \toprule
 Thread & Result & Winner & Time (s) \\
 \midrule
-$\even$ side & \texttt{UNSAT} & \odd & $0.0216$ \\
-$\odd$ side  & \texttt{SAT}   & \odd & $1.3891$ \\
+$\even$ side & \texttt{UNSAT} & \odd & $0.022$ \\
+$\odd$ side  & \texttt{SAT}   & \odd & $1.389$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Since exactly one of the two CSPs is satisfiable, either answer identifies the winner. We therefore run both searches in parallel and stop as soon as one of them terminates. In this example, the winner is known after $0.0216$\,s, about $64\times$ faster than with the slower perspective. Section~\ref{sec:duality} examines this asymmetry on the benchmark instances.
+Since exactly one of the two CSPs is satisfiable, either answer identifies the winner. We therefore run both searches in parallel and stop as soon as one of them terminates. In this example, the winner is known after $0.022$\,s, about $64\times$ faster than with the slower perspective. Section~\ref{sec:duality} examines this asymmetry on the benchmark instances.
 
 \subsection{The Integer Formulation}\label{sec:noc_int}
 
