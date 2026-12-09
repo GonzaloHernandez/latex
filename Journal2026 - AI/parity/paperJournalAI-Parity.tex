@@ -254,7 +254,7 @@ strategy exists, but in strategies satisfying additional structural or
 quantitative requirements. Examples include resource or energy constraints,
 cost bounds, or restrictions on the strategies that may be selected
 \citep{ChatterjeeD12,Fijalkow:2014,Weinert:2016}. Supporting them typically
-means modifying the specialised game-solving algorithm. In a CP model,
+means modifying a dedicated algorithm. In a CP model,
 by contrast, they can be expressed as additional constraints while retaining
 the same core parity-game propagator. We use this flexibility later in the
 paper to illustrate how the framework can be adapted to extracting individual winning plays
@@ -532,26 +532,23 @@ Memoisation avoids re-exploring cycles that have already been checked, but the w
 
 \subsection{Solving for $\player$ and $\opponent$ in Parallel}\label{sec:parallel}
 
-How hard a game is for our approach can depend strongly on the perspective from which it is solved. Consider the instance \texttt{cliquegame-2000.gm} with two different initial vertices, $0$ and $123$ (Table~\ref{tab:parallel}). From vertex $0$, Player~$\even$ wins: finding a winning strategy for Player~$\even$ takes $35.271$\,s, whereas proving that Player~$\odd$ has no winning strategy takes $0.035$\,s. From vertex $123$, the roles are exchanged: Player~$\odd$ wins, finding its strategy takes $36.428$\,s, and refuting Player~$\even$ takes $0.036$\,s. In both cases, the faster search is the one that fails. From the perspective of $\player$, every choice of $\player$ that closes a cycle won by $\opponent$ leads to a conflict, and once all choices of $\player$ at some vertex have been refuted, the model is \texttt{UNSAT}. This proves that $\player$ has no winning strategy from $v_0$, and hence that $\opponent$ wins (Corollary~\ref{cor:duality}).
+How hard a game is for our approach can depend strongly on the perspective from which it is solved. Consider the instance \texttt{elevatorverification-u-5.gm} from the \textsf{PGSolver} collection, which has 16,355 vertices (Table~\ref{tab:parallel}). From the initial vertex used in our experiments, Player~$\odd$ wins. Finding a winning strategy for Player~$\odd$ takes $1.3891$\,s, whereas proving that Player~$\even$ has no winning strategy takes $0.0216$\,s. The faster search is the one that fails. From the perspective of $\player$, every choice of $\player$ that closes a cycle won by $\opponent$ leads to a conflict, and once all choices of $\player$ at some vertex have been refuted, the model is \texttt{UNSAT}. This proves that $\player$ has no winning strategy from $v_0$, and hence that $\opponent$ wins (Corollary~\ref{cor:duality}).
 
 \begin{table}[ht]
 \centering
-\caption{Parallel solving of the parity game \texttt{cliquegame-2000.gm} from two initial vertices (0 and 123). For each initial vertex, two threads run in parallel: the $\even$ thread tries to prove that Player~$\even$ wins, and the $\odd$ thread tries to prove that Player~$\odd$ wins.}
+\caption{Parallel solving of the parity game \texttt{elevatorverification-u-5.gm} with the default configuration of \noc (Section~\ref{sec:experiments}). Two threads run in parallel: the $\even$ thread tries to prove that Player~$\even$ wins, and the $\odd$ thread tries to prove that Player~$\odd$ wins.}
 \label{tab:parallel}
-\begin{tabular}{@{}cllcr@{}}
+\begin{tabular}{@{}llcr@{}}
 \toprule
-Initial Vertex & Thread & Result & Winner & Time (s) \\
+Thread & Result & Winner & Time (s) \\
 \midrule
-$0$   & $\even$ side & \texttt{SAT}  & \even & $35.271$ \\
-$0$   & $\odd$ side  & \texttt{UNSAT} & \even &  $0.035$ \\
-\addlinespace
-$123$ & $\even$ side & \texttt{UNSAT} & \odd  &  $0.036$ \\
-$123$ & $\odd$ side  & \texttt{SAT}   & \odd  & $36.428$ \\
+$\even$ side & \texttt{UNSAT} & \odd & $0.0216$ \\
+$\odd$ side  & \texttt{SAT}   & \odd & $1.3891$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Since exactly one of the two CSPs is satisfiable, either answer identifies the winner. We therefore run both searches in parallel and stop as soon as one of them terminates. In this example, the winner is known in under $0.04$\,s from both initial vertices, nearly three orders of magnitude faster than with the slower perspective. Section~\ref{sec:duality} shows that this asymmetry is common on the benchmark instances as well.
+Since exactly one of the two CSPs is satisfiable, either answer identifies the winner. We therefore run both searches in parallel and stop as soon as one of them terminates. In this example, the winner is known after $0.0216$\,s, about $64\times$ faster than with the slower perspective. Section~\ref{sec:duality} examines this asymmetry on the benchmark instances.
 
 \subsection{The Integer Formulation}\label{sec:noc_int}
 
@@ -970,20 +967,10 @@ Section~\ref{sec:parallel} motivated solving each game from both players' perspe
 \label{tab:duality}
 \end{table}
 
-\begin{figure}[pos=!htbp]
-    \centering
-    \includegraphics[width=\textwidth]{images/duality.pdf}
-    \caption{Per-instance runtime of \noc when solving each game only from the perspective of Player~$\even$ ($x$-axis) or only from that of Player~$\odd$ ($y$-axis), for \nocscc (left), \nocmemoscc (centre) and \nocdfs (right), on both small- and large-scale instances (log scale). Points above the diagonal are solved faster from the perspective of Player~$\even$, and points below it faster from that of Player~$\odd$; the dotted lines mark a $10\times$ difference. Hollow markers on the 60\,s boundary denote instances left unsolved by one of the perspectives.}
-    \label{fig:duality}
-\end{figure}
 
-Table~\ref{tab:duality} isolates the two searches that \noc runs in parallel: each row reports the results of solving the game only from the perspective of Player~$\even$ or only from that of Player~$\odd$, on the small-scale instances. Figure~\ref{fig:duality} compares the two perspectives instance by instance, including the large-scale games.
+Table~\ref{tab:duality} isolates the two searches that \noc runs in parallel: each row reports the results of solving the game only from the perspective of Player~$\even$ or only from that of Player~$\odd$, on the small-scale instances.
 
 \paragraph{Asymmetry between the two perspectives.} The cost of solving a game depends strongly on the perspective from which it is solved, and which perspective is easier depends on the benchmark family. With \nocscc, the $\even$ search solves only $28$ of the $33$ \textsf{EquivalenceCh} instances, with a PAR2 time of $18.357$\,s, while the $\odd$ search solves $32$ with a PAR2 time of $3.928$\,s, almost $5\times$ lower. On \textsf{ModelCh} the situation is reversed: the $\even$ search solves all $57$ instances with a PAR2 time of $0.170$\,s, while the $\odd$ search leaves $4$ instances unsolved and its PAR2 time rises to $8.688$\,s, about $50\times$ higher. \nocmemoscc shows the same pattern ($18.366$\,s vs.\ $3.986$\,s on \textsf{EquivalenceCh}, and $0.981$\,s vs.\ $8.603$\,s on \textsf{ModelCh}). On \textsf{PGSolver} and \textsf{RandomG}, both perspectives of \nocscc and \nocmemoscc solve every instance in a few milliseconds.
-
-Figure~\ref{fig:duality} shows that this asymmetry holds instance by instance and extends to the large-scale games. With \nocscc and \nocmemoscc, the \textsf{EquivalenceCh} instances on which the $\even$ search times out (hollow markers on the right boundary) are solved by the $\odd$ search in $0.1$ to $40$\,s, whereas the \textsf{ModelCh} instances on which the $\odd$ search times out (hollow markers on the top boundary) are all solved by the $\even$ search. Most \textsf{PGSolver} instances, in contrast, lie between the two $10\times$ lines, so for this family neither perspective has a systematic advantage.
-
-\nocdfs behaves differently on the large games: most large \textsf{PGSolver} instances time out from the perspective of Player~$\even$ but are solved from that of Player~$\odd$ in under $6$\,s, and $12$ games remain unsolved from both perspectives, compared with $1$ for \nocscc and $3$ for \nocmemoscc.
 
 \paragraph{Benefit of the parallel search.} Because the instances that are hard from one perspective are often easy from the other, running both searches in parallel combines their strengths. With \nocscc, each perspective alone solves $133$ of the $138$ instances, whereas the parallel search solves $137$ (Table~\ref{tab:smallgames}), and its PAR2 time matches that of the faster perspective in each family: $3.904$\,s on \textsf{EquivalenceCh}, close to the $\odd$ search, and $0.169$\,s on \textsf{ModelCh}, close to the $\even$ search. The two perspectives of \nocdfs are less complementary. On \textsf{ModelCh}, both leave $4$ instances unsolved with similar PAR2 times ($8.530$\,s and $8.569$\,s), and on \textsf{EquivalenceCh} the gap between them is narrower ($15.007$\,s vs.\ $11.073$\,s). In this case, the parallel search has little room to compensate for the more expensive propagation, which is consistent with \nocdfs solving fewer instances than the other two propagators in Section~\ref{sec:versions}.
 
@@ -1002,7 +989,7 @@ The results are summarised in Figure~\ref{fig:peakofmemory}. While \noc requires
 
 \subsection{Summary}\label{sec:summary}
 
-Taken together, the experiments show that \noc is much faster than the SAT, CP and SMT encodings of the progress measure, and needs much less memory than the SAT encodings. Against dedicated parity game solvers, it is slower on some families and needs more memory than \zra, but it times out only once on the small-scale instances and solves every large-scale instance, which none of the dedicated solvers does. The analysis of its configurations identifies the brancher and the search from both perspectives as the main sources of this robustness, while the more elaborate propagators bring no gain over the checker \nocscc.
+Taken together, the experiments show that \noc is much faster than the SAT, CP and SMT encodings of the progress measure, and needs much less memory than the SAT encodings. Against dedicated parity game solvers, it is slower on some families and needs more memory than \zra, but it times out only once on the small-scale instances and solves every large-scale instance, which none of the dedicated solvers does. The analysis of its configurations identifies the brancher as the main source of this robustness, and the search from both perspectives as a further one on the small-scale instances, while the more elaborate propagators bring no gain over the checker \nocscc.
 
 \section{Games with Additional Constraints}\label{sec:extensions}
 
