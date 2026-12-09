@@ -482,47 +482,37 @@ The complexity of \nocdfs is driven by the DFS traversal of the graph. The searc
 
 \subsection{The Memoising Propagator \texorpdfstring{\nocmemoscc}{NOC-Memo+SCC}}\label{sec:nocmemo}
 
-To mitigate the exponential behaviour of \nocdfs, we developed a variant, \nocmemo, that remembers the cycles it has already checked, so that it does not explore the same part of the graph again (Algorithm~\ref{alg:noc-memo}). For the assignment of Figure~\ref{fig:game02b}, for example, the search first follows $e_0$, $e_2$ and $e_4$ from $v_0$ to $v_3$, and $e_6$ closes the cycle $v_2 v_3 v_2$, whose highest priority is 2; \nocmemo stores the pair $(v_2, 2)$ on $e_6$. When the search later reaches $v_2$ again through $e_1$ and follows $e_4$ to $v_3$, the entry on $e_6$ shows that this cycle has already been checked, since $v_2$ is on the current path and no higher priority has appeared on it. The edge $e_6$ is not explored again, and its entry is copied to $e_4$.
+To mitigate the exponential behaviour of \nocdfs, we developed a variant, \nocmemo, that remembers which vertices have already been fully explored and does not explore them again (Algorithm~\ref{alg:noc-memo}). It uses the usual colouring of depth-first search: a vertex is \textit{white} before it is visited, \textit{grey} while it is on the current path, and \textit{black} once all its outgoing edges have been explored. All vertices are white at the start of each call of the propagator.
 
-More precisely, \nocmemo extends \nocdfs with a table $\textit{memo}$ that records, for each edge $e$, a pair $(u, m)$: the vertex $u$ at which a cycle reached through $e$ closes, and the highest priority $m$ on that cycle. The table is empty each time the solver invokes the propagator, and the entry $(-1,-1)$ indicates that nothing has been stored for an edge yet. When the search closes a cycle at a vertex $v$ through the edge $e$, it records the vertex and the highest priority of the cycle in $\textit{memo}[e]$ (line~\ref{alg:noc-memo:update}), and then checks the cycle as \nocdfs does. Before following an outgoing edge $e'$ of the current vertex, it looks up $\textit{memo}[e']$. If nothing is stored, it explores $e'$ as before (line~\ref{alg:noc-memo:check1}). Otherwise, a cycle closing at $v_{memo}$ with highest priority $m_{memo}$ has already been found beyond $e'$. If $v_{memo}$ is not on the current path, $e'$ is skipped (line~\ref{alg:noc-memo:onpath}). If it is, the algorithm computes the highest priority $m$ on the current path from $v_{memo}$ onwards, including the current vertex. If $m > m_{memo}$, the cycle through $e'$ now has a higher highest priority and must be checked again, so $e'$ is explored (line~\ref{alg:noc-memo:check2}). Otherwise, exploring $e'$ would only find a cycle that has already been checked, so the algorithm skips $e'$ and copies its entry to the edge $e$ through which the search reached the current vertex (line~\ref{alg:noc-memo:reuse}), which passes the information back along the path.
+The search follows the edges assigned $\top$, as \nocdfs does. When the current vertex $v$ is grey, the edge $e$ that led to it closes a cycle, which is checked exactly as in \nocdfs: if its highest priority favours $\opponent$, $e$ is set to $\bot$, with the edges of the current path as the reason (lines~\ref{alg:noc-memo:pathcheck}--\ref{alg:noc-memo:reason}). An unassigned edge is used only in this way, to close a cycle: its target is checked, but the search does not continue beyond it, since the flag \textit{defined} is false (line~\ref{alg:noc-memo:defcheck}). A white vertex reached through an edge assigned $\top$ is coloured grey, its outgoing edges are explored, and it is coloured black when they are exhausted. Edges that lead to a black vertex are skipped (line~\ref{alg:noc-memo:black}).
 
-Memoisation avoids re-exploring cycles that have already been checked, but the worst case remains exponential. However, since an edge is also skipped when the vertex at which its stored cycle closes is not on the current path, \nocmemo may miss some opponent cycles. For this reason, we always run it together with the checker \nocscc, and call the combination \nocmemoscc.
+For the assignment of Figure~\ref{fig:game02b}, \nocmemo starts at $v_0$ and, trying edges in order of their index, follows $e_0$ and $e_2$ to $v_2$. From $v_2$, it follows $e_4$ to $v_3$, and $e_6$ closes the cycle $v_2 v_3 v_2$, whose highest priority, 2, favours Player~$\even$. The unassigned edge $e_5$ leads to the white vertex $v_5$ and is not followed. Then $v_3$, $v_2$ and $v_1$ become black. When the search returns to $v_0$ and tries $e_1$, its target $v_2$ is black, so the edges of $v_2$ are not explored a second time, whereas \nocdfs would explore them again along the path $v_0 v_2$.
+
+Every vertex becomes grey at most once per call, so every edge is examined at most once, and checking the cycle closed by an edge takes $\mathcal{O}(|V|)$ time. A call of \nocmemo therefore takes $\mathcal{O}(|V| \cdot |E|)$ time in the worst case. The price is that \nocmemo may miss some opponent cycles. A cycle through a black vertex $w$ is checked only along the path on which $w$ was first explored. If a later path reaches $w$ through a vertex whose priority is higher than any on that first path and favours $\opponent$, the resulting cycle is not checked. We therefore always run \nocmemo together with the checker \nocscc, and call the combination \nocmemoscc.
 
 \begin{algorithm}[htb]
 \caption{\textbf{\nocmemo}}
 \small
-\textbf{Input}: Vertex list $path_V$,\ Edge list $path_E$,\ Current vertex $v$,\ Current edge $e$,\ Edge variables $\mathcal{E}$,\ Flag $\textit{defined}$,\ Edge table $\textit{memo}$ \\
+\textbf{Input}: Vertex list $path_V$,\ Edge list $path_E$,\ Current vertex $v$,\ Current edge $e$,\ Edge variables $\mathcal{E}$,\ Flag $\textit{defined}$,\ Vertex colours $\textit{colour}$ \\
 \textbf{Output}: $\top$ if no conflict is detected; $\bot$ otherwise
 \begin{algorithmic}[1]
-    \IF{$v \in path_V$}
-        \STATE $i_v \gets$ \textit{index}$(v,\ path_V)$
+    \IF{$\textit{colour}[v] = \textit{grey}$} \label{alg:noc-memo:pathcheck}
+        \STATE $i_v \gets \textit{index}(v, path_V)$
         \STATE $m \gets \max\{\Omega(v') \mid v' \in path_V[i_v:]\}$
-        \STATE $\textit{memo}[e] \gets (v,\ m)$ \label{alg:noc-memo:update}
-        \IF{$m \bmod 2 = \opponent$} 
-            \STATE $\textit{reason} \gets \textit{clausify}(\neg path_E)$
+        \IF{$m \bmod 2 = \opponent$}
+            \STATE $\textit{reason} \gets \textit{clausify}(\neg path_E)$ \label{alg:noc-memo:reason}
             \STATE \textbf{if }not ($\mathcal{E}[e] \gets (\bot, \textit{reason}))$ \textbf{then return $\bot$}
         \ENDIF
-    \ELSIF{$\textit{defined}$}
-        \FOR{$e' \in \textit{edges}(v)\ \textbf{where}\ \mathcal{E}[e'] \ne \bot$}
-            \STATE $(v_{memo},\ m_{memo}) \gets \textit{memo}[e']$
-
-            \STATE $p_V \gets path_V \cdot v$
-            \STATE $p_E \gets path_E \cdot e'$
+    \ELSIF{$\textit{colour}[v] = \textit{white} \land \textit{defined}$} \label{alg:noc-memo:defcheck}
+        \STATE $\textit{colour}[v] \gets \textit{grey}$
+        \FOR{$e' \in \textit{edges}(v) \textbf{ where } \mathcal{E}[e'] \ne \bot$}
             \STATE $w \gets \textit{target}(e')$
-            \STATE $\textit{def} \gets \mathcal{E}[e'] = \top$
-
-            \IF{$(v_{memo}, m_{memo}) = (-1, -1)$}
-                \STATE \textbf{if }not \nocmemo($p_V, p_E, w, e', \mathcal{E}, def , \textit{memo}$) \textbf{then return $\bot$} \label{alg:noc-memo:check1}
-            \ELSIF{$v_{memo} \in path_V$} \label{alg:noc-memo:onpath}
-                \STATE $i_v \gets \textit{index}(v_{memo},\ path_V)$
-                \STATE $m \gets \max\{\Omega(v') \mid v' \in p_V[i_v:]\}$
-                \IF{$m  > m_{memo}$}
-                    \STATE \textbf{if }not \nocmemo($p_V, p_E, w, e', \mathcal{E}, def , \textit{memo}$) \textbf{then return $\bot$} \label{alg:noc-memo:check2}
-                \ELSE
-                    \STATE $\textit{memo}[e] \gets \textit{memo}[e']$ \label{alg:noc-memo:reuse}
-                \ENDIF
+            \IF{$\textit{colour}[w] \ne \textit{black}$} \label{alg:noc-memo:black}
+                \STATE $\textit{def} \gets \mathcal{E}[e'] = \top$
+                \STATE \textbf{if }not \nocmemo($path_V \cdot v,\ path_E \cdot e',\ w,\ e',\ \mathcal{E},\ \textit{def},\ \textit{colour}$) \textbf{then return $\bot$}
             \ENDIF
         \ENDFOR
+        \STATE $\textit{colour}[v] \gets \textit{black}$
     \ENDIF
     \RETURN $\top$
 \end{algorithmic}
@@ -895,13 +885,13 @@ Tables~\ref{tab:versions_reach} and~\ref{tab:versions_default} compare the confi
  & & \# & Mean & PAR2 & \# & Mean & PAR2 & \# & Mean & PAR2 \\
 \midrule
 \rowcolor{gray!20}
-Boolean & Chuffed  & 309 & 1.587 & \textbf{1.969} & 307 & 1.642 & 2.787 & 298 & 1.332 & \textbf{5.926} \\
-        & CaDiCaL  & 298 & 1.513 & 6.100 & 296 & 1.654 & 6.998 & 294 & 1.497 & 7.613 \\
-        & SoNar    & 308 & 1.592 & 2.356 & 308 & 1.694 & \textbf{2.457} & 297 & 1.253 & 6.233 \\
+Boolean & Chuffed  & 309 & 1.587 & \textbf{1.969} & 307 & 1.626 & 2.771 & 298 & 1.332 & \textbf{5.926} \\
+        & CaDiCaL  & 298 & 1.513 & 6.100 & 296 & 1.614 & 6.960 & 294 & 1.497 & 7.613 \\
+        & SoNar    & 308 & 1.592 & 2.356 & 308 & 1.684 & \textbf{2.447} & 297 & 1.253 & 6.233 \\
 \midrule
-Integer & Chuffed  & 302 & 1.415 & 4.476 & 302 & 1.667 & 4.721 & 295 & 1.377 & 7.117 \\
-        & OR-Tools & 302 & 1.460 & 4.520 & 302 & 1.548 & 4.605 & 295 & 1.307 & 7.051 \\
-        & Gecode   & 301 & 1.799 & 5.231 & 302 & 1.678 & 4.731 & 293 & 1.333 & 7.841 \\
+Integer & Chuffed  & 302 & 1.415 & 4.476 & 302 & 1.655 & 4.709 & 295 & 1.377 & 7.117 \\
+        & OR-Tools & 302 & 1.460 & 4.520 & 301 & 1.445 & 4.887 & 295 & 1.307 & 7.051 \\
+        & Gecode   & 301 & 1.799 & 5.231 & 302 & 1.689 & 4.742 & 293 & 1.333 & 7.841 \\
 \bottomrule
 \end{tabular}
 }
@@ -919,13 +909,13 @@ Integer & Chuffed  & 302 & 1.415 & 4.476 & 302 & 1.667 & 4.721 & 295 & 1.377 & 7
 \textbf{Encoding} & \textbf{Solver} & \multicolumn{3}{c|}{\textsf{\nocscc}} & \multicolumn{3}{c|}{\textsf{\nocmemoscc}} & \multicolumn{3}{c}{\textsf{\nocdfs}} \\
  & & \# & Mean & PAR2 & \# & Mean & PAR2 & \# & Mean & PAR2 \\
 \midrule
-Boolean & Chuffed  & 300 & 1.645 & \textbf{5.463} & 299 & 1.676 & \textbf{5.875} & 294 & 1.136 & \textbf{7.271} \\
-        & CaDiCaL  & 292 & 2.382 & 9.212 & 293 & 2.113 & 8.578 & 294 & 1.420 & 7.540 \\
-        & SoNar    & 299 & 1.588 & 5.789 & 299 & 1.683 & 5.881 & 294 & 1.217 & 7.348 \\
+Boolean & Chuffed  & 300 & 1.645 & \textbf{5.463} & 299 & 1.625 & \textbf{5.825} & 294 & 1.136 & \textbf{7.271} \\
+        & CaDiCaL  & 292 & 2.382 & 9.212 & 293 & 2.039 & 8.507 & 294 & 1.420 & 7.540 \\
+        & SoNar    & 299 & 1.588 & 5.789 & 299 & 1.624 & \textbf{5.825} & 294 & 1.217 & 7.348 \\
 \midrule
-Integer & Chuffed  & 297 & 1.658 & 6.621 & 299 & 2.044 & 6.229 & 293 & 1.384 & 7.889 \\
-        & OR-Tools & 299 & 1.634 & 5.834 & 298 & 1.831 & 6.405 & 293 & 1.339 & 7.846 \\
-        & Gecode   & 295 & 1.980 & 7.690 & 298 & 1.868 & 6.441 & 291 & 1.432 & 8.699 \\
+Integer & Chuffed  & 297 & 1.658 & 6.621 & 298 & 1.775 & 6.351 & 293 & 1.384 & 7.889 \\
+        & OR-Tools & 299 & 1.634 & 5.834 & 297 & 1.691 & 6.653 & 293 & 1.339 & 7.846 \\
+        & Gecode   & 295 & 1.980 & 7.690 & 297 & 1.761 & 6.719 & 291 & 1.432 & 8.699 \\
 \bottomrule
 \end{tabular}
 }
