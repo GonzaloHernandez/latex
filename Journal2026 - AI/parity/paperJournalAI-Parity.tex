@@ -189,7 +189,7 @@ games~\citep{Calude:2017,JurdzinskiLazic:2017}. Several subsequent approaches
 have obtained quasi-polynomial bounds through different characterisations of
 the problem~\citep{Parys:2019,Jurdziński:2022}. At the same time, dedicated
 algorithms such as small progress measures, Zielonka's recursive algorithm, and priority
-promotion remain highly effective in practice~\citep{Jurdziński:2000,
+promotion remain highly effective in practice~\citep{Jurdziński:2000,Zielonka:1998,
 Benerecetti:2025,vanDijk:2018}.
 
 A very recent manuscript released by OpenAI~\citep{OpenAI:2026:SPLP} claims a strongly polynomial algorithm for linear programming as well as for deterministic turn-based mean-payoff parity games. If confirmed, the latter result would imply that parity games can be decided in polynomial time, via the well-known reduction of parity games to mean-payoff games~\citep{Jurdziński:1998}. At the time of writing, the manuscript has not been peer reviewed, and the machine-checked proofs cover only the linear programming results, not those on mean-payoff games. A first human-written exposition of the underlying fixed-point technique is given by \citet{Fearnley:2026}.
@@ -223,7 +223,7 @@ Stuckey:2010}.
 
 The key observation underlying our approach is that, once the choices of a
 positional strategy are represented in the game graph, the parity condition
-can be characterised through its recurrent cycle structure. Since the arena
+becomes a condition on cycles. Since the arena
 is finite, every infinite play eventually revisits vertices, and the winner
 is determined by the highest priority occurring in the recurrent part of the
 play. From the perspective of one player, it is therefore sufficient to rule
@@ -240,7 +240,7 @@ An additional feature of this formulation is that it treats the two players
 symmetrically. Because parity games are determined, proving that one player
 cannot satisfy its winning constraints establishes that the other player
 wins. The cost of finding a winning strategy and the cost of refuting one
-need not be symmetric on a particular instance. We therefore exploit this
+need not be the same on a particular instance. We therefore exploit this
 duality by solving the game from both players' perspectives, allowing the
 computation to terminate as soon as either search establishes the winner.
 As our experiments show, games that are hard to solve from one perspective are often easy from the other.
@@ -257,8 +257,8 @@ cost bounds, or restrictions on the strategies that may be selected
 means modifying the specialised game-solving algorithm. In a CP model,
 by contrast, they can be expressed as additional constraints while retaining
 the same core parity-game propagator. We use this flexibility later in the
-paper to illustrate how the framework can be adapted to constrained synthesis
-and quantitative variants of parity games.
+paper to illustrate how the framework can be adapted to extracting individual winning plays
+and to quantitative requirements on them.
 
 More generally, this paper is a case study of how far domain-specific reasoning can be integrated into a general constraint-solving architecture. Global constraints offer one answer: problem-specific reasoning is encapsulated in propagators, while search, learning, and the interaction with additional constraints are left to a general-purpose solver. Parity games are a demanding test of this approach, since highly optimised dedicated algorithms are available.
 
@@ -280,7 +280,7 @@ This section introduces parity games and reviews their existing encodings into S
 
 \subsection{Parity Games}\label{sec:parity}
 
-A parity game is played on a directed graph, called the \textit{arena}, by two players, \textit{Even} and \textit{Odd} (denoted~\even and~\odd). They move a token along the edges of the graph, and the player who controls the current vertex chooses the next one. The token thus traces a path through the arena, and every infinite path is won by exactly one of the two players. Each player tries to force a path that is winning for them. We now define these notions formally.
+A parity game is played on a directed graph, called the \textit{arena}, by the two players. They move a token along the edges of the graph, and the player who controls the current vertex chooses the next one. The token thus traces a path through the arena, and every infinite path is won by exactly one of the two players. Each player tries to force a path that is winning for them. We now define these notions formally.
 
 \subsubsection{Arenas}
 
@@ -308,7 +308,7 @@ A strategy for Player~$\even$ is {\em winning from} $v_0$ if every play from $v_
 
 \subsection{Solving Parity Games Using Satisfiability Modulo Theories}\label{sec:smt}
 
-Besides dedicated algorithms, a parity game can be encoded into a constraint formalism and handed to an off-the-shelf solver. \citet{Heljanko:2012} propose such an encoding for SMT solvers. It is based on the following observation. Player~$\even$ wins from $v_0$ if, in the part of the arena reached from $v_0$, every vertex of Player~$\even$ has at least one outgoing edge, and every vertex of Player~$\odd$ has all of its outgoing edges, leading only to infinite paths on which the highest priority occurring infinitely often is even. The encoding constructs a formula that is satisfiable if and only if Player~$\even$ wins from $v_0$; by determinacy, it is unsatisfiable if and only if Player~$\odd$ wins.
+Besides dedicated algorithms, a parity game can be encoded into a constraint formalism and handed to an off-the-shelf solver. \citet{Heljanko:2012} propose such an encoding for SMT solvers. It is based on the following observation. Player~$\even$ wins from $v_0$ if and only if Player~$\even$ can select at least one outgoing edge at each of its vertices such that every infinite path from $v_0$ that uses only selected edges at the vertices of Player~$\even$ is won by Player~$\even$. The encoding constructs a formula that is satisfiable if and only if Player~$\even$ wins from $v_0$; by determinacy, it is unsatisfiable if and only if Player~$\odd$ wins.
 
 The encoding introduces Boolean variables $S_v$ for every $v \in V$ and $T_{(v,w)}$ for every $(v, w) \in E$. Together, they describe a strategy for Player~$\even$: $S_v$ holds if $v$ is reached from $v_0$, and $T_{(v,w)}$ holds if the edge $(v,w)$ may be taken. Besides the unit clause $S_{v_0}$, the structural part of the condition above is captured by the following formulas, which are easily brought into CNF:
 
@@ -372,7 +372,7 @@ f(u_j, \dots, u_k) \equiv \max\{\Omega(u_i) \mid j \leq i \leq k\} \bmod 2 \ne \
 \]
 The selected edges may thus contain no cycle that is reachable from $v_0$ and won by the opponent. Previous formulations fix Player~$\odd$ as the opponent; ours is parametrised by the player, and $\mathcal{CSP}_{\player}$ is satisfiable if and only if player $\player$ has a winning strategy from $v_0$, as we prove in Section~\ref{sec:correctness} (Theorem~\ref{thm:encoding}).
 %
-Let us illustrate the filtering we want to achieve using this global constraint with an example.
+We illustrate the constraint with an example.
 
 \begin{example}\label{exa:jurd-2-1-f0}
     Figure~\ref{fig:game02} shows the same arena as in Figure~\ref{fig:game01}, with labels for the edges. Searching from the perspective of Player~$\even$ ($\player = \even$) and starting at vertex $v_0$, after enforcing constraints $\mathcal{C}_{v_0}, \mathcal{C}_{\player}, \mathcal{C}_{\opponent}, \mathcal{C}_{\!E}$ from Definition \ref{def:csp}, assume that the solver makes an initial assignment of $\mathcal{V}_0 = \mathcal{V}_1 = \mathcal{V}_2 = \mathcal{E}_0 = \mathcal{E}_1 = \mathcal{E}_2 = \mathcal{E}_3 = \top$ (see Figure~\ref{fig:game02a}), while the remaining variables are unassigned. At this point, Player~$\odd$ wins against this choice of Player~$\even$, because edges $e_0$, $e_2$ and $e_3$ form a cycle whose highest priority is 3.
@@ -428,9 +428,9 @@ To enforce $\mathcal{C}_{\noc}$, we propose a checker that recursively decompose
 \label{alg:noc-scc}
 \end{algorithm}
 
-Algorithm~\ref{alg:noc-scc} is first called as $\nocscc(G_\top)$, where $G_\top = (\{ v \mid \mathcal{V}_v = \top \}, \{ e \mid \mathcal{E}_e = \top \})$ is the subgraph of the vertices and edges currently assigned $\top$ that can be reached from $v_0$ along edges assigned $\top$. This makes it possible to run the checker on partial assignments. The subgraph is decomposed into SCCs with Tarjan's algorithm~\citep{Tarjan:1972} (line~\ref{alg:noc-scc:breakingdown}). A single-vertex SCC is rejected if the vertex has a selected self-loop and a priority that favours $\opponent$ (lines~\ref{alg:noc-scc:single}--\ref{alg:noc-scc:self}). For a larger SCC, the algorithm computes the set of vertices of highest priority (line~\ref{alg:noc-scc:best}); since they all have the same priority, it checks the parity of an arbitrary one and rejects the assignment if it favours $\opponent$ (line~\ref{alg:noc-scc:opponent}). Otherwise, it removes these vertices and calls itself on the remaining subgraph (line~\ref{alg:noc-scc:recursion}).
+Algorithm~\ref{alg:noc-scc} is first called as $\nocscc(G_\top)$, where $G_\top = (\{ v \mid \mathcal{V}_v = \top \}, \{ e \mid \mathcal{E}_e = \top \})$ is the subgraph of the vertices and edges currently assigned $\top$, restricted to the part reachable from $v_0$ along edges assigned $\top$. This makes it possible to run the checker on partial assignments. The subgraph is decomposed into SCCs with Tarjan's algorithm~\citep{Tarjan:1972} (line~\ref{alg:noc-scc:breakingdown}). A single-vertex SCC is rejected if the vertex has a selected self-loop and a priority that favours $\opponent$ (lines~\ref{alg:noc-scc:single}--\ref{alg:noc-scc:self}). For a larger SCC, the algorithm computes the set of vertices of highest priority (line~\ref{alg:noc-scc:best}); since they all have the same priority, it checks the parity of an arbitrary one and rejects the assignment if it favours $\opponent$ (line~\ref{alg:noc-scc:opponent}). Otherwise, it removes these vertices and calls itself on the remaining subgraph (line~\ref{alg:noc-scc:recursion}).
 
-On every rejection, the checker generates a clause forbidding the edges that cause the conflict: those on a path from the initial vertex to the rejected SCC, and those on a cycle within it through one of its highest-priority vertices.
+On every rejection, the checker generates a clause forbidding the edges that cause the conflict: those on a path from the initial vertex to the rejected SCC, since only reachable cycles violate $\mathcal{C}_{\noc}$, and those on a cycle within it through one of its highest-priority vertices.
 
 The checker \nocscc runs in polynomial time. Each call to Tarjan's algorithm takes $\mathcal{O}(|V| + |E|)$ time. Every recursive call removes at least one vertex, so the recursion depth is at most $|V|$, and the subgraphs processed at the same depth are disjoint, so the total work per depth is $\mathcal{O}(|V| + |E|)$. The overall running time of the checker is therefore $\mathcal{O}(|V| \cdot (|V| + |E|))$.
 
@@ -470,7 +470,7 @@ In addition to the checker \nocscc, we propose an eager propagator, \nocdfs, whi
 \label{alg:noc-dfs}
 \end{algorithm}
 
-Algorithm~\ref{alg:noc-dfs} is also recursive. The arguments $\mathit{path}_V$ and $\mathit{path}_E$ represent the currently explored path in the DFS procedure, expressed in terms of both vertices and edges; we write $\mathit{path} \cdot x$ for the list $\mathit{path}$ extended by the element $x$. The parameter $v$ denotes the current vertex, $e$ is the currently explored edge, and $\mathcal{E}$ is the array of Boolean variables associated with the edges of the graph. The \noc propagator invokes this function as $\nocdfs(\emptyset,\ \emptyset,\ v_0,\ -1,\ \mathcal{E},\ \top)$, where $-1$ indicates that no edge has been selected yet from $\mathcal{E}$, as valid edges are indexed with $e \geq 0$.
+Algorithm~\ref{alg:noc-dfs} is also recursive. The arguments $\mathit{path}_V$ and $\mathit{path}_E$ represent the currently explored path in the DFS procedure, expressed in terms of both vertices and edges; we write $\mathit{path} \cdot x$ for the list $\mathit{path}$ extended by the element $x$. The parameter $v$ denotes the current vertex, $e$ is the currently explored edge, and $\mathcal{E}$ is the array of Boolean variables associated with the edges of the graph. The propagator invokes this function as $\nocdfs(\emptyset,\ \emptyset,\ v_0,\ -1,\ \mathcal{E},\ \top)$, where $-1$ indicates that no edge has been selected yet from $\mathcal{E}$, as valid edges are indexed with $e \geq 0$.
 
 If the current vertex $v$ is not yet on the path, no cycle has been closed, and the algorithm continues along each outgoing edge of $v$ that is not assigned $\bot$ (line~\ref{alg:no-opponent-cycle-f1:edgecheck}). A basic implementation would follow only edges assigned $\top$, and would find only cycles that already exist. \nocdfs also follows unassigned edges, but at most one per path: the flag \textit{defined} records whether the edge just taken was assigned $\top$, and the search continues beyond its target only if it was (line~\ref{alg:noc-dfs:defcheck}). In this way, the propagator finds every unassigned edge that would close an opponent cycle together with edges already assigned $\top$, and can set it to $\bot$ before the solver tries it.
 
@@ -484,9 +484,9 @@ The complexity of \nocdfs is driven by the DFS traversal of the graph. The searc
 
 To mitigate the exponential behaviour of \nocdfs, we developed a variant, \nocmemo, that remembers the cycles it has already checked, so that it does not explore the same part of the graph again (Algorithm~\ref{alg:noc-memo}). For the assignment of Figure~\ref{fig:game02b}, for example, the search first follows $e_0$, $e_2$ and $e_4$ from $v_0$ to $v_3$, and $e_6$ closes the cycle $v_2 v_3 v_2$, whose highest priority is 2; \nocmemo stores the pair $(v_2, 2)$ on $e_6$. When the search later reaches $v_2$ again through $e_1$ and follows $e_4$ to $v_3$, the entry on $e_6$ shows that this cycle has already been checked, since $v_2$ is on the current path and no higher priority has appeared on it. The edge $e_6$ is not explored again, and its entry is copied to $e_4$.
 
-More precisely, \nocmemo extends \nocdfs with a table $\textit{memo}$ that records, for each edge $e$, a pair $(u, m)$: the vertex $u$ at which a cycle reached through $e$ closes, and the highest priority $m$ on that cycle. The table is empty at the start of each call of the propagator, and the entry $(-1,-1)$ indicates that nothing has been stored for an edge yet. When the search closes a cycle at a vertex $v$ through the edge $e$, it records the vertex and the highest priority of the cycle in $\textit{memo}[e]$ (line~\ref{alg:noc-memo:update}), and then checks the cycle as \nocdfs does. Before following an outgoing edge $e'$ of the current vertex, it looks up $\textit{memo}[e']$. If nothing is stored, it explores $e'$ as before (line~\ref{alg:noc-memo:check1}). Otherwise, a cycle closing at $v_{memo}$ with highest priority $m_{memo}$ has already been found beyond $e'$. If $v_{memo}$ is not on the current path, $e'$ is skipped (line~\ref{alg:noc-memo:onpath}). If it is, the algorithm computes the highest priority $m$ on the current path from $v_{memo}$ onwards, including the current vertex. If $m > m_{memo}$, the cycle through $e'$ now has a higher highest priority and must be checked again, so $e'$ is explored (line~\ref{alg:noc-memo:check2}). Otherwise, exploring $e'$ would only find a cycle that has already been checked, so the algorithm skips $e'$ and copies its entry to the edge $e$ through which the search reached the current vertex (line~\ref{alg:noc-memo:reuse}), which passes the information back along the path.
+More precisely, \nocmemo extends \nocdfs with a table $\textit{memo}$ that records, for each edge $e$, a pair $(u, m)$: the vertex $u$ at which a cycle reached through $e$ closes, and the highest priority $m$ on that cycle. The table is empty each time the solver invokes the propagator, and the entry $(-1,-1)$ indicates that nothing has been stored for an edge yet. When the search closes a cycle at a vertex $v$ through the edge $e$, it records the vertex and the highest priority of the cycle in $\textit{memo}[e]$ (line~\ref{alg:noc-memo:update}), and then checks the cycle as \nocdfs does. Before following an outgoing edge $e'$ of the current vertex, it looks up $\textit{memo}[e']$. If nothing is stored, it explores $e'$ as before (line~\ref{alg:noc-memo:check1}). Otherwise, a cycle closing at $v_{memo}$ with highest priority $m_{memo}$ has already been found beyond $e'$. If $v_{memo}$ is not on the current path, $e'$ is skipped (line~\ref{alg:noc-memo:onpath}). If it is, the algorithm computes the highest priority $m$ on the current path from $v_{memo}$ onwards, including the current vertex. If $m > m_{memo}$, the cycle through $e'$ now has a higher highest priority and must be checked again, so $e'$ is explored (line~\ref{alg:noc-memo:check2}). Otherwise, exploring $e'$ would only find a cycle that has already been checked, so the algorithm skips $e'$ and copies its entry to the edge $e$ through which the search reached the current vertex (line~\ref{alg:noc-memo:reuse}), which passes the information back along the path.
 
-This bounds the recursion by the number of edges and the number of different priorities, so \nocmemo runs in polynomial time in the worst case. However, since an edge is also skipped when the vertex at which its stored cycle closes is not on the current path, \nocmemo may miss some opponent cycles. For this reason, we always run it together with the checker \nocscc, and call the combination \nocmemoscc.
+Memoisation avoids re-exploring cycles that have already been checked, but the worst case remains exponential. However, since an edge is also skipped when the vertex at which its stored cycle closes is not on the current path, \nocmemo may miss some opponent cycles. For this reason, we always run it together with the checker \nocscc, and call the combination \nocmemoscc.
 
 \begin{algorithm}[htb]
 \caption{\textbf{\nocmemo}}
@@ -532,11 +532,11 @@ This bounds the recursion by the number of edges and the number of different pri
 
 \subsection{Solving for $\player$ and $\opponent$ in Parallel}\label{sec:parallel}
 
-How hard a game is for our approach can depend strongly on the perspective from which it is solved. Consider the instance \texttt{cliquegame-2000.gm} with two different initial vertices, $0$ and $123$ (Table~\ref{tab:parallel}). From vertex $0$, Player~$\even$ wins: finding a winning strategy for Player~$\even$ takes $35.271$\,s, whereas proving that Player~$\odd$ has no winning strategy takes $0.035$\,s. From vertex $123$, the roles are exchanged: Player~$\odd$ wins, finding its strategy takes $36.428$\,s, and refuting Player~$\even$ takes $0.036$\,s. In both cases, the faster search is the one that fails. From the perspective of $\player$, the \noc propagator removes every choice of $\player$ that would close a cycle won by $\opponent$, and once no choice remains, the model is \texttt{UNSAT}. This proves that $\player$ has no winning strategy from $v_0$, and hence that $\opponent$ wins (Corollary~\ref{cor:duality}).
+How hard a game is for our approach can depend strongly on the perspective from which it is solved. Consider the instance \texttt{cliquegame-2000.gm} with two different initial vertices, $0$ and $123$ (Table~\ref{tab:parallel}). From vertex $0$, Player~$\even$ wins: finding a winning strategy for Player~$\even$ takes $35.271$\,s, whereas proving that Player~$\odd$ has no winning strategy takes $0.035$\,s. From vertex $123$, the roles are exchanged: Player~$\odd$ wins, finding its strategy takes $36.428$\,s, and refuting Player~$\even$ takes $0.036$\,s. In both cases, the faster search is the one that fails. From the perspective of $\player$, every choice of $\player$ that closes a cycle won by $\opponent$ leads to a conflict, and once all choices of $\player$ at some vertex have been refuted, the model is \texttt{UNSAT}. This proves that $\player$ has no winning strategy from $v_0$, and hence that $\opponent$ wins (Corollary~\ref{cor:duality}).
 
 \begin{table}[ht]
 \centering
-\caption{Parallel solving of the parity game \texttt{cliquegame-2000.gm} from two initial vertices (0 and 123). For each initial vertex, two threads run concurrently: the $\even$ thread tries to prove that Player~$\even$ wins, and the $\odd$ thread tries to prove that Player~$\odd$ wins.}
+\caption{Parallel solving of the parity game \texttt{cliquegame-2000.gm} from two initial vertices (0 and 123). For each initial vertex, two threads run in parallel: the $\even$ thread tries to prove that Player~$\even$ wins, and the $\odd$ thread tries to prove that Player~$\odd$ wins.}
 \label{tab:parallel}
 \begin{tabular}{@{}cllcr@{}}
 \toprule
@@ -551,13 +551,13 @@ $123$ & $\odd$ side  & \texttt{SAT}   & \odd  & $36.428$ \\
 \end{tabular}
 \end{table}
 
-Since exactly one of the two CSPs is satisfiable, either answer identifies the winner. We therefore run both searches concurrently and stop as soon as one of them terminates. In this example, the winner is known in under $0.04$\,s from both initial vertices, nearly three orders of magnitude faster than with the slower perspective. Section~\ref{sec:duality} shows that this asymmetry is common on the benchmark instances as well.
+Since exactly one of the two CSPs is satisfiable, either answer identifies the winner. We therefore run both searches in parallel and stop as soon as one of them terminates. In this example, the winner is known in under $0.04$\,s from both initial vertices, nearly three orders of magnitude faster than with the slower perspective. Section~\ref{sec:duality} shows that this asymmetry is common on the benchmark instances as well.
 
 \subsection{The Integer Formulation}\label{sec:noc_int}
 
 Definition~\ref{def:csp} introduces a Boolean encoding of the arena, enabling straightforward implementation via state-of-the-art SAT solvers, where constraints $\mathcal{C}_{v_0}, \mathcal{C}_{\player}, \mathcal{C}_{\opponent}$, and $\mathcal{C}_{E}$ are naturally expressed as clauses. Furthermore, modern SAT solvers such as CaDiCaL provide external propagator interfaces to implement $\mathcal{C}_{\noc}$ \citep{Fazekas:2023}.
 
-CP solvers, however, work natively with integer variables and their filtering algorithms (e.g., bounds consistency). We also investigate an alternative, integer-based formulation, in which the choice of player $\player$ at a vertex is a single integer variable rather than a set of Boolean edge variables. The constraints follow Definition~\ref{def:csp}, with the following modifications:
+CP solvers, however, work natively with integer variables, and many of their filtering algorithms, such as bounds consistency, are designed for them. We also investigate an alternative, integer-based formulation, in which the choice of player $\player$ at a vertex is a single integer variable rather than a set of Boolean edge variables. The constraints follow Definition~\ref{def:csp}, with the following modifications:
 
 \paragraph{Variable domains.} Each vertex $v \in V$ has a single integer variable $\mathcal{V}_v$ with domain
 \[
@@ -758,24 +758,26 @@ We implemented the \noc propagators in the CP solver Chuffed (version 0.12.1)~\c
 
 We compared \noc with the following solvers:
 \begin{itemize}
-    \item SAT Solvers (Progress Measure in CNF): We solved the CNF encoding of the progress measure with \textbf{CaDiCaL} (v2.1.3) \citep{Biere:Cadical:2024}, \textbf{MiniSat} (v2.2.0) \citep{Een:MiniSat:2003} and \textbf{Kissat} (v4.0.2) \citep{Biere:Kissat:2024}.
-    \item CP and SMT Solvers (Progress Measure): We solved the MiniZinc progress-measure model with \textbf{Gecode}~\citep{Gecode:2019} and Google \textbf{CP-SAT}~\citep{Perron:2024}, and the SMT difference-logic encoding with \textbf{Z3} (v4.14.1.0)~\citep{deMoura:2008}.
-    \item State-of-the-Art Parity Game Solvers: We incorporated Oink (GitHub commit \texttt{98f6eac}, November 2026) \citep{vanDijk:2018}, which implements, among others, priority promotion ($\textbf{PP}$ and $\textbf{PP+}$) and Parys's quasi-polynomial variant of Zielonka's algorithm ($\textbf{PAR}$). We also included Zielonka's recursive algorithm ($\textbf{ZRA}$) with the improved attractor computation of \citet{Aggarwal:2023}. Finally, motivated by the strongly polynomial algorithm for mean-payoff games claimed by \citet{OpenAI:2026:SPLP} (see Section~\ref{sec:intro}), we included two solvers recently added to Oink: Extremal Prices with a clipped energy measure ($\textbf{EP}$), which solves the game through the reduction to mean-payoff games, and progress measures with tangle learning using the energy measure ($\textbf{PMTL}$), which bounds the number of lifting rounds and uses EP to solve the remaining vertices. Both solvers are marked as experimental in Oink.
+    \item SAT solvers (progress measure in CNF). We solved the CNF encoding of the progress measure with \textbf{CaDiCaL} (v2.1.3) \citep{Biere:Cadical:2024}, \textbf{MiniSat} (v2.2.0) \citep{Een:MiniSat:2003} and \textbf{Kissat} (v4.0.2) \citep{Biere:Kissat:2024}.
+    \item CP and SMT solvers (progress measure). We solved the MiniZinc progress-measure model with \textbf{Gecode}~\citep{Gecode:2019} and Google \textbf{CP-SAT}~\citep{Perron:2024}, and the SMT difference-logic encoding with \textbf{Z3} (v4.14.1.0)~\citep{deMoura:2008}.
+    \item Dedicated parity game solvers. We used Oink (GitHub commit \texttt{98f6eac}, November 2026) \citep{vanDijk:2018}, which implements, among others, priority promotion (\textbf{PP} and \textbf{PP+}) and Parys's quasi-polynomial variant of Zielonka's algorithm (\textbf{PAR}). We also included Zielonka's recursive algorithm (\textbf{ZRA}) with the improved attractor computation of \citet{Aggarwal:2023}. Finally, motivated by the strongly polynomial algorithm for mean-payoff games claimed by \citet{OpenAI:2026:SPLP} (see Section~\ref{sec:intro}), we included two solvers recently added to Oink: Extremal Prices with a clipped energy measure (\textbf{EP}), which solves the game through the reduction to mean-payoff games, and progress measures with tangle learning using the energy measure (\textbf{PMTL}), which bounds the number of lifting rounds and uses EP to solve the remaining vertices. Both solvers are marked as experimental in Oink.
 \end{itemize}
 
-All experiments were conducted on a cluster with Intel Xeon 8260 CPUs (24 cores, non-hyperthreaded) with 268.55\,GB of RAM, running Linux. Each instance was strictly limited to 16\,GB of RAM and two CPU cores. None of the solvers was run with parallel-search options. The Oink algorithms and \zra are sequential, and \noc runs its two perspectives internally as two threads (Section~\ref{sec:parallel}). The complete source code, including implementations and experimental setups, is available online~\citep{Hernandez:Github:ConstraintParityGames:2026}. Unless stated otherwise, \noc refers to the Boolean encoding solved with Chuffed, using the \nocscc propagator and the reachability-guided \nocbrancher (\textsf{Reach}), with the $\even$ and $\odd$ perspectives run in parallel (Section~\ref{sec:parallel}); the reported time is the wall-clock time until the first thread terminates. Other configurations are compared in Tables~\ref{tab:versions_reach} and~\ref{tab:versions_default}.
+All experiments were conducted on a cluster with Intel Xeon 8260 CPUs (24 cores, non-hyperthreaded) with 268.55\,GB of RAM, running Linux. Each instance was strictly limited to 16\,GB of RAM and two CPU cores. None of the solvers was run with parallel-search options. The Oink algorithms and \zra are sequential, and \noc runs its two perspectives internally as two threads (Section~\ref{sec:parallel}). The complete source code, including implementations and experimental setups, is available online~\citep{Hernandez:Github:ConstraintParityGames:2026}.
+
+\paragraph{Default configuration.} Unless stated otherwise, \noc refers to the Boolean encoding solved with Chuffed, using the \nocscc propagator and the reachability-guided \nocbrancher (\textsf{Reach}), with the $\even$ and $\odd$ perspectives run in parallel (Section~\ref{sec:parallel}); the reported time is the wall-clock time until the first thread terminates. Other configurations are compared in Tables~\ref{tab:versions_reach} and~\ref{tab:versions_default}.
 
 Since \noc decides the winner from a given initial vertex $v_0$ (Section~\ref{sec:parity}), we selected one vertex of each game uniformly at random and used it as $v_0$ in all runs of \noc and of the progress-measure encodings. The selected vertices are stored with the benchmark set in the online repository. Oink and \zra, in contrast, compute the winning regions of both players.
 
 All reported runtimes are wall-clock times that include both the solver execution time and the internal problem-preparation time (excluding the time to read the game file), and are subject to the 60\,s timeout. The only exception is PM-SAT. Generating the CNF encoding of the progress measure is substantially more expensive than solving it, and we did not optimise the encoder, so we allowed $600$\,s for generating the encoding in addition to the $60$\,s for solving it. The reported PM-SAT times cover only the solving step, and a game whose encoding could not be generated within $600$\,s counts as unsolved. These times are therefore a lower bound on the total cost of this approach, and limiting the encoding to the same $60$\,s would only widen the gap with \noc.
 
-We evaluated all algorithms on a standard benchmark set for parity games, drawn from the PGSolver Library \citep{Friedmann:2017} and the Benchmarks for Parity Games \citep{Keiren:2015}. The games were classified into four categories:
+We evaluated all algorithms on a standard benchmark set for parity games, drawn from the PGSolver Library \citep{Friedmann:2017} and the Benchmarks for Parity Games \citep{Keiren:2015}. The games are divided into four families:
 
 \begin{itemize}
-    \item Equivalence Checking (\textsf{EquivalenceCh}): This group contains 69 games derived from formal equivalence checking problems, including strong bisimulation, weak bisimulation, and stuttering equivalence.
-    \item Model Checking (\textsf{ModelCh}): This set consists of 90 games originating from temporal logic model checking ($\mu$-calculus) against system models.
-    \item PGSolver Collection (\textsf{PGSolver}): This collection comprises 76 games from families known to be hard for parity game algorithms, including ladder games, recursive ladder games, elevator verification, clique games, steady games, and Jurdziński games~\citep{Benerecetti:2016}.
-    \item Random Games (\textsf{RandomG}): This category includes 75 randomly generated games with varying sizes and priority distributions, used to test the average-case performance of solving algorithms.
+    \item Equivalence Checking (\textsf{EquivalenceCh}): This family contains 69 games derived from formal equivalence checking problems, including strong bisimulation, weak bisimulation, and stuttering equivalence.
+    \item Model Checking (\textsf{ModelCh}): This family contains 90 games originating from temporal logic model checking ($\mu$-calculus) against system models.
+    \item PGSolver Collection (\textsf{PGSolver}): This family contains 76 games from classes known to be hard for parity game algorithms, including ladder games, recursive ladder games, elevator verification, clique games, steady games, and Jurdziński games~\citep{Benerecetti:2016}.
+    \item Random Games (\textsf{RandomG}): This family contains 75 randomly generated games with varying sizes and priority distributions, used to test the average-case performance of solving algorithms.
 \end{itemize}
 
 We split the benchmark set by size into a small-scale and a large-scale set. PM-SAT is run only on the small-scale set (Table~\ref{tab:smallgames}), since the CNF encodings of the large games are too big to generate; the large-scale set is used to evaluate scalability (Table~\ref{tab:biggames}). The largest small-scale games have about $10^6$ vertices in \textsf{EquivalenceCh} and \textsf{ModelCh}, and about $10^3$ vertices in \textsf{PGSolver} and \textsf{RandomG}; the largest large-scale games have about $3.5 \times 10^7$ and $10^5$ vertices, respectively.
@@ -783,7 +785,7 @@ We split the benchmark set by size into a small-scale and a large-scale set. PM-
 Sections~\ref{sec:benchmark} and~\ref{sec:cp-smt} compare \noc with other approaches, Sections~\ref{sec:versions} and~\ref{sec:duality} analyse its design choices, and Section~\ref{sec:memory} reports its memory use.
 
 
-\subsection{Benchmarking Against Other State-of-the-Art Algorithms}\label{sec:benchmark}
+\subsection{Comparison with SAT Encodings and Dedicated Solvers}\label{sec:benchmark}
 
 We first compare \noc with the progress-measure encoding solved by SAT solvers and with dedicated parity game solvers, on the small-scale instances (Table~\ref{tab:smallgames}) and on the large-scale instances (Table~\ref{tab:biggames}).
 
@@ -807,9 +809,9 @@ Oink(PMTL)      & 32 & 2.135 & 5.706  & 51 & 0.540 & 13.115 & 23 & 0.004 & 0.004
 ZRA(ImpAttr)    & 33 & 0.126 & 0.126          & 57 & 0.086 & 0.086          & 23 & 0.018 & 0.018          & 25 & 0.001 & 0.001          & 138 & 0.069 & 0.069 \\
 \rowcolor{gray!20}
 \noc(Ours)      & 32 & 0.276 & 3.904          & 57 & 0.169 & 0.169          & 23 & 0.002 & 0.002          & 25 & 0.001 & 0.001          & 137 & 0.135 & 1.004 \\
-PM-SAT(CaDiCaL) &  3 & 9.823 & 109.980        & 12 & 4.329 & 95.650         & 22 & 0.180 & 5.390          & 25 & 0.298 & 0.300          &  62 & 1.497 & 66.760 \\
-PM-SAT(Kissat)  &  1 & 0.060 & 116.370        & 12 & 2.042 & 95.170         & 22 & 0.115 & 5.330          & 25 & 1.154 & 1.150          &  60 & 0.932 & 68.230 \\
-PM-SAT(MiniSat) &  1 & 0.721 & 116.390        &  7 & 4.820 & 105.860        & 22 & 1.392 & 6.550          & 25 & 0.987 & 0.990          &  55 & 1.632 & 72.820 \\
+PM-SAT(CaDiCaL) &  3 & 9.823 & 109.980        & 12 & 4.329 & 95.650         & 22 & 0.180 & 5.390          & 25 & 0.298 & 0.298          &  62 & 1.497 & 66.760 \\
+PM-SAT(Kissat)  &  1 & 0.060 & 116.370        & 12 & 2.042 & 95.170         & 22 & 0.115 & 5.330          & 25 & 1.154 & 1.154          &  60 & 0.932 & 68.230 \\
+PM-SAT(MiniSat) &  1 & 0.721 & 116.390        &  7 & 4.820 & 105.860        & 22 & 1.392 & 6.550          & 25 & 0.987 & 0.987          &  55 & 1.632 & 72.820 \\
 \bottomrule
 \end{tabular}
 }
@@ -817,11 +819,9 @@ PM-SAT(MiniSat) &  1 & 0.721 & 116.390        &  7 & 4.820 & 105.860        & 22
 \end{table}
 
 
-In Table~\ref{tab:smallgames}, PM-SAT denotes the progress measure encoded into CNF~\citep{Heljanko:2012} and solved with CaDiCaL, Kissat or MiniSat.
-
 \noc solves $137$ of the $138$ instances, whereas PM-SAT solves between $55$ and $62$. Its total PAR2 time ($1.004$\,s) is $66\times$ to $73\times$ lower than that of the PM-SAT configurations, and the gap reaches two to three orders of magnitude on \textsf{ModelCh}, \textsf{PGSolver} and \textsf{RandomG}. PM-SAT struggles most on \textsf{EquivalenceCh}, where it fails on $91\%$ to $97\%$ of the instances.
 
-Against \zra and the classical Oink algorithms (PP, PP+, PAR), \noc remains competitive. On these small games, all of these methods solve almost every instance in a fraction of a second, so the differences between them are small in absolute terms. Over the instances it solves, \noc needs on average $0.135$\,s, against $0.044$--$0.069$\,s for \zra and these Oink algorithms, and its median time ($0.023$\,s) is essentially the same as that of \zra ($0.022$\,s). The gap on \textsf{ModelCh} is about $0.1$\,s per instance, and on \textsf{PGSolver} and \textsf{RandomG} \noc stays within $2$\,ms of the fastest Oink algorithm. The only notable difference is a single \textsf{EquivalenceCh} instance on which \noc reaches the timeout. This instance accounts for most of its PAR2 time on that set ($3.904$\,s); on the remaining $32$ instances, its mean time is $0.276$\,s.
+Against \zra and the classical Oink algorithms (PP, PP+, PAR), \noc is competitive. On these small games, all of these methods solve almost every instance in a fraction of a second, so the differences between them are small in absolute terms. Over the instances it solves, \noc needs on average $0.135$\,s, against $0.044$--$0.069$\,s for \zra and these Oink algorithms, and its median time ($0.023$\,s, not shown in the table) is essentially the same as that of \zra ($0.022$\,s). The gap on \textsf{ModelCh} is about $0.1$\,s per instance, and on \textsf{PGSolver} and \textsf{RandomG} \noc stays within $2$\,ms of the fastest Oink algorithm. The only notable difference is a single \textsf{EquivalenceCh} instance on which \noc reaches the timeout. This instance accounts for most of its PAR2 time on that set ($3.904$\,s); on the remaining $32$ instances, its mean time is $0.276$\,s.
 
 Oink(EP) and Oink(PMTL) are less robust. They solve $133$ and $131$ instances, respectively, and their total PAR2 times ($5.185$\,s and $6.782$\,s) are about $5\times$ and $7\times$ that of \noc. All of their failures are on \textsf{ModelCh}, except for one \textsf{EquivalenceCh} instance that PMTL does not solve.
 
@@ -850,9 +850,9 @@ ZRA(ImpAttr)    & 36 & 7.106 & \textbf{7.106} & 33 & 2.272 & 2.272          & 42
 \label{tab:biggames}
 \end{table}
 
-Table~\ref{tab:biggames} presents the evaluation on large-scale benchmark instances, assessing the scalability of \noc against \zra and the Oink solver suite. PM-SAT is not included, since the encodings of these games are too big to generate. 
+PM-SAT is not included in Table~\ref{tab:biggames}, since the encodings of these games are too big to generate. 
 
-Overall, \noc is the most robust solver on these instances. It is the only method that solves all $172$ instances, ahead of Oink(PP+) ($164$), Oink(PP) and \zra ($161$), Oink(PAR) ($158$), Oink(PMTL) ($146$) and Oink(EP) ($141$), and it achieves the lowest total PAR2 time ($2.744$\,s, compared with $7.030$\,s for the next best, Oink(PP+)). The largest difference is on the \textsf{PGSolver} collection, where \noc is the only method to solve all $53$ instances and its PAR2 time ($0.204$\,s) is about $15\times$ lower than that of Oink(PP) ($3.074$\,s) and more than two orders of magnitude lower than that of \zra ($26.042$\,s). On \textsf{EquivalenceCh}, \noc and \zra are the only methods that solve all $36$ instances, while the Oink variants solve between $14$ (PMTL) and $29$; \zra is slightly faster than \noc ($7.106$\,s vs.\ $8.335$\,s). On \textsf{RandomG}, all solvers solve every instance, but \noc is the slowest ($0.021$\,s against $0.009$\,s for the classical Oink variants). On \textsf{ModelCh}, \noc solves all $33$ instances but is slower than \zra and the classical Oink variants ($4.849$\,s against $1.201$\,s for Oink(PP)); it is, however, ahead of Oink(EP) and Oink(PMTL), which solve $27$ and $31$ instances, with PAR2 times of $25.282$\,s and $12.090$\,s. Oink(EP) and Oink(PMTL) have the highest total PAR2 times of all methods ($25.579$\,s and $20.240$\,s), which is consistent with the observation in Section~\ref{sec:intro} that worst-case bounds are a poor guide to practical performance, although both implementations are still experimental. These results show that a constraint-based approach can compete with dedicated parity game solvers on instances with up to 35 million vertices, and that its advantage is largest on the \textsf{PGSolver} family.
+Overall, \noc is the most robust solver on these instances. It is the only method that solves all $172$ instances, ahead of Oink(PP+) ($164$), Oink(PP) and \zra ($161$), Oink(PAR) ($158$), Oink(PMTL) ($146$) and Oink(EP) ($141$), and it achieves the lowest total PAR2 time ($2.744$\,s, compared with $7.030$\,s for the next best, Oink(PP+)). The largest difference is on the \textsf{PGSolver} collection, where \noc is the only method to solve all $53$ instances and its PAR2 time ($0.204$\,s) is about $15\times$ lower than that of Oink(PP) ($3.074$\,s) and more than two orders of magnitude lower than that of \zra ($26.042$\,s). On \textsf{EquivalenceCh}, \noc and \zra are the only methods that solve all $36$ instances, while the Oink variants solve between $14$ (PMTL) and $29$; \zra is slightly faster than \noc ($7.106$\,s vs.\ $8.335$\,s). On \textsf{RandomG}, all solvers solve every instance, but \noc is the slowest ($0.021$\,s against $0.009$\,s for the classical Oink variants). On \textsf{ModelCh}, \noc solves all $33$ instances but is slower than \zra and the classical Oink variants ($4.849$\,s against $1.201$\,s for Oink(PP)); it is, however, ahead of Oink(EP) and Oink(PMTL), which solve $27$ and $31$ instances, with PAR2 times of $25.282$\,s and $12.090$\,s. Oink(EP) and Oink(PMTL) have the highest total PAR2 times of all methods ($25.579$\,s and $20.240$\,s), which is consistent with the observation in Section~\ref{sec:intro} that worst-case bounds are a poor guide to practical performance, although both implementations are still experimental. These results show that a constraint-based approach can compete with dedicated parity game solvers on instances with up to $3.5 \times 10^7$ vertices, and that its advantage is largest on the \textsf{PGSolver} family.
 
 \subsection{Comparison with CP and SMT Encodings of the Progress Measure}\label{sec:cp-smt}
 
@@ -864,7 +864,7 @@ The comparison in Section~\ref{sec:benchmark} covers SAT encodings of the progre
 {\small
 \begin{tabular}{r|rrrr}
 \toprule
- & \nocscc & PM-CP & PM-CP & PM-SMT \\ $\ell$ & Chuffed & \textbf{MiniZinc}(Gecode) & \textbf{MiniZinc}(CP-SAT) & \textbf{Z3} \\
+ & \nocscc & PM-CP & PM-CP & PM-SMT \\ $\ell$ & Chuffed & MiniZinc (\textbf{Gecode}) & MiniZinc (\textbf{CP-SAT}) & \textbf{Z3} \\
 \midrule
 10 & \textbf{0.001} &   0.590 &  0.706  &   0.217 \\
 20 & \textbf{0.004} &   3.064 &  2.586  &   0.579 \\
@@ -943,7 +943,7 @@ Integer & Chuffed  & 297 & 1.658 & 6.621 & 299 & 2.044 & 6.229 & 293 & 1.384 & 7
 
 \subsection{Analysis of Player Duality}\label{sec:duality}
 
-Section~\ref{sec:parallel} motivated solving each game from both players' perspectives concurrently. This subsection measures how much each perspective contributes.
+Section~\ref{sec:parallel} motivated solving each game from both players' perspectives in parallel. This subsection measures how much each perspective contributes.
 
 \begin{table}[ht]
 \centering
@@ -989,9 +989,9 @@ Figure~\ref{fig:duality} shows that this asymmetry holds instance by instance an
 
 \subsection{Resource Utilisation Analysis}\label{sec:memory}
 
-The last experiment compares the memory consumption of \noc with that of the other approaches. One reason for developing the \noc propagator was to avoid the large number of variables and clauses that the progress-measure encoding requires. Unlike the runtime experiments, where each instance was limited to 16\,GB of RAM (except for the Gecode runs of Section~\ref{sec:cp-smt}), for this experiment we lifted the memory limit and allowed each solver to use the entire memory available on the node (268.55\,GB), so that the peak memory usage of the SAT-based approaches could be measured rather than truncated by the limit.
+The last experiment compares the memory consumption of \noc with that of the other approaches. One reason for developing the \noc constraint was to avoid the large number of variables and clauses that the progress-measure encoding requires. Unlike the runtime experiments, where each instance was limited to 16\,GB of RAM (except for the Gecode runs of Section~\ref{sec:cp-smt}), for this experiment we lifted the memory limit and allowed each solver to use the entire memory available on the node (268.55\,GB), so that the peak memory usage of the SAT-based approaches could be measured rather than truncated by the limit.
 
-The results of these additional experiments are summarised in Figure~\ref{fig:peakofmemory}. While \noc requires at most 700\,MB of memory for games with 13,000 vertices, and \zra up to 17\,MB, the SAT-based approaches consume far more. In particular, we see that CaDiCaL, MiniSat, and Kissat use more than 39\,GB on the same instances. 
+The results are summarised in Figure~\ref{fig:peakofmemory}. While \noc requires at most 711\,MB of memory for games with up to 13,320 vertices, and \zra up to 17\,MB, the SAT-based approaches consume far more. In particular, CaDiCaL, MiniSat, and Kissat use more than 39\,GB on the largest game. 
 
 \begin{figure}
     \centering
@@ -1002,11 +1002,11 @@ The results of these additional experiments are summarised in Figure~\ref{fig:pe
 
 \subsection{Summary}\label{sec:summary}
 
-Taken together, the experiments show that \noc is much faster and needs much less memory than the SAT, CP and SMT encodings of the progress measure. Against dedicated parity game solvers, it is slower on some families and needs more memory than \zra, but it times out only once on the small-scale instances and solves every large-scale instance, which none of the dedicated solvers does. The analysis of its configurations identifies the brancher and the search from both perspectives as the main sources of this robustness, while the more elaborate propagators bring no gain over the checker \nocscc.
+Taken together, the experiments show that \noc is much faster than the SAT, CP and SMT encodings of the progress measure, and needs much less memory than the SAT encodings. Against dedicated parity game solvers, it is slower on some families and needs more memory than \zra, but it times out only once on the small-scale instances and solves every large-scale instance, which none of the dedicated solvers does. The analysis of its configurations identifies the brancher and the search from both perspectives as the main sources of this robustness, while the more elaborate propagators bring no gain over the checker \nocscc.
 
 \section{Games with Additional Constraints}\label{sec:extensions}
 
-As we will see in this section, additional constraints, such as quantitative or structural requirements, can be added to our model without any modification to the propagators. Dedicated algorithms, in contrast, typically have to be adapted for each new set of constraints.
+As we will see in this section, additional constraints, such as quantitative or structural requirements, can be added to our model without any modification to the propagators. Dedicated algorithms, in contrast, typically have to be adapted for each new set of constraints. We have tested the constraints of this section only on small examples.
 
 
 \subsection{Extracting Winning Plays}\label{sec:plays}
@@ -1027,27 +1027,27 @@ For vertices $v, w \in V$, we read $\mathcal{E}_{(v,w)}$ as $\bot$ when $(v,w) \
 \item $\mathcal{C}_{\textit{unique}}$: $\bigwedge_{0 \leq i < j \leq \mathsf{t}} \mathcal{P}_i \neq \mathcal{P}_j$. No vertex is visited twice before the cycle closes, so the play consists of a prefix followed by a single cycle.
 \end{itemize}
 
-These path variables and constraints are added to the model alongside the unchanged \noc propagator, for example in MiniZinc with Chuffed as the back end. They give the model access to an individual play, on which further requirements can be stated, as we do for energy conditions in Section~\ref{sec:energy}. 
+These path variables and constraints are added to the model alongside the unchanged \noc propagators, for example in MiniZinc with Chuffed as the back end. They give the model access to an individual play, on which further requirements can be stated, as we do for energy conditions in Section~\ref{sec:energy}. 
 
 \subsection{Energy Conditions}\label{sec:energy}
 
-We consider games with additional quantitative objectives. In \textit{Energy Games}~\citep{ChatterjeeD12}, each edge $(v,w) \in E$ carries an integer weight $L_{(v,w)}$, and the energy objective with initial credit $c_0 \in \mathbb{N}$ requires the running sum $c_0 + \sum_{i<n} L_{e_i}$ to remain non-negative for every prefix $e_0 \dots e_{n-1}$ of the play. Following \citet{ChatterjeeD12}, we consider the \emph{unknown initial credit} problem: a play is winning if it satisfies the parity condition and some finite initial credit $c_0$ makes it satisfy the energy objective. For the plays captured by our encoding, which consist of a finite prefix followed by a cycle repeated forever, such a credit exists if and only if the total weight of the cycle is non-negative: the prefix and any partial traversal of the cycle lower the running sum by a bounded amount, whereas a cycle of negative weight decreases it without bound. The constraints below impose this condition on the play selected by the $\mathcal{P}$ variables of Section~\ref{sec:plays}, not on every play consistent with the strategy. They therefore do not solve energy parity games, in which the energy condition must hold for all such plays; this calls for a universal formulation, which we leave for future work.
+We consider games with additional quantitative objectives. In \emph{energy games}~\citep{ChatterjeeD12}, each edge $(v,w) \in E$ carries an integer weight $L_{(v,w)}$, and the energy objective with initial credit $c_0 \in \mathbb{N}$ requires the running sum $c_0 + \sum_{i<n} L_{e_i}$ to remain non-negative for every prefix $e_0 \dots e_{n-1}$ of the play. Following \citet{ChatterjeeD12}, we consider the \emph{unknown initial credit} problem: a play is winning if it satisfies the parity condition and some finite initial credit $c_0$ makes it satisfy the energy objective. For the plays captured by our encoding, which consist of a finite prefix followed by a cycle repeated forever, such a credit exists if and only if the total weight of the cycle is non-negative: the prefix and any partial traversal of the cycle lower the running sum by a bounded amount, whereas a cycle of negative weight decreases it without bound. The constraints below impose this condition on the play selected by the $\mathcal{P}$ variables of Section~\ref{sec:plays}, not on every play consistent with the strategy. They therefore do not solve energy parity games, in which the energy condition must hold for all such plays; this calls for a universal formulation, which we leave for future work.
 %
 The condition that the cycle has non-negative total weight is encoded by the following constraint, which sums the weights of the edges of the cycle $\mathcal{P}_\mathsf{h} \dots \mathcal{P}_\mathsf{t}$, including the edge that closes it:
 \begin{itemize}
     \item $\mathcal{C}_{\textit{energy}}$: $\sum_{s=\mathsf{h}}^{\mathsf{t}-1} L_{(\mathcal{P}_s,\,\mathcal{P}_{s+1})} + L_{(\mathcal{P}_\mathsf{t},\,\mathcal{P}_\mathsf{h})} \geq 0$.
 \end{itemize}
 
-Many other extensions, such as multi-dimensional energy bounds and other quantitative payoff constraints, can be modelled similarly using additional constraints or objective functions~\citep{bozzelly:2020,Fijalkow:2014,Mogavero:2015,Weinert:2016}.
+Many other extensions, such as multi-dimensional energy bounds and other quantitative payoff constraints, could be stated in the same way using additional constraints or objective functions~\citep{bozzelly:2020,Fijalkow:2014,Mogavero:2015,Weinert:2016}.
 
 \section{Conclusions}\label{sec:conclusions}
 We have introduced a constraint-based approach to solving parity games that replaces the progress measure with a global constraint. On the small-scale instances, its total PAR2 time is $66\times$ to $73\times$ lower than that of the SAT encodings of the progress measure. On Jurdziński games, its runtime is two to four orders of magnitude lower than that of the CP and SMT encodings, and its peak memory is over 95\% lower than that of the SAT encodings. It is also competitive with dedicated parity game solvers, and on the larger instances it is the only solver that solves every instance.
 
-Our comparison of encodings, solvers, propagators and branching strategies (Section~\ref{sec:versions}) shows which design choices matter. The reachability-guided \nocbrancher has the largest effect. With the Boolean encoding, Chuffed and \nocscc, it raises the number of solved instances from $300$ to $309$ and reduces the PAR2 time from $5.463$\,s to $1.969$\,s compared with the solver's default branching. The integer formulation needs fewer variables than the Boolean one, yet performs worse: with \nocbrancher and \nocscc, Chuffed and SoNar solve $309$ and $308$ instances on the Boolean encoding, against at most $302$ for any engine on the integer encoding. The checker \nocscc performs as well as \nocmemoscc, and the eager propagator \nocdfs solves fewer instances in every configuration but one. Solving the game from both perspectives also helps, because instances that are hard from one perspective are often easy from the other. With \nocscc, each perspective alone solves $133$ of the $138$ small-scale instances, and the concurrent search solves $137$.
+Our comparison of encodings, solvers, propagators and branching strategies (Section~\ref{sec:versions}) shows which design choices matter. The reachability-guided \nocbrancher has the largest effect. With the Boolean encoding, Chuffed and \nocscc, it raises the number of solved instances from $300$ to $309$ and reduces the PAR2 time from $5.463$\,s to $1.969$\,s compared with the solver's default branching. The integer formulation needs fewer variables than the Boolean one, yet performs worse: with \nocbrancher and \nocscc, Chuffed and SoNar solve $309$ and $308$ instances on the Boolean encoding, against at most $302$ for any engine on the integer encoding. The checker \nocscc performs as well as \nocmemoscc, and the eager propagator \nocdfs solves fewer instances in every configuration but one. Solving the game from both perspectives also helps, because instances that are hard from one perspective are often easy from the other. With \nocscc, each perspective alone solves $133$ of the $138$ small-scale instances, and the parallel search solves $137$.
 
 The central idea is to encapsulate cycle elimination in a global constraint with specialised propagators, rather than in a large static SAT encoding. Besides improving performance, this keeps the model easy to extend. In Section~\ref{sec:extensions}, we added constraints that extract individual winning plays and impose an energy condition on them, without changing the propagators. More broadly, this work shows that a global constraint in an LCG solver can compete with dedicated parity game solvers on the benchmarks considered.
 
-The approach also has limitations. It decides the winner from a single initial vertex, whereas dedicated solvers compute the winning regions of both players. It needs more memory than \zra, up to $700$\,MB against $17$\,MB on the Jurdziński games of Section~\ref{sec:memory}, and on the larger model-checking instances it is about four times slower than Oink(PP). Finally, the extensions of Section~\ref{sec:extensions} are modelling sketches. They constrain a single play, and we have tested them only on small examples, without a systematic evaluation.
+The approach also has limitations. It decides the winner from a single initial vertex, whereas dedicated solvers compute the winning regions of both players. It needs more memory than \zra, up to $711$\,MB against $17$\,MB on the Jurdziński games of Section~\ref{sec:memory}, and on the larger model-checking instances it is about four times slower than Oink(PP). Finally, the extensions of Section~\ref{sec:extensions} are modelling sketches. They constrain a single play, and we have tested them only on small examples, without a systematic evaluation.
 
 We see two main directions for future work. The first, which follows from the last limitation, is a universal formulation of the energy condition, which would require it on every play consistent with the strategy rather than on a single selected play. The second is to extend the approach to \emph{generalised parity games}~\citep{Chatterjee:2007}, in which each vertex carries $k$ priorities and the winning condition is a conjunction of $k$ parity objectives for one player and, dually, a disjunction for the other. Such games arise when a specification is the conjunction of several $\omega$-regular requirements, and deciding the winner is coNP-complete. Since the disjunctive player still has positional winning strategies, the game can be encoded from that player's perspective using the same edge variables as in our current model. Unlike in the parity case, however, it no longer suffices to forbid individual cycles. The opponent may combine several cycles, each of which satisfies one of the disjunctive objectives, into a strongly connected set that satisfies none. The \noc constraint would therefore have to forbid every strongly connected set of selected edges that is won by the opponent, which suggests adapting the SCC decomposition of \nocscc.
 
