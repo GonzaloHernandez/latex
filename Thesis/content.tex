@@ -34,12 +34,17 @@
 
 
 % =============================================================================
-\chapter{\Wregular Games}\label{ch:games}
+\chapter{Background}\label{ch:background}
+
+In this chapter we present the background of this thesis. Section~\ref{sec:games} introduces the \wregular games that we want to solve, and Section~\ref{sec:cp} the constraint programming techniques that we use to solve them.
+
+% =============================================================================
+\section{\Wregular Games}\label{sec:games}
 % Follows Sections 2--7 of Chatterjee and Henzinger (2012).
 
-In this chapter we introduce the games that we study in this thesis. They are two-player zero-sum games played on a directed graph, where two players move a token along the vertices of the graph forever. This generates an infinite path, and the winner is decided by an \wregular \emph{objective}, a condition on this path such as reaching a set of vertices, avoiding a set of vertices, or visiting a set of vertices infinitely often. We follow the presentation of Chatterjee and Henzinger~\cite{Chatterjee:2012}, restricted to the games that we need. Section~\ref{sec:games-arenas} defines the arenas where the games are played, and Section~\ref{sec:games-strategies} the plays and strategies. Section~\ref{sec:games-objectives} presents the objectives, from reachability and safety to Muller objectives. Finally, Sections~\ref{sec:games-determinacy} and~\ref{sec:games-complexity} recall what is known about determinacy and the complexity of these games, and Section~\ref{sec:games-algorithms} the classical algorithms to solve them.
+In this section we introduce the games that we study in this thesis. They are two-player zero-sum games played on a directed graph, where two players move a token along the vertices of the graph forever. This generates an infinite path, and the winner is decided by an \wregular \emph{objective}, a condition on this path such as reaching a set of vertices, avoiding a set of vertices, or visiting a set of vertices infinitely often. We follow the presentation of Chatterjee and Henzinger~\cite{Chatterjee:2012}, restricted to the games that we need. Section~\ref{sec:games-arenas} defines the arenas where the games are played, and Section~\ref{sec:games-strategies} the plays and strategies. Section~\ref{sec:games-objectives} presents the objectives, from reachability and safety to Muller objectives. Finally, Sections~\ref{sec:games-determinacy} and~\ref{sec:games-complexity} recall what is known about determinacy and the complexity of these games, and Section~\ref{sec:games-algorithms} the classical algorithms to solve them.
 
-\section{Arenas}\label{sec:games-arenas}
+\subsection{Arenas}\label{sec:games-arenas}
 
 A game arena is a tuple $\arena = (V_{\subeven}, V_{\subodd}, E)$, where $V = V_{\subeven} \cup V_{\subodd}$ is a finite set of vertices, partitioned into $V_{\subeven}$ (controlled by Player~\even) and $V_{\subodd}$ (controlled by Player~\odd), and $E \subseteq V \times V$ is a set of directed edges where every vertex has at least one successor.
 %
@@ -60,11 +65,11 @@ We name the players after the parity games, where Player~\even (Even) and Player
 
 In the terminology of Chatterjee and Henzinger~\cite{Chatterjee:2012}, these arenas are turn-based deterministic game graphs, or \emph{2-player games}: in each vertex exactly one player chooses the next vertex, and nothing is left to chance. Chapters~\ref{ch:encoding} to~\ref{ch:side} are about 2-player games. In Chapter~\ref{ch:stochastic} we add vertices where the next vertex is chosen at random, which gives \twoandhalf-player games, and we also consider games with a single player and random vertices, the \oneandhalf-player games or Markov decision processes. We do not consider concurrent games, where both players choose their moves at the same time.
 
-\section{Plays and Strategies}\label{sec:games-strategies}
+\subsection{Plays and Strategies}\label{sec:games-strategies}
 
 A \emph{play} in an arena $\arena$ is an infinite path $\pi = \pi_0 \pi_1 \pi_2 \ldots$ with $\pi_0 = v_0$ and $(\pi_i, \pi_{i+1}) \in E$ for every $i \geq 0$. A finite prefix $\pi_0 \ldots \pi_k$ of a play is called a \emph{history}. The players decide where to move the token by following a \emph{strategy}. In general, a strategy can look at the whole history of the game to choose the next vertex, and it can also make this choice at random. Following Chatterjee and Henzinger~\cite{Chatterjee:2012}, we classify strategies according to their use of memory and randomisation, and we consider three kinds of strategies. \emph{Positional} strategies use neither memory nor randomisation, and they are the strategies that our encoding builds in Chapter~\ref{ch:encoding}. \emph{Finite-memory} strategies remember a finite amount of information about the history, and they are needed for objectives such as Streett and Muller (Chapter~\ref{ch:combined}). Finally, \emph{randomised} strategies choose the next vertex according to a probability distribution, and they appear in the stochastic games of Chapter~\ref{ch:stochastic}.
 
-\subsection{Positional Strategies}\label{sec:games-positional}
+\subsubsection{Positional Strategies}\label{sec:games-positional}
 
 A \emph{positional strategy} for Player~\even is a function $f_{\subeven} : V_{\subeven} \to V$ with $(v, f_{\subeven}(v)) \in E$ for every $v \in V_{\subeven}$, which tells the player where to move the token from each vertex they control. Positional strategies $f_{\subodd}$ for Player~\odd are defined analogously. A positional strategy only depends on the current vertex, and not on how the token arrived there. For this reason they are also called \emph{memoryless} strategies, and both names are used in the literature~\cite{GimbertZ:2005,Gradel:2008}.
 
@@ -87,7 +92,7 @@ If Player~\odd also follows a positional strategy, for instance $f_{\subodd}(v_0
 
 The winner of a play is decided by an objective $\obj$, a set of plays that we define in Section~\ref{sec:games-objectives}. A play $\pi$ is winning for Player~\even if $\pi \in \obj$, and winning for Player~\odd otherwise. A strategy $f_{\subeven}$ for Player~\even is \emph{winning from} $v_0$ if every play from $v_0$ that follows it is winning for Player~\even, whatever strategy Player~\odd uses, that is, if every infinite path from $v_0$ in $\arena_{f_{\subeven}}$ belongs to $\obj$. Winning strategies for Player~\odd are defined analogously, with the plays that do not belong to $\obj$.
 
-\subsection{Finite-Memory Strategies}\label{sec:games-finite-memory}
+\subsubsection{Finite-Memory Strategies}\label{sec:games-finite-memory}
 
 Positional strategies are not enough for every objective. Sometimes a player has to remember something about the history to decide where to move the token. For \wregular objectives, however, a finite amount of memory is always enough. B\"uchi and Landweber~\cite{BuchiL:1969} showed that the winner of a game with an \wregular objective on a finite arena has a winning strategy that can be executed by a finite automaton, and Gurevich and Harrington~\cite{GurevichH:1982} gave a memory, the \emph{latest appearance record}, that is enough for every Muller objective and therefore for every \wregular objective~\cite{Zielonka:1998}. Following Zielonka~\cite{Zielonka:1998} and Chatterjee et al.~\cite{Chatterjee:2007,Chatterjee:2012}, we describe this information with a set $M$ of memory values that is updated with the vertices visited by the token. A \emph{finite-memory strategy} for Player~\even is a tuple $(M, m_0, \mathsf{up}, \mathsf{next})$, where $M$ is a finite set of memory values, $m_0 \in M$ is the initial memory, $\mathsf{up} : M \times V \to M$ is the \emph{memory-update} function, and $\mathsf{next} : V_{\subeven} \times M \to V$ is the \emph{next-move} function, with $(v, \mathsf{next}(v, m)) \in E$ for every $v \in V_{\subeven}$ and $m \in M$. Finite-memory strategies for Player~\odd are defined analogously.
 
@@ -115,7 +120,7 @@ Note that in this play the cycle $v_0 v_1 v_2 v_3 v_2$ visits $v_2$ twice, and t
 
 The product is important for this thesis, because it reduces finite-memory strategies to positional strategies, which are the strategies that our encoding builds. In Chapter~\ref{ch:combined} we use this reduction for the objectives that need memory. For instance, in a game where Player~\even has a Streett objective, Player~\odd can win with a positional strategy, but Player~\even may need finite memory~\cite{Chatterjee:2007,Zielonka:1998}, and in Muller games both players may need memory that is exponential in the number of colours~\cite{DziembowskiJW:1997,LeRoux:2018}. The price is the size of the product, which has $|V| \cdot |M|$ vertices. Section~\ref{sec:games-complexity} recalls how much memory each objective needs.
 
-\subsection{Randomised Strategies}\label{sec:games-randomised}
+\subsubsection{Randomised Strategies}\label{sec:games-randomised}
 
 The strategies that we have seen so far always choose one vertex. A \emph{randomised} strategy, instead, chooses the next vertex according to a probability distribution~\cite{Chatterjee:2012}. For a finite set $A$, a probability distribution on $A$ is a function $\delta : A \to [0,1]$ with $\sum_{a \in A} \delta(a) = 1$, and we write $\Dist(A)$ for the set of probability distributions on $A$. A \emph{randomised positional strategy} for Player~\even is a function $f_{\subeven} : V_{\subeven} \to \Dist(V)$, where $f_{\subeven}(v)(w) > 0$ only if $(v, w) \in E$, and $f_{\subeven}(v)(w)$ is the probability that Player~\even moves the token from $v$ to $w$. Randomised strategies can also use memory, by letting the next-move function of Section~\ref{sec:games-finite-memory} return a distribution, $\mathsf{next} : V_{\subeven} \times M \to \Dist(V)$. A strategy that is not randomised is called \emph{pure}. The positional and finite-memory strategies of the previous sections are pure, since they choose each next vertex with probability~1.
 
@@ -136,32 +141,32 @@ However, the strategy does not win every play. The play $v_0 v_1 v_2 v_3 v_2 v_3
 
 Example~\ref{exa:randomised} shows that randomisation can replace memory when winning with probability~1 is enough, but not when every play has to be won. In the 2-player games of Chapters~\ref{ch:encoding} to~\ref{ch:side}, where a strategy has to win every play, randomisation does not help a player. If a randomised strategy wins every play that it can produce, then the pure strategy that always picks one vertex with positive probability also wins, because all its plays can be produced by the randomised strategy~\cite[Proposition~2]{Chatterjee:2012}. In \twoandhalf-player games, pure positional strategies are also enough to play optimally for reachability and safety objectives~\cite{Condon:1992} and for parity objectives~\cite{ChatterjeeJH:2004,Zielonka:2004}. In Markov decision processes, randomisation can replace memory in general, since randomised positional strategies are enough to play optimally for Muller and Streett objectives~\cite{ChatterjeeAH:2004}. In this thesis, therefore, the strategies that we build are always pure, also in Chapter~\ref{ch:stochastic}, and randomness only appears through the random vertices of the arena. We still need the definition, because a winning or optimal strategy has to be good against every strategy of the opponent, including the randomised ones.
 
-\section{Objectives}\label{sec:games-objectives}
+\subsection{Objectives}\label{sec:games-objectives}
 % TODO: State the parity convention used throughout (min vs max; player
 % names \even / \odd) -- the survey uses min-parity, the parity paper max-parity.
 
-\subsection{Reachability and Safety}
-\subsection{B\"uchi and co-B\"uchi}
-\subsection{Parity}\label{sec:games-parity}
+\subsubsection{Reachability and Safety}
+\subsubsection{B\"uchi and co-B\"uchi}
+\subsubsection{Parity}\label{sec:games-parity}
 % TODO: Figure with the arena of Figure~\ref{fig:arena01} plus priorities
 % (same layout), to show the same arena with a different objective.
-\subsection{Rabin and Streett}
-\subsection{Muller}
-\subsection{Conjunctions and Disjunctions of Objectives}\label{sec:games-conjunctions}
+\subsubsection{Rabin and Streett}
+\subsubsection{Muller}
+\subsubsection{Conjunctions and Disjunctions of Objectives}\label{sec:games-conjunctions}
 % TODO: Generalised B\"uchi and generalised parity.
 
-\subsection{Hierarchy of Objectives}
+\subsubsection{Hierarchy of Objectives}
 % TODO: Figure relating the objectives (reductions between them).
 
-\section{Winning and Determinacy}\label{sec:games-determinacy}
+\subsection{Winning and Determinacy}\label{sec:games-determinacy}
 % TODO: Winning regions, (positional) determinacy. Solving a game; as in
 % local model checking, we decide the winner from a given initial vertex v_0.
 
-\section{Strategy and Computational Complexity}\label{sec:games-complexity}
+\subsection{Strategy and Computational Complexity}\label{sec:games-complexity}
 % TODO: Table: memory required by each player and complexity of deciding the
 % winner, per objective (survey Section 7).
 
-\section{Classical Algorithms}\label{sec:games-algorithms}
+\subsection{Classical Algorithms}\label{sec:games-algorithms}
 % TODO: Attractors, Zielonka's recursive algorithm, (small) progress
 % measures (Jurdzi\'nski; used by the SAT encoding in
 % Section~\ref{sec:cp-heljanko}), strategy improvement, quasi-polynomial
@@ -169,54 +174,55 @@ Example~\ref{exa:randomised} shows that randomisation can replace memory when wi
 
 
 % =============================================================================
-\chapter{Constraint Programming}\label{ch:cp}
+\section{Constraint Programming}\label{sec:cp}
 
-\section{Constraint Satisfaction Problems}\label{sec:cp-csp}
+\subsection{Constraint Satisfaction Problems}\label{sec:cp-csp}
 
-\section{Propagation and Global Constraints}\label{sec:cp-propagation}
+\subsection{Propagation and Global Constraints}\label{sec:cp-propagation}
 
-\section{Lazy Clause Generation}\label{sec:cp-lcg}
+\subsection{Lazy Clause Generation}\label{sec:cp-lcg}
 % TODO: Explanations, nogood learning; Chuffed.
 
-\section{SAT and SAT Modulo Theories}\label{sec:cp-sat}
+\subsection{SAT and SAT Modulo Theories}\label{sec:cp-sat}
 % TODO: CNF, CDCL; SMT and difference logic (needed for
 % Section~\ref{sec:cp-heljanko}).
 
-\section{Modelling Languages and Solvers}\label{sec:cp-minizinc}
+\subsection{Modelling Languages and Solvers}\label{sec:cp-minizinc}
 % TODO: MiniZinc, Chuffed, OR-Tools/SoNar.
-
-\section{Solving Parity Games by a Reduction to SAT}\label{sec:cp-heljanko}
-% Heljanko, Kein\"anen, Lange and Niemel\"a (2012) \cite{Heljanko:2012}.
-% Bridge between Chapter~\ref{ch:games} and Chapter~\ref{ch:encoding}.
-
-\subsection{Winning Strategies as Satisfying Assignments}
-% TODO: Vertex/edge variables S_v, T_{(v,w)}; constraints \Phi_\exists,
-% \Phi_\forall, \Phi_V (paper Sec. 3, "Characterising winning strategies
-% locally").
-
-\subsection{Progress Measures in Difference Logic}
-% TODO: Jurdzi\'nski's progress measures (link to
-% Section~\ref{sec:games-algorithms}); \Phi_A with variables x_p^v over the
-% odd priorities (paper Secs. 4--5).
-
-\subsection{From Difference Logic to SAT}
-% TODO: Bit-blasting the integer variables into a pure CNF encoding
-% (paper Sec. 6).
-
-\subsection{Limitations}
-% TODO: Encoding size (cubic worst case; e.g. >215M clauses for a Steady
-% game with 5,000 vertices); \Phi_A is the bottleneck. Motivates
-% Chapter~\ref{ch:encoding}: keep \Phi_\exists, \Phi_\forall, \Phi_V
-% (strengthened to exactly-one) and replace \Phi_A by a global constraint.
-
-\section{Other Constraint-Based Approaches to Games}\label{sec:cp-games}
-% TODO: CP encodings of progress measures; other SAT/QBF/ASP approaches.
-
 
 % =============================================================================
 \chapter{Encoding Games as Constraint Problems}\label{ch:encoding}
 % Generalises Section 4.1 of the parity paper: everything except the
 % winning-condition constraint is independent of the objective.
+
+\section{Related Work}\label{sec:enc-related}
+\subsection{Solving Parity Games by a Reduction to SAT}\label{sec:cp-heljanko}
+% Heljanko, Kein\"anen, Lange and Niemel\"a (2012) \cite{Heljanko:2012}.
+% Closest previous work: our encoding keeps its strategy constraints and
+% replaces the progress measure (Section~\ref{sec:enc-winning}).
+
+\subsubsection{Winning Strategies as Satisfying Assignments}
+% TODO: Vertex/edge variables S_v, T_{(v,w)}; constraints \Phi_\exists,
+% \Phi_\forall, \Phi_V (paper Sec. 3, "Characterising winning strategies
+% locally").
+
+\subsubsection{Progress Measures in Difference Logic}
+% TODO: Jurdzi\'nski's progress measures (link to
+% Section~\ref{sec:games-algorithms}); \Phi_A with variables x_p^v over the
+% odd priorities (paper Secs. 4--5).
+
+\subsubsection{From Difference Logic to SAT}
+% TODO: Bit-blasting the integer variables into a pure CNF encoding
+% (paper Sec. 6).
+
+\subsubsection{Limitations}
+% TODO: Encoding size (cubic worst case; e.g. >215M clauses for a Steady
+% game with 5,000 vertices); \Phi_A is the bottleneck. Motivates
+% this chapter: keep \Phi_\exists, \Phi_\forall, \Phi_V
+% (strengthened to exactly-one) and replace \Phi_A by a global constraint.
+
+\subsection{Other Constraint-Based Approaches to Games}\label{sec:cp-games}
+% TODO: CP encodings of progress measures; other SAT/QBF/ASP approaches.
 
 \section{Strategies as Edge Selections}\label{sec:enc-variables}
 % TODO: Vertex and edge variables; C_{v_0}, C_player, C_opponent, C_E,
@@ -242,6 +248,10 @@ Example~\ref{exa:randomised} shows that randomisation can replace memory when wi
 % =============================================================================
 \chapter{Objectives with Positional Strategies}\label{ch:positional}
 % Each objective as a specialisation of the cycle condition f in C_NOC.
+
+\section{Related Work}\label{sec:pos-related}
+% TODO: Dedicated algorithms and constraint-based approaches for each
+% objective of this chapter.
 
 \section{Safety}\label{sec:pos-safety}
 % TODO: Unary constraints only: unsafe vertices cannot be selected.
@@ -269,6 +279,10 @@ Example~\ref{exa:randomised} shows that randomisation can replace memory when wi
 % and is the player's objective closed under union (cycle check suffices) or
 % not (SCC-level check needed)?
 
+\section{Related Work}\label{sec:comb-related}
+% TODO: Algorithms for Rabin, Streett, generalised B\"uchi/parity and
+% Muller games (e.g. Chatterjee et al. 2007; Bruy\`ere et al. 2019).
+
 \section{Cycles versus Strongly Connected Sets}\label{sec:comb-union}
 % TODO: Union-closed objectives; why parity/B\"uchi only need cycle checks.
 
@@ -291,6 +305,10 @@ Example~\ref{exa:randomised} shows that randomisation can replace memory when wi
 % Extends Section 6 of the parity paper: side constraints without changing
 % the propagators.
 
+\section{Related Work}\label{sec:side-related}
+% TODO: Energy, mean-payoff and other quantitative objectives combined
+% with \wregular ones.
+
 \section{Energy Conditions}\label{sec:side-energy}
 
 \section{Costs and Resource Bounds}\label{sec:side-costs}
@@ -311,25 +329,27 @@ Example~\ref{exa:randomised} shows that randomisation can replace memory when wi
 % (S_1 = \emptyset or S_2 = \emptyset) gives 1 1/2-player games (MDPs).
 % Transition systems (1-player games) are the deterministic special case.
 
-\section{Classes of Stochastic Games}\label{sec:sto-classes}
+\section{Related Work}\label{sec:sto-related}
+% TODO: MDPs and simple stochastic games; LP/MIP formulations of the
+% Bellman equations (Condon).
+
+\subsection{Classes of Stochastic Games}\label{sec:sto-classes}
 % TODO: Table/figure: 1-player (transition systems), 1 1/2-player (MDPs),
 % 2-player (Chapters 4--7), 2 1/2-player; how each is a special case of
 % the 2 1/2-player game graph G = ((S,E),(S_1,S_2,S_P),\delta).
 
-\section{Winning in Stochastic Games}\label{sec:sto-winning}
+\subsection{Winning in Stochastic Games}\label{sec:sto-winning}
 % TODO: Sure, almost-sure and limit-sure winning (qualitative analysis);
 % values and optimal strategies (quantitative analysis); which notions
 % coincide for each class.
 
+\subsection{\oneandhalf-Player Games: Markov Decision Processes}\label{sec:sto-mdp}
+
+\subsection{\twoandhalf-Player Games: Turn-Based Stochastic Games}\label{sec:sto-tbsg}
+
 \section{Probabilistic Vertices in the Encoding}\label{sec:sto-encoding}
 % TODO: How the encoding of Chapter~\ref{ch:encoding} treats S_P vertices
 % (all successors selected, as for the opponent, plus probabilities).
-
-% -----------------------------------------------------------------------------
-\section{\oneandhalf-Player Games: Markov Decision Processes}\label{sec:sto-mdp}
-
-% -----------------------------------------------------------------------------
-\section{\twoandhalf-Player Games: Turn-Based Stochastic Games}\label{sec:sto-tbsg}
 
 \section{Experimental Evaluation}\label{sec:sto-experiments}
 

@@ -143,6 +143,8 @@
 
 % Chapter heading: "1 Introduction" on one line instead of "Chapter 1\nIntroduction"
 \usepackage{titlesec}
+\setcounter{secnumdepth}{3}  % number subsubsections (used in the Background chapter)
+\setcounter{tocdepth}{3}
 \titleformat{\chapter}[display]
   {\normalfont\bfseries}
   {\huge\chaptertitlename\ \thechapter}
