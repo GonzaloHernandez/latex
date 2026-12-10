@@ -3,7 +3,7 @@
   "version": 2,
   "meta": {
     "created": "2026-12-07T06:38:17.716Z",
-    "modified": "2026-12-07T21:55:55.242Z",
+    "modified": "2026-12-10T05:59:35.445Z",
     "generator": "sonar-arena 0.1.0"
   },
   "domain": {
@@ -27,10 +27,43 @@
   "vertices": [
     { "id": "v1", "x": 160, "y": 280, "type": "odd", "value": "2", "style": { "fontSize": 15 } },
     { "id": "v2", "x": 300, "y": 200, "value": "3", "style": { "fontSize": 15 } },
-    { "id": "v3", "x": 300, "y": 280, "value": "2", "style": { "fontSize": 15 } },
-    { "id": "v4", "x": 440, "y": 280, "type": "odd", "value": "2", "style": { "fontSize": 15 } },
-    { "id": "v5", "x": 160, "y": 380, "value": "2", "style": { "fontSize": 15 } },
-    { "id": "v6", "x": 300, "y": 380, "type": "odd", "value": "3", "style": { "fontSize": 15 } },
+    { "id": "v3", "x": 300, "y": 280, "value": "2", "status": "true", "style": { "fontSize": 15 } },
+    {
+      "id": "v4",
+      "x": 440,
+      "y": 280,
+      "type": "odd",
+      "value": "2",
+      "status": "true",
+      "style": { "fontSize": 15 }
+    },
+    {
+      "id": "v5",
+      "x": 160,
+      "y": 380,
+      "value": "2",
+      "style": {
+        "fontSize": 15,
+        "fill": "#bbe5bd",
+        "stroke": "#206014",
+        "textColor": "#206014",
+        "captionColor": "#206014"
+      }
+    },
+    {
+      "id": "v6",
+      "x": 300,
+      "y": 380,
+      "type": "odd",
+      "value": "3",
+      "style": {
+        "fontSize": 15,
+        "fill": "#bbe5bd",
+        "stroke": "#206014",
+        "textColor": "#206014",
+        "captionColor": "#206014"
+      }
+    },
     { "id": "v7", "x": 440, "y": 380, "value": "2", "style": { "fontSize": 15 } }
   ],
   "edges": [
@@ -38,20 +71,51 @@
     { "id": "e2", "source": "v1", "target": "v3", "style": { "fontSize": 15 } },
     { "id": "e3", "source": "v2", "target": "v3", "style": { "fontSize": 15 } },
     { "id": "e4", "source": "v3", "target": "v1", "style": { "fontSize": 15 } },
-    { "id": "e5", "source": "v3", "target": "v4", "style": { "fontSize": 15 } },
-    { "id": "e6", "source": "v3", "target": "v6", "style": { "fontSize": 15 } },
-    { "id": "e7", "source": "v4", "target": "v3", "style": { "fontSize": 15 } },
-    { "id": "e11", "source": "v5", "target": "v6", "style": { "fontSize": 15 } },
-    { "id": "e8", "source": "v6", "target": "v3", "style": { "fontSize": 15 } },
-    { "id": "e9", "source": "v6", "target": "v5", "style": { "fontSize": 15 } },
+    { "id": "e5", "source": "v3", "target": "v4", "status": "true", "style": { "fontSize": 15 } },
+    { "id": "e6", "source": "v3", "target": "v6", "status": "false", "style": { "fontSize": 15 } },
+    { "id": "e7", "source": "v4", "target": "v3", "status": "true", "style": { "fontSize": 15 } },
+    {
+      "id": "e11",
+      "source": "v5",
+      "target": "v6",
+      "style": { "fontSize": 15, "stroke": "#206014" }
+    },
+    { "id": "e8", "source": "v6", "target": "v3", "status": "false", "style": { "fontSize": 15 } },
+    { "id": "e9", "source": "v6", "target": "v5", "style": { "fontSize": 15, "stroke": "#206014" } },
     { "id": "e10", "source": "v6", "target": "v7", "style": { "fontSize": 15 } },
     { "id": "e12", "source": "v7", "target": "v6", "style": { "fontSize": 15 } }
   ],
+  "layers": [
+    { "id": "graph", "name": "Graph" },
+    { "id": "layer1", "name": "Drawings" }
+  ],
+  "annotations": [
+    {
+      "id": "a2",
+      "layer": "layer1",
+      "kind": "rect",
+      "x": 100,
+      "y": 160,
+      "w": 400,
+      "h": 160,
+      "style": { "stroke": "#e69f00" }
+    },
+    {
+      "id": "a3",
+      "layer": "layer1",
+      "kind": "rect",
+      "x": 100,
+      "y": 340,
+      "w": 400,
+      "h": 80,
+      "style": { "stroke": "#206014" }
+    }
+  ],
   "view": {
-    "vertexText": "$v_{n}$",
+    "vertexText": "{value}",
     "vertexCaption": "$v_{n}$",
     "edgeText": "$e_{n}$",
-    "showVertexCaption": false,
+    "showEdgeText": false,
     "statusStyles": { "false": { "dash": "dashed" } }
   },
   "export": { "format": "dzn" }
