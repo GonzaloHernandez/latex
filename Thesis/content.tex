@@ -142,21 +142,78 @@ However, the strategy does not win every play. The play $v_0 v_1 v_2 v_3 v_2 v_3
 Example~\ref{exa:randomised} shows that randomisation can replace memory when winning with probability~1 is enough, but not when every play has to be won. In the 2-player games of Chapters~\ref{ch:encoding} to~\ref{ch:side}, where a strategy has to win every play, randomisation does not help a player. If a randomised strategy wins every play that it can produce, then the pure strategy that always picks one vertex with positive probability also wins, because all its plays can be produced by the randomised strategy~\cite[Proposition~2]{Chatterjee:2012}. In \twoandhalf-player games, pure positional strategies are also enough to play optimally for reachability and safety objectives~\cite{Condon:1992} and for parity objectives~\cite{ChatterjeeJH:2004,Zielonka:2004}. In Markov decision processes, randomisation can replace memory in general, since randomised positional strategies are enough to play optimally for Muller and Streett objectives~\cite{ChatterjeeAH:2004}. In this thesis, therefore, the strategies that we build are always pure, also in Chapter~\ref{ch:stochastic}, and randomness only appears through the random vertices of the arena. We still need the definition, because a winning or optimal strategy has to be good against every strategy of the opponent, including the randomised ones.
 
 \subsection{Objectives}\label{sec:games-objectives}
-% TODO: State the parity convention used throughout (min vs max; player
-% names \even / \odd) -- the survey uses min-parity, the parity paper max-parity.
 
-\subsubsection{Reachability and Safety}
-\subsubsection{B\"uchi and co-B\"uchi}
+An \emph{objective} is a set of plays $\obj \subseteq \plays$, where $\plays$ is the set of infinite sequences of vertices. Player~\even wins a play $\pi$ if $\pi \in \obj$, and Player~\odd wins it otherwise, that is, the objective of Player~\odd is the complement $\plays \setminus \obj$. Games where the objectives of the two players are complementary are called \emph{zero-sum}, and all the games in this thesis are zero-sum. In this section we present the objectives that we consider, following Chatterjee and Henzinger~\cite{Chatterjee:2012}. They are all \wregular, which means that they can be recognised by an automaton on infinite words. Most of them only look at the vertices that a play visits infinitely often. For a play $\pi$, we write
+\[
+\Inf(\pi) = \{ v \in V \mid \pi_k = v \text{ for infinitely many } k \geq 0 \}.
+\]
+Since the arena is finite, $\Inf(\pi)$ is never empty. For example, the plays of Example~\ref{exa:positional} that follow $f_{\subeven}$ have $\Inf(\pi) = \{v_2, v_3\}$.
+
+\subsubsection{Reachability and Safety}\label{sec:games-reach}
+
+A \emph{reachability} objective is given by a set $T \subseteq V$ of \emph{target} vertices, and it requires that some target is visited:
+\[
+\Reach(T) = \{ \pi \in \plays \mid \pi_k \in T \text{ for some } k \geq 0 \}.
+\]
+A \emph{safety} objective is given by a set $S \subseteq V$ of \emph{safe} vertices, and it requires that only safe vertices are visited:
+\[
+\Safe(S) = \{ \pi \in \plays \mid \pi_k \in S \text{ for all } k \geq 0 \}.
+\]
+The two objectives are dual, since a play avoids the vertices outside $S$ exactly when it does not reach them, that is, $\Safe(S) = \plays \setminus \Reach(V \setminus S)$. If Player~\even has a reachability objective, then Player~\odd has a safety objective, and vice versa. In the arena of Figure~\ref{fig:strategy01}, the positional strategy of Example~\ref{exa:positional} is winning from $v_0$ for both $\Reach(\{v_3\})$ and $\Safe(V \setminus \{v_5\})$, since every play that follows it goes to $v_2$ and then moves between $v_2$ and $v_3$ forever.
+
+\subsubsection{B\"uchi and co-B\"uchi}\label{sec:games-buchi}
+
+A \emph{B\"uchi} objective is given by a set $B \subseteq V$, and it requires that some vertex of $B$ is visited infinitely often. Its dual, the \emph{co-B\"uchi} objective, is given by a set $C \subseteq V$, and it requires that the vertices outside $C$ are visited only finitely often, that is, that from some point on the play stays in $C$:
+\[
+\Buchi(B) = \{ \pi \in \plays \mid \Inf(\pi) \cap B \neq \emptyset \}, \qquad
+\coBuchi(C) = \{ \pi \in \plays \mid \Inf(\pi) \subseteq C \}.
+\]
+As before, $\coBuchi(C) = \plays \setminus \Buchi(V \setminus C)$. B\"uchi objectives generalise reachability objectives: if every target in $T$ is replaced by a vertex with a single edge to itself, then a play reaches $T$ exactly when it visits $T$ infinitely often~\cite{Chatterjee:2012}. In the same way, co-B\"uchi objectives generalise safety objectives.
+
 \subsubsection{Parity}\label{sec:games-parity}
-% TODO: Figure with the arena of Figure~\ref{fig:arena01} plus priorities
-% (same layout), to show the same arena with a different objective.
-\subsubsection{Rabin and Streett}
-\subsubsection{Muller}
-\subsubsection{Conjunctions and Disjunctions of Objectives}\label{sec:games-conjunctions}
-% TODO: Generalised B\"uchi and generalised parity.
 
-\subsubsection{Hierarchy of Objectives}
+A \emph{parity} objective is given by a function $\Omega : V \to \mathbb{N}$ that assigns to each vertex a non-negative integer, called its \emph{priority}. A play is winning for Player~\even if the highest priority that occurs infinitely often is even:
+\[
+\Parity(\Omega) = \{ \pi \in \plays \mid \max\{\Omega(v) \mid v \in \Inf(\pi)\} \text{ is even} \}.
+\]
+Identifying Player~\even with $0$ and Player~\odd with $1$, we say that a priority $q$ \emph{favours} player $\mathsf{x} \in \{\even, \odd\}$ if $q \bmod 2 = \mathsf{x}$. Here we follow the \emph{max-parity} convention of our previous work~\cite{Hernandez:2026:noc}. Chatterjee and Henzinger~\cite{Chatterjee:2012} use the \emph{min-parity} convention, where the lowest priority decides the winner. The two conventions are equivalent, since one can be turned into the other by reversing the order of the priorities, keeping their parity.
+
+The parity objective is closed under complement: the objective of Player~\odd is $\Parity(\Omega + 1)$, where $(\Omega + 1)(v) = \Omega(v) + 1$, so both players have a parity objective. It also generalises the B\"uchi and co-B\"uchi objectives. $\Buchi(B)$ is the parity objective with $\Omega(v) = 2$ for $v \in B$ and $\Omega(v) = 1$ otherwise, and $\coBuchi(C)$ is the parity objective with $\Omega(v) = 0$ for $v \in C$ and $\Omega(v) = 1$ otherwise.
+
+For example, consider the arena of Figure~\ref{fig:parity01}, where $v_1$ and $v_5$ have priority $3$ and the other vertices have priority $2$. The plays of Example~\ref{exa:positional} visit $v_2$ and $v_3$ infinitely often, so the highest priority that they see infinitely often is $2$, and the strategy is winning for Player~\even. If, instead, Player~\even took $e_3$ at $v_2$, Player~\odd could move from $v_0$ to $v_1$ forever, and the play would repeat the cycle $v_0 v_1 v_2$, whose highest priority is $3$.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.45\textwidth]{images/f05-parity}
+    \caption{The arena of Figure~\ref{fig:strategy01} with a parity objective. The number inside each vertex is its priority, and the vertex names are shown below the vertices. The dashed edges $e_3$ and $e_5$ are not chosen by the strategy of Example~\ref{exa:positional}, and the cycle $v_2 v_3$ in orange is the one that the plays repeat forever, with highest priority~$2$.}
+    \label{fig:parity01}
+\end{figure}
+
+\subsubsection{Rabin and Streett}\label{sec:games-rabin}
+
+Rabin and Streett objectives combine several B\"uchi and co-B\"uchi conditions. A \emph{Rabin} objective is given by a set $R = \{(E_1, F_1), \ldots, (E_d, F_d)\}$ of pairs of sets of vertices, called \emph{Rabin pairs}. It requires that for some pair $j$, the vertices of $E_j$ are visited finitely often and some vertex of $F_j$ is visited infinitely often. The complement of a Rabin objective is a \emph{Streett} objective, which requires that for every pair $j$, if some vertex of $F_j$ is visited infinitely often, then some vertex of $E_j$ is also visited infinitely often:
+\begin{align*}
+\Rabin(R) &= \{ \pi \in \plays \mid \exists j \leq d : \Inf(\pi) \cap E_j = \emptyset \text{ and } \Inf(\pi) \cap F_j \neq \emptyset \}, \\
+\Streett(R) &= \{ \pi \in \plays \mid \forall j \leq d : \Inf(\pi) \cap E_j \neq \emptyset \text{ or } \Inf(\pi) \cap F_j = \emptyset \}.
+\end{align*}
+Then $\Streett(R) = \plays \setminus \Rabin(R)$, and if Player~\even has a Rabin objective, Player~\odd has a Streett objective. Streett objectives express \emph{fairness} requirements, such as ``every request that is made infinitely often is granted infinitely often''. Parity objectives are a special case of both, and they are sometimes called \emph{Rabin chain} objectives~\cite{Chatterjee:2012}. For instance, $\Parity(\Omega)$ with priorities $0, \ldots, 2d$ is the Rabin objective with one pair $(E_j, F_j)$ for each even priority $2j$, where $F_j$ contains the vertices with priority $2j$ and $E_j$ the vertices with a higher priority.
+
+\subsubsection{Muller}\label{sec:games-muller}
+
+The most general way to define an objective from $\Inf(\pi)$ is to list the sets that are winning. A \emph{Muller} objective is given by a family $\mathcal{F} \subseteq 2^V$ of sets of vertices, and it requires that the set of vertices visited infinitely often is one of them:
+\[
+\Muller(\mathcal{F}) = \{ \pi \in \plays \mid \Inf(\pi) \in \mathcal{F} \}.
+\]
+Its complement is again a Muller objective, $\Muller(2^V \setminus \mathcal{F})$. All the objectives of this section, except reachability and safety, are Muller objectives, but the family $\mathcal{F}$ can be exponentially larger than the description of the original objective. Muller objectives are often defined over a set of colours instead of the vertices, as in Zielonka's work~\cite{Zielonka:1998}, which gives a more compact description. Every \wregular objective can be turned into a parity objective, by taking the product of the arena with a deterministic parity automaton that recognises the objective~\cite{Chatterjee:2012}. This is one of the reasons why parity games are so important.
+
+\subsubsection{Conjunctions and Disjunctions of Objectives}\label{sec:games-conjunctions}
+
+Specifications often consist of several requirements that must hold at the same time, so we also consider conjunctions of objectives. A \emph{generalised B\"uchi} objective is given by sets $B_1, \ldots, B_k \subseteq V$, and it requires that each of them is visited infinitely often, that is, $\bigcap_{i=1}^{k} \Buchi(B_i)$. The objective of Example~\ref{exa:finite-memory} is the generalised B\"uchi objective $\Buchi(\{v_0\}) \cap \Buchi(\{v_3\})$. In the same way, a \emph{generalised parity} objective is given by priority functions $\Omega_1, \ldots, \Omega_k$, and Player~\even has the conjunction $\bigcap_{i=1}^{k} \Parity(\Omega_i)$, while Player~\odd has the disjunction $\bigcup_{i=1}^{k} \Parity(\Omega_i + 1)$~\cite{Chatterjee:2007}. A Streett objective is also a conjunction, of $d$ conditions of the form ``$F_j$ finitely often or $E_j$ infinitely often'', and a Rabin objective is a disjunction. Unlike parity objectives, these combinations are not closed under complement: the complement of a conjunction is a disjunction, so the two players have objectives of different kinds.
+
+\subsubsection{Hierarchy of Objectives}\label{sec:games-hierarchy}
 % TODO: Figure relating the objectives (reductions between them).
+
+The objectives of this section form a hierarchy. Reachability and safety are special cases of B\"uchi and co-B\"uchi, which are special cases of parity. Parity is a special case of both Rabin and Streett, and these are special cases of Muller. Generalised B\"uchi objectives are Streett objectives, and generalised parity objectives combine several parity objectives in the same way. The more general the objective, the more expressive it is, but also the harder it is to solve the game and the more memory the players may need, as we recall in Section~\ref{sec:games-complexity}.
 
 \subsection{Winning and Determinacy}\label{sec:games-determinacy}
 % TODO: Winning regions, (positional) determinacy. Solving a game; as in
