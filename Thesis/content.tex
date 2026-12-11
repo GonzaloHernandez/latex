@@ -42,7 +42,7 @@ In this chapter we present the background of this thesis. Section~\ref{sec:games
 \section{\Wregular Games}\label{sec:games}
 % Follows Sections 2--7 of Chatterjee and Henzinger (2012).
 
-In this section we introduce the games that we study in this thesis. They are two-player zero-sum games played on a directed graph, where two players move a token along the vertices of the graph forever. This generates an infinite path, and the winner is decided by an \wregular \emph{objective}, a condition on this path such as reaching a set of vertices, avoiding a set of vertices, or visiting a set of vertices infinitely often. We follow the presentation of Chatterjee and Henzinger~\cite{Chatterjee:2012}, restricted to the games that we need. Section~\ref{sec:games-arenas} defines the arenas where the games are played, and Section~\ref{sec:games-strategies} the plays and strategies. Section~\ref{sec:games-objectives} presents the objectives, from reachability and safety to Muller objectives. Finally, Sections~\ref{sec:games-determinacy} and~\ref{sec:games-complexity} recall what is known about determinacy and the complexity of these games, and Section~\ref{sec:games-algorithms} the classical algorithms to solve them.
+In this section we introduce the games that we study in this thesis. They are two-player zero-sum games played on a directed graph, where two players move a token along the vertices of the graph forever. This generates an infinite path, and the winner is decided by an \wregular \emph{objective}, a condition on this path such as reaching a set of vertices, avoiding a set of vertices, or visiting a set of vertices infinitely often. We follow the presentation of Chatterjee and Henzinger~\cite{Chatterjee:2012}, restricted to the games that we need. Section~\ref{sec:games-arenas} defines the arenas where the games are played, and Section~\ref{sec:games-strategies} the plays and strategies. Section~\ref{sec:games-objectives} presents the objectives, from reachability and safety to Muller objectives. Finally, Sections~\ref{sec:games-determinacy} and~\ref{sec:games-complexity} recall what is known about determinacy and the complexity of these games. The classical algorithms to solve them are discussed in the related work of Chapter~\ref{ch:positional} (Section~\ref{sec:games-algorithms}).
 
 \subsection{Arenas}\label{sec:games-arenas}
 
@@ -237,15 +237,34 @@ Consider the parity game of Figure~\ref{fig:parity01}, whose winning regions are
 \end{figure}
 
 \subsection{Strategy and Computational Complexity}\label{sec:games-complexity}
-% TODO: Table: memory required by each player and complexity of deciding the
-% winner, per objective (survey Section 7).
 
-\subsection{Classical Algorithms}\label{sec:games-algorithms}
-% TODO: Attractors, Zielonka's recursive algorithm, (small) progress
-% measures (Jurdzi\'nski; used by the SAT encoding in
-% Section~\ref{sec:cp-heljanko}), strategy improvement, quasi-polynomial
-% algorithms.
+The objectives of Section~\ref{sec:games-objectives} differ in two ways that matter for this thesis: the kind of strategies that the players need to win, and the complexity of deciding the winner. Table~\ref{tab:complexity} summarises both for 2-player games, following Chatterjee and Henzinger~\cite{Chatterjee:2012}. In each row, Player~\even has the objective of the first column and Player~\odd has its complement.
 
+\begin{table}[!htbp]
+    \centering
+    \begin{tabular}{@{}llll@{}}
+        \toprule
+        Objective of Player~\even & Player~\even & Player~\odd & Deciding the winner \\
+        \midrule
+        Reachability, safety      & positional    & positional    & linear time \\
+        B\"uchi, co-B\"uchi       & positional    & positional    & polynomial time \\
+        Parity                    & positional    & positional    & $\mathrm{NP} \cap \mathrm{coNP}$ \\
+        Rabin                     & positional    & finite memory & NP-complete \\
+        Streett                   & finite memory & positional    & coNP-complete \\
+        Generalised B\"uchi       & finite memory & positional    & polynomial time \\
+        Generalised parity        & finite memory & positional    & coNP-complete \\
+        Muller                    & finite memory & finite memory & PSPACE-complete \\
+        \bottomrule
+    \end{tabular}
+    \caption{Strategies needed by each player to win, and complexity of deciding the winner from a given vertex, in 2-player games~\cite{Chatterjee:2012,Chatterjee:2007}.}
+    \label{tab:complexity}
+\end{table}
+
+Reachability and safety games are solved in linear time, by computing the set of vertices from which a player can force the token into a set of vertices, called an \emph{attractor} (Section~\ref{sec:games-algorithms}). B\"uchi and co-B\"uchi games are solved in polynomial time by repeating this computation. Parity games are positionally determined, and a positional strategy can be checked in polynomial time, so deciding the winner is in $\mathrm{NP} \cap \mathrm{coNP}$, and even in $\mathrm{UP} \cap \mathrm{coUP}$~\cite{Jurdziński:1998}. Whether parity games can be solved in polynomial time is still an open problem, and the best known algorithms are quasi-polynomial~\cite{Calude:2017}. Rabin games are NP-complete and, dually, Streett games are coNP-complete~\cite{Chatterjee:2012}, and generalised parity games have the same complexity as Rabin and Streett games~\cite{Chatterjee:2007}. Finally, Muller games are PSPACE-complete~\cite{Chatterjee:2012}.
+
+The table also shows where the memory is needed. In parity games, and in the objectives below it in the hierarchy, both players win with positional strategies. When the objective of a player is a conjunction, such as a Streett, generalised B\"uchi or generalised parity objective, that player may need finite memory, while the opponent, whose objective is a disjunction, still wins with a positional strategy~\cite{Zielonka:1998,Chatterjee:2007}. For generalised B\"uchi objectives with $k$ sets, $k$ memory values are enough, using the round-robin memory of Example~\ref{exa:finite-memory}. In Muller games both players may need memory. The \emph{latest appearance record} of Gurevich and Harrington~\cite{GurevichH:1982}, which remembers the order in which the vertices were last visited, is always enough, but it has $|V|!$ memory values. Dziembowski, Jurdzi\'nski and Walukiewicz~\cite{DziembowskiJW:1997} showed exactly how much memory each Muller objective needs, which can be much less, although it is exponential in the worst case.
+
+These two dimensions organise the rest of this thesis. The argument for the NP upper bound of parity games is also the idea behind our encoding: a positional strategy is a certificate that can be guessed and then checked. In Chapter~\ref{ch:encoding}, the constraint solver guesses the positional strategy and a global constraint checks it. Chapter~\ref{ch:positional} covers the objectives where both players are positional, and Chapter~\ref{ch:combined} covers the objectives where one of the players needs memory, which we handle with the product of Section~\ref{sec:games-finite-memory}, or by encoding the game from the side of the positional player.
 
 % =============================================================================
 \section{Constraint Programming}\label{sec:cp}
@@ -324,8 +343,26 @@ Consider the parity game of Figure~\ref{fig:parity01}, whose winning regions are
 % Each objective as a specialisation of the cycle condition f in C_NOC.
 
 \section{Related Work}\label{sec:pos-related}
-% TODO: Dedicated algorithms and constraint-based approaches for each
-% objective of this chapter.
+
+\subsection{Classical Algorithms}\label{sec:games-algorithms}
+
+Most algorithms for solving games on graphs are built on the \emph{attractor}. Given a set of vertices $U \subseteq V$, the attractor of $U$ for Player~\even, $\Attr_{\subeven}(U)$, is the set of vertices from which Player~\even can force the token to reach $U$, whatever Player~\odd does. It is computed by starting from $U$ and adding, repeatedly, every vertex of Player~\even that has an edge into the current set, and every vertex of Player~\odd whose edges all go into the current set, until nothing changes. The attractor for Player~\odd is defined in the same way. This computation goes back to McNaughton~\cite{McNaughton:1993}, who used it in his algorithm for Muller games, and Zielonka~\cite{Zielonka:1998} made it the basic tool of his analysis of games on finitely coloured graphs, together with \emph{attractor strategies}, which are positional strategies that force the token into $U$. With a breadth-first search on the reversed edges, the attractor is computed in time $O(|V| + |E|)$~\cite{FriedmannL:2009}, and it solves reachability and safety games directly: $\Attr_{\subeven}(T)$ is the winning region of Player~\even for $\Reach(T)$. B\"uchi and co-B\"uchi games are solved by computing attractors repeatedly.
+
+For example, in the arena of Figure~\ref{fig:strategy01} with target $T = \{v_3\}$, the attractor for Player~\even first adds $v_2$, which has the edge $e_4$ into $T$, then $v_1$, whose only edge goes to $v_2$, then $v_0$, whose two edges go to $v_1$ and $v_2$, and finally $v_5$ cannot be added, since Player~\odd can move to $v_4$ or $v_6$, and these two vertices only reach $v_5$. Therefore $\Attr_{\subeven}(\{v_3\}) = \{v_0, v_1, v_2, v_3\}$.
+
+% TODO: Zielonka's recursive algorithm~\cite{Zielonka:1998}, based on
+% McNaughton~\cite{McNaughton:1993}; progress measures, introduced by
+% Klarlund and Kozen~\cite{KlarlundK:1991,Klarlund:1991,Klarlund:1994}
+% (signatures: Streett and Emerson~\cite{StreettE:1989}, for games
+% Walukiewicz~\cite{Walukiewicz:1996}), and small progress measures with
+% the lifting algorithm~\cite{Jurdziński:2000} (also used by the SAT
+% encoding of Section~\ref{sec:cp-heljanko}); strategy improvement~\cite{VogeJ:2000};
+% priority promotion~\cite{Benerecetti:2016}; quasi-polynomial
+% algorithms~\cite{Calude:2017,JurdzinskiLazic:2017,Parys:2019}; solvers
+% in practice: PGSolver~\cite{FriedmannL:2009} and Oink~\cite{vanDijk:2018}.
+
+\subsection{Constraint-Based Approaches}\label{sec:pos-related-cp}
+% TODO: Constraint-based approaches for each objective of this chapter.
 
 \section{Safety}\label{sec:pos-safety}
 % TODO: Unary constraints only: unsafe vertices cannot be selected.
