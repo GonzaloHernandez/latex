@@ -25,6 +25,7 @@
 % =============================================================================
 
 \usepackage[a4paper, margin=16mm, includehead, includefoot]{geometry}
+\usepackage{amsthm}  % theorem and proof environments; must come before newtxmath
 \usepackage[xcharter]{newtxmath}  % Charter-style maths, matching the body font
 \usepackage{fontspec}
 
@@ -84,6 +85,8 @@
 
 % --- Mathematics ---
 \usepackage{mathtools}
+\usepackage{algorithm}
+\usepackage[noend]{algorithmic}
 % amssymb/amsfonts symbols are provided by newtxmath (loading them again clashes)
 
 % --- Links and URLs ---

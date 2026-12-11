@@ -285,57 +285,246 @@ These two dimensions organise the rest of this thesis. The argument for the NP u
 
 % =============================================================================
 \chapter{Encoding Games as Constraint Problems}\label{ch:encoding}
-% Generalises Section 4.1 of the parity paper: everything except the
-% winning-condition constraint is independent of the objective.
 
+In this chapter we encode a game as a Constraint Satisfaction Problem (CSP) whose solutions are positional winning strategies. The encoding generalises the one of our previous work on parity games~\cite{Hernandez:2026:noc}. There, the model has two parts: a set of constraints that describe a positional strategy of one player, and a global constraint that checks the parity condition on that strategy. The first part does not depend on the objective, and in this chapter we present it for every objective, with the winning condition as a parameter. Chapters~\ref{ch:positional} and~\ref{ch:combined} then give the winning-condition constraint and its propagators for each objective.
+
+Section~\ref{sec:enc-related} reviews the SAT encoding of parity games that our model builds on. Section~\ref{sec:enc-variables} presents the variables and the constraints that describe a strategy, Section~\ref{sec:enc-winning} the winning-condition constraint, and Section~\ref{sec:enc-correctness} proves that the encoding is correct whenever the player has positional winning strategies. The remaining sections present the parts of the approach that are also independent of the objective: solving the game from both players' perspectives (Section~\ref{sec:enc-duality}), an alternative integer formulation (Section~\ref{sec:enc-formulations}), a branching strategy (Section~\ref{sec:enc-search}), and the extraction of individual winning plays (Section~\ref{sec:enc-plays}).
+
+% =============================================================================
 \section{Related Work}\label{sec:enc-related}
+
 \subsection{Solving Parity Games by a Reduction to SAT}\label{sec:cp-heljanko}
-% Heljanko, Kein\"anen, Lange and Niemel\"a (2012) \cite{Heljanko:2012}.
-% Closest previous work: our encoding keeps its strategy constraints and
-% replaces the progress measure (Section~\ref{sec:enc-winning}).
+
+Besides dedicated algorithms (Section~\ref{sec:games-algorithms}), a game can be encoded into a constraint formalism and handed to an off-the-shelf solver. Heljanko, Kein\"anen, Lange and Niemel\"a~\cite{Heljanko:2012} propose such an encoding for parity games, first into difference logic, which is supported by Satisfiability Modulo Theories (SMT) solvers, and then into propositional logic, which can be solved by SAT solvers. Our encoding keeps the first part of their model and replaces the second one, so we present it in some detail.
 
 \subsubsection{Winning Strategies as Satisfying Assignments}
-% TODO: Vertex/edge variables S_v, T_{(v,w)}; constraints \Phi_\exists,
-% \Phi_\forall, \Phi_V (paper Sec. 3, "Characterising winning strategies
-% locally").
+
+The encoding is based on the following observation. Player~\even wins from $v_0$ if and only if Player~\even can select at least one outgoing edge at each of its vertices such that every infinite path from $v_0$ that uses only selected edges at the vertices of Player~\even is won by Player~\even. The encoding constructs a formula that is satisfiable if and only if Player~\even wins from $v_0$, and, by determinacy, it is unsatisfiable if and only if Player~\odd wins.
+
+The encoding introduces Boolean variables $S_v$ for every $v \in V$ and $T_{(v,w)}$ for every $(v, w) \in E$. Together, they describe a strategy for Player~\even: $S_v$ holds if $v$ is reached from $v_0$, and $T_{(v,w)}$ holds if the edge $(v,w)$ may be taken. Besides the unit clause $S_{v_0}$, the structural part of the condition above is captured by the following formulas, which are easily brought into CNF:
+\begin{itemize}
+    \item [$\Phi_\exists =$] $\bigwedge_{v \in V_{\subeven}} (S_v \rightarrow \bigvee_{w \in vE} T_{(v,w)})$
+    \item [$\Phi_\forall =$] $\bigwedge_{v \in V_{\subodd}} (S_v \rightarrow \bigwedge_{w \in vE} T_{(v,w)})$
+    \item [$\Phi_V =$] $\bigwedge_{w \in V, w \neq v_0} \left( \left(\bigvee_{v \in Ew} T_{(v,w)}\right) \rightarrow S_w \right)$
+\end{itemize}
+$\Phi_\exists$ requires every reached vertex of Player~\even to take at least one of its outgoing edges, $\Phi_\forall$ requires every reached vertex of Player~\odd to allow all of its outgoing edges, and $\Phi_V$ marks the target of every selected edge as reached. Note that $\Phi_\exists$ allows Player~\even to select several edges at the same vertex, so a satisfying assignment can describe several positional strategies at once~\cite{Heljanko:2012}.
 
 \subsubsection{Progress Measures in Difference Logic}
-% TODO: Jurdzi\'nski's progress measures (link to
-% Section~\ref{sec:games-algorithms}); \Phi_A with variables x_p^v over the
-% odd priorities (paper Secs. 4--5).
+
+The remaining condition, that every infinite path in the selected subgraph satisfies the parity condition, is harder to express, since it is a property of infinite paths. Heljanko et al.~\cite{Heljanko:2012} encode it locally with a \emph{progress measure}, a labelling of the vertices with integers whose local consistency along every edge guarantees the global property. Progress measures were introduced by Klarlund and Kozen~\cite{KlarlundK:1991,Klarlund:1991}, and Jurdzi\'nski~\cite{Jurdziński:2000} bounded their values in parity games and used them to solve these games.
+
+Let $\mathit{Odd}(\arena) = \{ p\in {\mathbb N} \mid p \text{ is odd and } \Omega(v) = p \text{ for some } v \in V \}$ be the set of odd priorities that occur in the arena. For every $v \in V$ and every $p \in \mathit{Odd}(\arena)$, a variable $x_p^v$ is introduced. Along every selected edge $(v,w)$, the counters of the odd priorities above $\Omega(w)$ must not increase, and if $\Omega(w)$ is itself odd, its own counter must strictly decrease. On a cycle whose highest priority $p$ is odd, the counter of $p$ would therefore have to decrease strictly at least once and never increase, which is impossible. Cycles whose highest priority is even are not ruled out, since the counters of the smaller odd priorities are unconstrained on the edge that enters the vertex of highest priority. Formally, the progress measure constraints~\cite{Heljanko:2012,Cotton:2004} are $\Phi_A = \bigwedge_{(v,w) \in E} \left(T_{(v,w)} \rightarrow \Psi_{(v,w)}\right)$, where $\mathit{Odd}^{>p} = \{ q \in \mathit{Odd}(\arena) \mid q > p \}$ and
+\[
+\Psi_{(v,w)} =
+\begin{cases}
+\bigwedge_{p \in \mathit{Odd}^{>\Omega(w)}} (x_p^v \geq x_p^w) & \text{if } \Omega(w) \text{ is even,} \\
+(x_{\Omega(w)}^v > x_{\Omega(w)}^w) \land \bigwedge_{p \in \mathit{Odd}^{>\Omega(w)}} (x_p^v \geq x_p^w) & \text{if } \Omega(w) \text{ is odd}.
+\end{cases}
+\]
+These constraints are instances of \emph{difference logic}, so an SMT solver can decide the satisfiability of $S_{v_0} \wedge \Phi_{\exists} \wedge \Phi_{\forall} \wedge \Phi_V \wedge \Phi_A$, and with it whether Player~\even wins from $v_0$.
 
 \subsubsection{From Difference Logic to SAT}
-% TODO: Bit-blasting the integer variables into a pure CNF encoding
-% (paper Sec. 6).
+
+The difference logic constraints can also be translated into propositional logic, which is how Heljanko et al.~\cite{Heljanko:2012} solve the encoding. The value of each variable $x_p^v$ can be bounded by the number of vertices with priority $p$, so it is represented in binary with $\lceil \log(|V_p| + 1) \rceil$ Boolean variables, where $V_p$ is the set of vertices with priority $p$. The comparisons $x_p^v \geq x_p^w$ and $x_p^v > x_p^w$ are then replaced by formulas that compare the two numbers bit by bit, from the most significant bit down. The resulting formula has size $O(|E| \cdot \frac{p_{\max}}{2} \cdot \log |V|)$, where $p_{\max}$ is the highest odd priority, and it can be brought into CNF without additional variables.
 
 \subsubsection{Limitations}
-% TODO: Encoding size (cubic worst case; e.g. >215M clauses for a Steady
-% game with 5,000 vertices); \Phi_A is the bottleneck. Motivates
-% this chapter: keep \Phi_\exists, \Phi_\forall, \Phi_V
-% (strengthened to exactly-one) and replace \Phi_A by a global constraint.
+
+Although the encoding is polynomial, the resulting formulas are often prohibitively large: the encoding of a steady game with 5,000 vertices, for example, contains more than 215 million clauses. Encodings of this size are common in practice, even when the set $\mathit{Odd}(\arena)$ is small. The progress measure constraints $\Phi_A$ are the main obstacle to the scalability of this approach. Our encoding keeps the constraints $\Phi_\exists$, $\Phi_\forall$ and $\Phi_V$, strengthens $\Phi_\exists$ so that every solution describes a single positional strategy, and replaces $\Phi_A$ by a global constraint that reasons directly about the cycles of the selected subgraph.
 
 \subsection{Other Constraint-Based Approaches to Games}\label{sec:cp-games}
-% TODO: CP encodings of progress measures; other SAT/QBF/ASP approaches.
+% TODO: CP and SMT encodings of the progress measure (compared in our
+% experiments); other SAT/QBF/ASP approaches.
 
+% =============================================================================
 \section{Strategies as Edge Selections}\label{sec:enc-variables}
-% TODO: Vertex and edge variables; C_{v_0}, C_player, C_opponent, C_E,
-% and how they relate to \Phi_\exists, \Phi_\forall, \Phi_V of
-% Section~\ref{sec:cp-heljanko}.
 
+Let $\player \in \{ \even, \odd \}$ be a player and $\opponent$ its opponent. We describe a positional strategy of player $\player$ with Boolean variables for the vertices and edges of the arena, as in the encoding of Section~\ref{sec:cp-heljanko}. A variable $\mathcal{V}_v$ for each vertex $v \in V$ indicates that $v$ is \emph{active}, that is, reached from $v_0$, and a variable $\mathcal{E}_e$ for each edge $e \in E$ indicates that $e$ is selected. We write $\mathcal{E}_{(v,w)}$ and $\mathcal{E}_e$ interchangeably for the variable of an edge $e = (v,w)$, and, when the vertices and edges of an arena are numbered as in Figure~\ref{fig:strategy01}, $\mathcal{V}_i$ for $\mathcal{V}_{v_i}$ and $\mathcal{E}_i$ for $\mathcal{E}_{e_i}$. The strategy is described by four constraints:
+\begin{itemize}
+    \item [$\mathcal{C}_{v_0}$ :] $\mathcal{V}_{v_0} = \top$
+    \item [$\mathcal{C}_{\player}$ :] $\bigwedge_{v \in V_{\player}} (\mathcal{V}_v \rightarrow (\sum_{w \in vE} \mathcal{E}_{(v,w)}= 1))$
+    \item [$\mathcal{C}_{\opponent}$ :] $\bigwedge_{v \in V_{\opponent}} (\mathcal{V}_v \rightarrow \bigwedge_{w \in vE} \mathcal{E}_{(v,w)})$
+    \item [$\mathcal{C}_{\!E}$ :] $\bigwedge_{w \in V, w \neq v_0} ((\bigvee_{v \in Ew} \mathcal{E}_{(v,w)}) \rightarrow \mathcal{V}_w)$
+\end{itemize}
+Constraints $\mathcal{C}_{v_0}$, $\mathcal{C}_{\opponent}$ and $\mathcal{C}_{\!E}$ directly correspond to $S_{v_0}$, $\Phi_\forall$ and $\Phi_V$ in the encoding of Heljanko et al. We have strengthened $\Phi_\exists$ into $\mathcal{C}_{\player}$, which requires \emph{exactly one} outgoing edge to be selected at each active vertex of player $\player$, so that every solution describes a single positional strategy. Moreover, the model is parametrised by the player, so it can be built for Player~\even or for Player~\odd.
+
+For a complete assignment $\sigma$ of the variables, let $A_\sigma = \{ e \in E \mid \sigma(\mathcal{E}_e) = \top\}$ be the set of \emph{active} edges, and $G_\sigma = (V, A_\sigma)$ the \emph{active graph}. If $\sigma$ satisfies the four constraints, then $G_\sigma$ is the arena of Section~\ref{sec:games-positional} for a positional strategy of player $\player$, restricted to the vertices reachable from $v_0$. The plays from $v_0$ that follow this strategy are therefore exactly the infinite paths from $v_0$ in $G_\sigma$.
+
+\begin{example}\label{exa:csp-strategy}
+Consider the arena of Figure~\ref{fig:strategy01} and $\player = \even$. The positional strategy of Example~\ref{exa:positional} corresponds to the assignment with $\mathcal{V}_0 = \mathcal{V}_1 = \mathcal{V}_2 = \mathcal{V}_3 = \top$, $\mathcal{E}_0 = \mathcal{E}_1 = \mathcal{E}_2 = \mathcal{E}_4 = \mathcal{E}_6 = \top$, and $\bot$ for all other variables (Figure~\ref{fig:csp01}). Vertex $v_0$ belongs to Player~\odd, so $\mathcal{C}_{\opponent}$ selects both $e_0$ and $e_1$, and $\mathcal{C}_{\!E}$ activates $v_1$ and $v_2$. At $v_1$ and $v_2$, $\mathcal{C}_{\player}$ selects exactly one edge, $e_2$ and $e_4$, and the vertices $v_4$, $v_5$ and $v_6$ stay inactive, since no selected edge reaches them.
+\end{example}
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.45\textwidth]{images/f07-active-graph}
+    \caption{The active graph $G_\sigma$ of the assignment of Example~\ref{exa:csp-strategy}. Inactive vertices and edges are grey and dashed.}
+    \label{fig:csp01}
+\end{figure}
+
+% =============================================================================
 \section{The Winning-Condition Constraint}\label{sec:enc-winning}
-% TODO: The objective as a parameter: a constraint over the strategy graph.
 
+The constraints of Section~\ref{sec:enc-variables} do not say anything about the objective, so they accept every positional strategy of player $\player$. To keep only the winning ones, we add a constraint on the active graph. Let $\obj_{\player}$ be the objective of player $\player$, that is, $\obj_{\subeven} = \obj$ and $\obj_{\subodd} = \plays \setminus \obj$. The \emph{winning-condition constraint} $\Cwin(\obj_{\player})$ holds for a complete assignment $\sigma$ if every infinite path from $v_0$ in $G_\sigma$ belongs to $\obj_{\player}$.
+
+\begin{definition}\label{def:csp}
+Given an arena $\arena$, an initial vertex $v_0$, an objective $\obj$ and a player $\player$, the CSP $\CSP_{\player} = (\mathcal{X}, \mathcal{D}, \mathcal{C})$ has the Boolean variables $\mathcal{X} = (\mathcal{V}_v)_{v \in V} \cup (\mathcal{E}_e)_{e \in E}$, with domain $\mathcal{D} = \{\bot,\top\}$, and the constraints $\mathcal{C} = \{\mathcal{C}_{v_0}, \mathcal{C}_{\player}, \mathcal{C}_{\opponent}, \mathcal{C}_{\!E}, \Cwin(\obj_{\player})\}$.
+\end{definition}
+
+Defined in this way, $\Cwin$ is a property of infinite paths, which a solver cannot check directly. For each objective, we therefore give an equivalent condition on the finite structure of $G_\sigma$, and a propagator that enforces it. For safety objectives, the condition is that no unsafe vertex is active, which only needs unary constraints. For reachability, B\"uchi and co-B\"uchi objectives, it is a condition on the cycles of $G_\sigma$ that are reachable from $v_0$ (Chapter~\ref{ch:positional}). For parity objectives, it is the \nooppc constraint $\mathcal{C}_{\noc}$ of our previous work~\cite{Hernandez:2026:noc}, which forbids every cycle reachable from $v_0$ whose highest priority favours the opponent (Section~\ref{sec:pos-parity}). For Rabin and the other objectives of Chapter~\ref{ch:combined}, cycles are no longer enough, and the condition is on the strongly connected sets of $G_\sigma$.
+
+For example, with the parity objective of Figure~\ref{fig:parity01}, the assignment of Example~\ref{exa:csp-strategy} satisfies $\Cwin(\obj_{\subeven})$, since the only cycle of $G_\sigma$ is $v_2 v_3 v_2$, whose highest priority is $2$. If, instead, the assignment selected $e_3$ at $v_2$, the active graph would contain the cycle $v_0 v_1 v_2 v_0$, whose highest priority is $3$, and $\Cwin(\obj_{\subeven})$ would be violated.
+
+% =============================================================================
 \section{Correctness}\label{sec:enc-correctness}
-% TODO: Generic soundness/completeness theorem assuming positional
-% determinacy for the encoded player.
 
+We now show that the encoding is correct for every objective where the player can win with positional strategies. The proof follows the one of our previous work for parity games, but it does not depend on the objective.
+
+\begin{theorem}[Soundness and completeness of the encoding]\label{thm:encoding}
+Let $\arena$ be an arena, $v_0$ an initial vertex, $\obj$ an objective and $\player$ a player. Every solution of $\CSP_{\player}$ defines a positional winning strategy for $\player$ from $v_0$. Conversely, if $\player$ has a positional winning strategy from $v_0$, then $\CSP_{\player}$ is satisfiable.
+\end{theorem}
+
+\begin{proof}
+\emph{Soundness.} Let $\sigma$ be a solution of $\CSP_{\player}$. Let $f_{\player}(v)$ be the unique active successor of each active $v \in V_{\player}$ (by $\mathcal{C}_{\player}$), and an arbitrary successor otherwise. Consider any play $\pi$ from $v_0$ that follows $f_{\player}$, whatever the opponent does. By $\mathcal{C}_{v_0}$, $\pi_0$ is active. If $\pi_i$ is active, then the edge $(\pi_i, \pi_{i+1})$ is active, by $\mathcal{C}_{\player}$ if $\pi_i \in V_{\player}$ and by $\mathcal{C}_{\opponent}$ otherwise, and $\pi_{i+1}$ is active by $\mathcal{C}_{\!E}$. Hence $\pi$ is an infinite path from $v_0$ in $G_\sigma$, and by $\Cwin(\obj_{\player})$ it belongs to $\obj_{\player}$. Therefore $f_{\player}$ is a positional winning strategy for $\player$ from $v_0$.
+
+\emph{Completeness.} Let $f_{\player}$ be a positional winning strategy for $\player$ from $v_0$. Let $E_f = \{(v, f_{\player}(v)) \mid v \in V_{\player}\} \cup \{(v,w) \in E \mid v \in V_{\opponent}\}$, let $R$ be the set of vertices reachable from $v_0$ in $(V, E_f)$, and let $\sigma$ activate exactly the vertices of $R$ and the edges of $E_f$ whose source is in $R$. Then $\mathcal{C}_{v_0}$, $\mathcal{C}_{\player}$, $\mathcal{C}_{\opponent}$ and $\mathcal{C}_{\!E}$ hold by construction. Let $\pi$ be an infinite path from $v_0$ in $G_\sigma$. At every vertex of $V_{\player}$, $\pi$ follows $f_{\player}$, and at every vertex of $V_{\opponent}$, it takes some edge of the arena. The opponent strategy that makes, after each history $\pi_0 \ldots \pi_i$ with $\pi_i \in V_{\opponent}$, the move to $\pi_{i+1}$ therefore produces $\pi$ together with $f_{\player}$. Since $f_{\player}$ is winning against every strategy of the opponent, $\pi \in \obj_{\player}$, so $\sigma$ satisfies $\Cwin(\obj_{\player})$ and is a solution of $\CSP_{\player}$.
+\end{proof}
+
+Note that the opponent strategy in the completeness proof may need memory, since the same vertex can appear several times in $\pi$ with different successors. This is why $\Cwin$ is defined over all infinite paths of $G_\sigma$, and not only over the plays of positional strategies of the opponent. The theorem gives a complete decision procedure for player $\player$ when every winning strategy can be replaced by a positional one.
+
+\begin{corollary}\label{cor:positional}
+If player $\player$ has a positional winning strategy from $v_0$ whenever it has a winning strategy from $v_0$, then $\CSP_{\player}$ is satisfiable if and only if $\player$ wins from $v_0$.
+\end{corollary}
+
+By Section~\ref{sec:games-complexity}, the condition of Corollary~\ref{cor:positional} holds for both players in reachability, safety, B\"uchi, co-B\"uchi and parity games, and only for the Rabin player in Rabin games. For a player that may need memory, such as the Streett player, $\CSP_{\player}$ is still sound, but it can be unsatisfiable although the player wins. In Chapter~\ref{ch:combined} we recover completeness with the product of the arena with a memory (Section~\ref{sec:games-finite-memory}), or by building the CSP of the opponent.
+
+% =============================================================================
 \section{Solving from Both Players' Perspectives}\label{sec:enc-duality}
 
+When both players have positional winning strategies, the two CSPs give complementary answers.
+
+\begin{corollary}[Duality]\label{cor:duality}
+If the game is positionally determined, then exactly one of $\CSP_{\even}$ and $\CSP_{\odd}$ is satisfiable. In particular, unsatisfiability of $\CSP_{\player}$ proves that $\opponent$ has a winning strategy from $v_0$.
+\end{corollary}
+
+\begin{proof}
+By determinacy (Section~\ref{sec:games-determinacy}), exactly one player wins from $v_0$, and since the game is positionally determined, that player has a positional winning strategy. The claim follows from Corollary~\ref{cor:positional}.
+\end{proof}
+
+How hard a game is for our approach can depend strongly on the perspective from which it is solved. From the perspective of $\player$, every choice of $\player$ that violates $\Cwin(\obj_{\player})$ leads to a conflict, and once all choices of $\player$ at some vertex have been refuted, the model is unsatisfiable, which proves that $\opponent$ wins. Finding a winning strategy and refuting one need not cost the same on a particular instance, and in our experiments on parity games the faster search is often the one that fails (Section~\ref{sec:pos-experiments}). We therefore solve $\CSP_{\even}$ and $\CSP_{\odd}$ in parallel and stop as soon as one of them terminates. By Corollary~\ref{cor:duality}, either answer, satisfiable or unsatisfiable, identifies the winner.
+
+% =============================================================================
 \section{Boolean and Integer Formulations}\label{sec:enc-formulations}
 
+The Boolean formulation of Definition~\ref{def:csp} can be implemented directly in SAT solvers, where $\mathcal{C}_{v_0}$, $\mathcal{C}_{\player}$, $\mathcal{C}_{\opponent}$ and $\mathcal{C}_{\!E}$ are naturally expressed as clauses, and modern SAT solvers such as CaDiCaL provide external propagator interfaces to implement $\Cwin$~\cite{Fazekas:2023}. CP solvers, however, work natively with integer variables, and many of their filtering algorithms, such as bounds consistency, are designed for them. We therefore also consider an integer formulation, in which the choice of player $\player$ at a vertex is a single integer variable rather than a set of Boolean edge variables.
+
+Each vertex $v \in V$ has a single integer variable $\mathcal{V}_v$ with domain
+\[
+\mathcal{D}_{\mathbb{Z}}(v) =
+\begin{cases}
+    \{0, \dots, d_v\} & \text{if } v \in V_{\player}, \\
+    \{0, 1\} & \text{if } v \in V_{\opponent},
+\end{cases}
+\]
+where $d_v = |vE|$ is the out-degree of $v$. For each vertex $v$, we fix an arbitrary order on its successors and write $vE[i]$ for the $i$-th one, so that $vE = \{vE[1], \dots, vE[d_v]\}$. The value $0$ means that $v$ is inactive. For a vertex of player $\player$, a value $i > 0$ means that $v$ is active and that the edge $(v, vE[i])$ is selected, and for a vertex of the opponent, the value $1$ means that $v$ is active and that all its outgoing edges are selected. Vertex activation and edge selection thus become a single decision, and the number of variables drops from $|V| + |E|$ to $|V|$, although each vertex $v$ of player $\player$ now has a domain of $d_v + 1$ values.
+
+The integer encoding eliminates the edge variables. Constraint $\mathcal{C}_{\player}$ of the Boolean formulation is subsumed by the domains, and $\mathcal{C}_{\!E}$ is folded into the constraints of the two players:
+\begin{itemize}
+    \item [$\mathcal{C}_{v_0}$ :] $\mathcal{V}_{v_0} > 0$
+    \item [$\mathcal{C}_{\player}$ :] $\bigwedge_{v \in V_{\player}} \bigwedge_{i=1}^{d_v} \left( (\mathcal{V}_v = i) \rightarrow (\mathcal{V}_{vE[i]} > 0) \right)$
+    \item [$\mathcal{C}_{\opponent}$ :] $\bigwedge_{v \in V_{\opponent}} \left( \mathcal{V}_v > 0 \rightarrow \bigwedge_{w \in vE} \mathcal{V}_w > 0 \right)$
+\end{itemize}
+The active graph and the winning-condition constraint are defined as before, where an edge $(v,w)$ is active if
+\[
+\mathit{Active}(v, w) \equiv
+\begin{cases}
+    \mathcal{V}_v = \mathit{idx}_v(w) & \text{if } v \in V_{\player}, \\
+    \mathcal{V}_v > 0 & \text{if } v \in V_{\opponent},
+\end{cases}
+\]
+and $\mathit{idx}_v(w) \in \{1, \dots, d_v\}$ is the index of the successor $w$ in $vE$, so that $vE[\mathit{idx}_v(w)] = w$.
+
+\begin{example}\label{exa:csp-integer}
+In the integer formulation, the strategy of Example~\ref{exa:csp-strategy} is described by four vertex variables instead of nine Boolean variables (Figure~\ref{fig:csp02}). With the order of successors of Figure~\ref{fig:csp02}, where $v_2$ reaches $v_0$ with index $1$ and $v_3$ with index $2$, the assignment is
+\[
+    \mathcal{V}_0 = 1, \quad \mathcal{V}_1 = 1, \quad \mathcal{V}_2 = 2, \quad \mathcal{V}_3 = 1,
+\]
+and $\mathcal{V}_4 = \mathcal{V}_5 = \mathcal{V}_6 = 0$. Since $v_0$ is a vertex of the opponent, $\mathcal{V}_0 = 1$ activates both of its outgoing edges, while $\mathcal{V}_2 = 2$ selects the edge $e_4$ to $v_3$.
+\end{example}
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.45\textwidth]{images/f08-active-graph-int}
+    \caption{Integer representation of the assignment of Example~\ref{exa:csp-integer}. The blue number on each edge $(v,w)$ is the index of $w$ in $vE$, and for a vertex $v$ of player $\player$, the value $\mathcal{V}_v = i$ selects the successor $vE[i]$. Inactive vertices and edges are grey and dashed.}
+    \label{fig:csp02}
+\end{figure}
+
+The integer model needs fewer variables, at the price of larger domains. The number of search decisions, however, is essentially the same in both models: in each, the decisions are the choices of player $\player$, and the remaining assignments follow by propagation. The propagators of Chapters~\ref{ch:positional} and~\ref{ch:combined} are presented for the Boolean formulation and adapted to the integer one, and Section~\ref{sec:pos-experiments} compares the two formulations experimentally.
+
+% =============================================================================
 \section{Search Strategies}\label{sec:enc-search}
 
+General-purpose search heuristics, such as VSIDS or $\mathit{dom}/\mathit{wdeg}$, may branch on any unassigned variable. In our model, many of these decisions concern vertices that the strategy under construction does not reach, or vertices of the opponent, where there is nothing to choose. Our branching strategy, \nocbrancher, branches only on the choices of player $\player$ at vertices that are already active. It does not depend on the objective, so we use it with every winning-condition constraint.
+
+The opponent makes no choices in our model. Once a vertex of $\opponent$ is active, constraint $\mathcal{C}_{\opponent}$ makes all of its outgoing edges active, so the solver never needs to branch on it. \nocbrancher stops making decisions as soon as every active vertex of player $\player$ has a selected outgoing edge.
+
+\nocbrancher selects its decisions by following the strategy outward from $v_0$. In the Boolean formulation (Algorithm~\ref{alg:brancher-bool}), an edge variable $\mathcal{E}_e$ with $e = (v, w)$ is eligible for branching only if $v$ is a vertex of player $\player$ that is already active ($\mathcal{V}_v = \top$), and the brancher returns the first such edge that is still unfixed. Edges of vertices that have not been reached are never chosen. In the integer formulation (Algorithm~\ref{alg:brancher-int}), the brancher returns the first unfixed variable $\mathcal{V}_v$ of a vertex of player $\player$ whose value $0$ has already been removed by propagation, that is, of a vertex that is known to be active. Fixing $\mathcal{V}_v$ selects a successor, which propagation activates before the next decision. When \nocbrancher returns $\text{null}$, the variables that remain unfixed belong to vertices that the strategy under construction does not reach, and the solver's default brancher assigns them $\bot$ (respectively $0$). \nocbrancher assigns $\top$ to the chosen edge variable in the Boolean formulation, and the smallest remaining successor index to the chosen vertex variable in the integer formulation.
+
+\begin{algorithm}[!htbp]
+\small
+\caption{\nocbrancherbool}
+\textbf{Input}: Game graph $G$, vertex variables $\mathcal{V}$, edge variables $\mathcal{E}$, target player $\player$ \\
+\textbf{Output}: Decision variable $\mathcal{E}_e$ to branch on, or $\text{null}$ if finished
+\begin{algorithmic}[1]
+    \FOR{$v \in V$}
+        \IF{$\mathit{owner}(v) = \player \textbf{ and } \mathit{isFixed}(\mathcal{V}_v) \textbf{ and } \mathcal{V}_v = \top$}
+            \FOR{$e \in \mathit{outs}(v)$}
+                \IF{\textbf{not } $\mathit{isFixed}(\mathcal{E}_e)$}
+                    \RETURN $\mathcal{E}_e$
+                \ENDIF
+            \ENDFOR
+        \ENDIF
+    \ENDFOR
+    \RETURN $\text{null}$
+\end{algorithmic}
+\label{alg:brancher-bool}
+\end{algorithm}
+
+\begin{algorithm}[!htbp]
+\small
+\caption{\nocbrancherint}
+\textbf{Input}: Game graph $G$, vertex integer variables $\mathcal{V}$, target player $\player$ \\
+\textbf{Output}: Decision variable $\mathcal{V}_v$ to branch on, or $\text{null}$ if finished
+\begin{algorithmic}[1]
+    \FOR{$v \in V$}
+        \IF{$\mathit{owner}(v) = \player \textbf{ and } \textbf{not } \mathit{isFixed}(\mathcal{V}_v)$}
+            \IF{$\min(\mathcal{D}(\mathcal{V}_v)) > 0$}
+                \RETURN $\mathcal{V}_v$
+            \ENDIF
+        \ENDIF
+    \ENDFOR
+    \RETURN $\text{null}$
+\end{algorithmic}
+\label{alg:brancher-int}
+\end{algorithm}
+
+In this way, the search builds a positional strategy outward from $v_0$ and never branches on vertices that the strategy does not reach. Section~\ref{sec:pos-experiments} measures the effect of this brancher on parity games.
+
+% =============================================================================
 \section{Extracting Winning Plays}\label{sec:enc-plays}
+
+In (local) model checking, it suffices to determine the winner from a given vertex. Applications such as automated synthesis~\cite{Bruyere:2022,Finkbeiner:2018,Luttenberger:2020} also require an explicit winning strategy, that is, a description of the decisions to be made by the winner at each vertex. A solution of $\CSP_{\player}$ already provides one (Theorem~\ref{thm:encoding}). Some requirements, however, are not about the choices made at each vertex, but about the sequence of vertices that the token visits. The energy conditions of Chapter~\ref{ch:side} are an example: they constrain the sum of the weights collected along a play. To state such requirements, the model needs variables that describe a play.
+
+A single solution can contain several plays. The solution of Example~\ref{exa:csp-strategy}, for instance, contains two plays from $v_0$, $v_0 v_1 (v_2 v_3)^\omega$ and $v_0 (v_2 v_3)^\omega$, because Player~\odd can move from $v_0$ either to $v_1$ or to $v_2$. To extract individual plays, we extend the CSP with variables and constraints such that each solution corresponds to exactly one play. We define integer variables $\mathcal{P}_0, \dots, \mathcal{P}_{|V|-1}$ with domain $V$ to represent the play, together with
+\begin{itemize}
+\item $\mathsf{t} \in \{0, \dots, |V|-1\}$: the last position before the play repeats, and
+\item $\mathsf{h} \in \{0, \dots, \mathsf{t}\}$: the position where the cycle starts, so that the prefix is $\mathcal{P}_0 \dots \mathcal{P}_{\mathsf{h}-1}$ and the cycle is $\mathcal{P}_\mathsf{h} \dots \mathcal{P}_\mathsf{t}$.
+\end{itemize}
+For vertices $v, w \in V$, we read $\mathcal{E}_{(v,w)}$ as $\bot$ when $(v,w) \notin E$. The play is then described by three constraints:
+\begin{itemize}
+\item $\mathcal{C}_{\mathit{path}}$: $\mathcal{P}_0 = v_0 \wedge \bigwedge_{s=1}^{\mathsf{t}} \mathcal{E}_{(\mathcal{P}_{s-1},\,\mathcal{P}_s)}$. The play starts at $v_0$, and each step follows an active edge.
+\item $\mathcal{C}_{\mathit{cycle}}$: $\mathcal{E}_{(\mathcal{P}_\mathsf{t},\,\mathcal{P}_\mathsf{h})}$. An active edge leads from the last position back to the start of the cycle.
+\item $\mathcal{C}_{\mathit{unique}}$: $\bigwedge_{0 \leq i < j \leq \mathsf{t}} \mathcal{P}_i \neq \mathcal{P}_j$. No vertex is visited twice before the cycle closes, so the play consists of a prefix followed by a single cycle.
+\end{itemize}
+These variables and constraints are added to the model alongside the unchanged winning-condition constraint. Note that they describe plays where the opponent is also positional, since the play repeats a single cycle. This is enough to describe a play that the winning strategy allows, and it gives the model access to an individual play, on which further requirements can be stated, as we do for energy conditions in Section~\ref{sec:side-energy}.
 
 
 % =============================================================================
@@ -374,6 +563,13 @@ For example, in the arena of Figure~\ref{fig:strategy01} with target $T = \{v_3\
 % TODO: Every cycle visits B / every cycle stays inside C.
 
 \section{Parity}\label{sec:pos-parity}
+% From the parity paper (Sec. 3): definition of C_NOC and the function f;
+% Example with the conflicting assignment (paper Fig. game02a/b);
+% Prop. "Characterisation of the NOC constraint" with the simple-cycle
+% extraction and lasso lemmas, which show C_NOC = \Cwin(Parity) of
+% Section~\ref{sec:enc-winning}; propagators NOC-SCC, NOC-DFS, NOC-Memo+SCC
+% and NOC-DFS-Int (Sec. 3.6). The parallel example (elevatorverification,
+% Table) goes to Section~\ref{sec:pos-experiments}.
 % TODO: Core of the parity paper.
 
 \subsection{The \nooppc Constraint}

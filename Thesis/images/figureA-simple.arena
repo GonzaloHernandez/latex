@@ -3,7 +3,7 @@
   "version": 2,
   "meta": {
     "created": "2026-12-07T06:38:17.716Z",
-    "modified": "2026-12-10T05:59:35.445Z",
+    "modified": "2026-12-11T08:03:00.097Z",
     "generator": "sonar-arena 0.1.0"
   },
   "domain": {
@@ -27,21 +27,14 @@
   "vertices": [
     { "id": "v1", "x": 160, "y": 280, "type": "odd", "value": "2", "style": { "fontSize": 15 } },
     { "id": "v2", "x": 300, "y": 200, "value": "3", "style": { "fontSize": 15 } },
-    { "id": "v3", "x": 300, "y": 280, "value": "2", "status": "true", "style": { "fontSize": 15 } },
-    {
-      "id": "v4",
-      "x": 440,
-      "y": 280,
-      "type": "odd",
-      "value": "2",
-      "status": "true",
-      "style": { "fontSize": 15 }
-    },
+    { "id": "v3", "x": 300, "y": 280, "value": "2", "style": { "fontSize": 15 } },
+    { "id": "v4", "x": 440, "y": 280, "type": "odd", "value": "2", "style": { "fontSize": 15 } },
     {
       "id": "v5",
       "x": 160,
       "y": 380,
       "value": "2",
+      "status": "false",
       "style": {
         "fontSize": 15,
         "fill": "#bbe5bd",
@@ -56,6 +49,7 @@
       "y": 380,
       "type": "odd",
       "value": "3",
+      "status": "false",
       "style": {
         "fontSize": 15,
         "fill": "#bbe5bd",
@@ -64,30 +58,38 @@
         "captionColor": "#206014"
       }
     },
-    { "id": "v7", "x": 440, "y": 380, "value": "2", "style": { "fontSize": 15 } }
+    { "id": "v7", "x": 440, "y": 380, "value": "2", "status": "false", "style": { "fontSize": 15 } }
   ],
   "edges": [
     { "id": "e1", "source": "v1", "target": "v2", "style": { "fontSize": 15 } },
     { "id": "e2", "source": "v1", "target": "v3", "style": { "fontSize": 15 } },
     { "id": "e3", "source": "v2", "target": "v3", "style": { "fontSize": 15 } },
-    { "id": "e4", "source": "v3", "target": "v1", "style": { "fontSize": 15 } },
-    { "id": "e5", "source": "v3", "target": "v4", "status": "true", "style": { "fontSize": 15 } },
+    { "id": "e4", "source": "v3", "target": "v1", "status": "false", "style": { "fontSize": 15 } },
+    { "id": "e5", "source": "v3", "target": "v4", "style": { "fontSize": 15 } },
     { "id": "e6", "source": "v3", "target": "v6", "status": "false", "style": { "fontSize": 15 } },
-    { "id": "e7", "source": "v4", "target": "v3", "status": "true", "style": { "fontSize": 15 } },
+    { "id": "e7", "source": "v4", "target": "v3", "style": { "fontSize": 15 } },
     {
       "id": "e11",
       "source": "v5",
       "target": "v6",
+      "status": "false",
       "style": { "fontSize": 15, "stroke": "#206014" }
     },
     { "id": "e8", "source": "v6", "target": "v3", "status": "false", "style": { "fontSize": 15 } },
-    { "id": "e9", "source": "v6", "target": "v5", "style": { "fontSize": 15, "stroke": "#206014" } },
-    { "id": "e10", "source": "v6", "target": "v7", "style": { "fontSize": 15 } },
-    { "id": "e12", "source": "v7", "target": "v6", "style": { "fontSize": 15 } }
+    {
+      "id": "e9",
+      "source": "v6",
+      "target": "v5",
+      "status": "false",
+      "style": { "fontSize": 15, "stroke": "#206014" }
+    },
+    { "id": "e10", "source": "v6", "target": "v7", "status": "false", "style": { "fontSize": 15 } },
+    { "id": "e12", "source": "v7", "target": "v6", "status": "false", "style": { "fontSize": 15 } }
   ],
   "layers": [
-    { "id": "graph", "name": "Graph" },
-    { "id": "layer1", "name": "Drawings" }
+    { "id": "graph", "name": "Graph", "locked": true },
+    { "id": "layer1", "name": "Winning Regios", "visible": false },
+    { "id": "layer2", "name": "Indexes by vertex" }
   ],
   "annotations": [
     {
@@ -109,14 +111,124 @@
       "w": 400,
       "h": 80,
       "style": { "stroke": "#206014" }
+    },
+    {
+      "id": "a4",
+      "layer": "layer2",
+      "kind": "text",
+      "x": 194,
+      "y": 246,
+      "text": "1",
+      "style": { "textColor": "#0053b2", "fontSize": 10 }
+    },
+    {
+      "id": "a5",
+      "layer": "layer2",
+      "kind": "text",
+      "x": 199,
+      "y": 270,
+      "text": "2",
+      "style": { "textColor": "#0053b2", "fontSize": 10 }
+    },
+    {
+      "id": "a6",
+      "layer": "layer2",
+      "kind": "text",
+      "x": 315,
+      "y": 308,
+      "text": "3",
+      "style": { "textColor": "#8f9193", "fontSize": 10 }
+    },
+    {
+      "id": "a7",
+      "layer": "layer2",
+      "kind": "text",
+      "x": 302,
+      "y": 226,
+      "text": "1",
+      "style": { "textColor": "#0053b2", "fontSize": 10 }
+    },
+    {
+      "id": "a8",
+      "layer": "layer2",
+      "kind": "text",
+      "x": 257,
+      "y": 293,
+      "text": "1",
+      "style": { "textColor": "#8f9193", "fontSize": 10 }
+    },
+    {
+      "id": "a9",
+      "layer": "layer2",
+      "kind": "text",
+      "x": 398,
+      "y": 292,
+      "text": "1",
+      "style": { "textColor": "#0053b2", "fontSize": 10 }
+    },
+    {
+      "id": "a10",
+      "layer": "layer2",
+      "kind": "text",
+      "x": 193,
+      "y": 356,
+      "text": "1",
+      "style": { "textColor": "#8f9193", "fontSize": 10 }
+    },
+    {
+      "id": "a11",
+      "layer": "layer2",
+      "kind": "text",
+      "x": 406,
+      "y": 391,
+      "text": "1",
+      "style": { "textColor": "#8f9193", "fontSize": 10 }
+    },
+    {
+      "id": "a12",
+      "layer": "layer2",
+      "kind": "text",
+      "x": 332,
+      "y": 257,
+      "text": "2",
+      "style": { "textColor": "#0053b2", "fontSize": 10 }
+    },
+    {
+      "id": "a13",
+      "layer": "layer2",
+      "kind": "text",
+      "x": 260,
+      "y": 391,
+      "text": "2",
+      "style": { "textColor": "#8f9193", "fontSize": 10 }
+    },
+    {
+      "id": "a14",
+      "layer": "layer2",
+      "kind": "text",
+      "x": 333,
+      "y": 357,
+      "text": "3",
+      "style": { "textColor": "#8f9193", "fontSize": 10 }
+    },
+    {
+      "id": "a15",
+      "layer": "layer2",
+      "kind": "text",
+      "x": 279,
+      "y": 342,
+      "text": "1",
+      "style": { "textColor": "#8f9193", "fontSize": 10 }
     }
   ],
   "view": {
-    "vertexText": "{value}",
+    "vertexText": "$v_{n}$",
     "vertexCaption": "$v_{n}$",
     "edgeText": "$e_{n}$",
+    "showVertexCaption": false,
     "showEdgeText": false,
-    "statusStyles": { "false": { "dash": "dashed" } }
+    "statusStyles": { "false": { "dash": "dashed" } },
+    "grid": { "snap": false }
   },
   "export": { "format": "dzn" }
 }
