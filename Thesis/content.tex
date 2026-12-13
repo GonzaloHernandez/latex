@@ -655,20 +655,29 @@ The selected edges may thus contain no cycle that is reachable from $v_0$ and wo
 \end{table}
 
 \begin{example}\label{exa:noc}
-Consider the parity game of Figure~\ref{fig:parity01}, with the numbering of vertices and edges of Figure~\ref{fig:strategy01}. Searching from the perspective of Player~\even ($\player = \even$), after enforcing $\mathcal{C}_{v_0}$, $\mathcal{C}_{\player}$, $\mathcal{C}_{\opponent}$ and $\mathcal{C}_{\!E}$, assume that the solver makes the assignment $\mathcal{V}_0 = \mathcal{V}_1 = \mathcal{V}_2 = \mathcal{E}_0 = \mathcal{E}_1 = \mathcal{E}_2 = \mathcal{E}_3 = \top$, while the remaining variables are unassigned (Figure~\ref{fig:noc01}). At this point, Player~\odd wins against this choice of Player~\even, because edges $e_0$, $e_2$ and $e_3$ form the cycle $v_0 v_1 v_2 v_0$, whose highest priority is $3$. A checker of $\mathcal{C}_{\noc}$ reports a conflict in this situation, and the solver backtracks and looks for another assignment, for example the one of Example~\ref{exa:csp-strategy}, where the selected edges form the cycle $v_2 v_3 v_2$, whose highest priority is $2$. All constraints are satisfied, so Player~\even wins the game from $v_0$. With the B\"uchi objective $\Buchi(\{v_3\})$ instead, the same two assignments are rejected and accepted for the same reason: the cycle $v_0 v_1 v_2 v_0$ does not visit $v_3$, and the cycle $v_2 v_3 v_2$ does.
+Consider the parity game of Figure~\ref{fig:parity01}, with the numbering of vertices and edges of Figure~\ref{fig:strategy01}. Searching from the perspective of Player~\even ($\player = \even$), after enforcing $\mathcal{C}_{v_0}$, $\mathcal{C}_{\player}$, $\mathcal{C}_{\opponent}$ and $\mathcal{C}_{\!E}$, assume that the solver makes the assignment $\mathcal{V}_0 = \mathcal{V}_1 = \mathcal{V}_2 = \mathcal{E}_0 = \mathcal{E}_1 = \mathcal{E}_2 = \mathcal{E}_3 = \top$, while the remaining variables are unassigned (Figure~\ref{fig:noc01a}). At this point, Player~\odd wins against this choice of Player~\even, because edges $e_0$, $e_2$ and $e_3$ form the cycle $v_0 v_1 v_2 v_0$, whose highest priority is $3$. A checker of $\mathcal{C}_{\noc}$ reports a conflict in this situation, and the solver backtracks and looks for another assignment, for example the one of Example~\ref{exa:csp-strategy}, where the selected edges form the cycle $v_2 v_3 v_2$, whose highest priority is $2$. All constraints are satisfied, so Player~\even wins the game from $v_0$. With the B\"uchi objective $\Buchi(\{v_3\})$ instead, the same two assignments are rejected and accepted for the same reason: the cycle $v_0 v_1 v_2 v_0$ does not visit $v_3$, and the cycle $v_2 v_3 v_2$ does.
 \end{example}
 
-% TODO: Redraw in the style of Figure 2.5 (priorities inside the vertices):
-% active v0, v1, v2 and edges e0, e1, e2, e3 solid, with the cycle e0 e2 e3
-% highlighted; everything else grey and dashed. Placeholder from the paper.
 \begin{figure}[!htbp]
     \centering
-    \includegraphics[width=0.45\textwidth]{images/tmp-paper-game02a}
-    \caption{The partial assignment of Example~\ref{exa:noc}. The selected edges $e_0$, $e_2$ and $e_3$ close the cycle $v_0 v_1 v_2 v_0$, whose highest priority, $3$, favours Player~\odd. Unassigned vertices and edges are grey and dashed.}
+    \begin{subfigure}[b]{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{images/f09-noc-checker}
+        \caption{Conflicting assignment}
+        \label{fig:noc01a}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{images/f10-noc-eager}
+        \caption{Eager filtering}
+        \label{fig:noc01b}
+    \end{subfigure}
+    \caption{The partial assignments of Example~\ref{exa:noc}. (a)~The selected edges $e_0$, $e_2$ and $e_3$ close the cycle $v_0 v_1 v_2 v_0$ in orange, whose highest priority, $3$, favours Player~\odd. (b)~With $e_0$ and $e_2$ selected and $e_3$ unassigned, an eager propagator sets $e_3$ to $\bot$ before the cycle is closed. Unassigned vertices and edges are grey and dashed.}
     \label{fig:noc01}
 \end{figure}
 
-Stronger propagators for $\mathcal{C}_{\noc}$ can filter out assignments that necessarily lead to opponent cycles. For instance, in the assignment of Example~\ref{exa:noc}, a propagator could determine, as soon as $\mathcal{E}_0$ and $\mathcal{E}_2$ are $\top$ and before $\mathcal{E}_3$ is assigned, that $\mathcal{E}_3$ \emph{must} be $\bot$, since otherwise an opponent cycle would be present. We present such propagators in Section~\ref{sec:pos-noc-propagators}.
+Stronger propagators for $\mathcal{C}_{\noc}$ can filter out assignments that necessarily lead to opponent cycles. For instance, in the assignment of Example~\ref{exa:noc}, a propagator could determine, as soon as $\mathcal{E}_0$ and $\mathcal{E}_2$ are $\top$ and before $\mathcal{E}_3$ is assigned, that $\mathcal{E}_3$ \emph{must} be $\bot$, since otherwise an opponent cycle would be present (Figure~\ref{fig:noc01b}). We present such propagators in Section~\ref{sec:pos-noc-propagators}.
 
 \subsection{Soundness and Completeness}\label{sec:pos-noc-correct}
 
@@ -777,7 +786,7 @@ If the current vertex $v$ is not yet on the path, no cycle has been closed, and 
 
 Otherwise, $v$ is already on the path (line~\ref{alg:noc-dfs:pathcheck}), and the current edge $e$ closes a cycle. The algorithm determines the highest priority on the cycle and, if it favours $\opponent$ (line~\ref{alg:noc-dfs:checkopponent}), sets $e$ to $\bot$. If $e$ is already assigned $\top$, this causes a conflict and the solver backtracks.
 
-Since LCG solvers require a justification for each propagation step (to enable clause learning), all edges of the current path $\mathit{path}_E$, from $v_0$ up to and including the edge $e$ that closes the cycle, are collected to form a clause stating that at least one of them must be assigned $\bot$ (line~\ref{alg:noc-dfs:reason}). For instance, in Example~\ref{exa:noc}, the path from $v_0$ is $e_0 e_2 e_3$, which is the cycle $v_0 v_1 v_2 v_0$ itself, so the clause $(\neg \mathcal{E}_0 \vee \neg \mathcal{E}_2 \vee \neg \mathcal{E}_3)$ is generated as the reason for $\mathcal{E}_3 = \bot$.
+Since LCG solvers require a justification for each propagation step (to enable clause learning), all edges of the current path $\mathit{path}_E$, from $v_0$ up to and including the edge $e$ that closes the cycle, are collected to form a clause stating that at least one of them must be assigned $\bot$ (line~\ref{alg:noc-dfs:reason}). For instance, in the situation of Figure~\ref{fig:noc01b}, the path from $v_0$ is $e_0 e_2 e_3$, which is the cycle $v_0 v_1 v_2 v_0$ itself, so the clause $(\neg \mathcal{E}_0 \vee \neg \mathcal{E}_2 \vee \neg \mathcal{E}_3)$ is generated as the reason for $\mathcal{E}_3 = \bot$.
 
 The complexity of \nocdfs is driven by the DFS traversal of the graph. The search follows only edges assigned $\top$, extended by at most one unassigned edge per path, which keeps the branching factor small. The number of such paths, however, can be exponential in the number of vertices, and so can the running time of the propagator in the worst case. Each recursive call also tests whether the current vertex is already on the path and extends the path, which takes time linear in its length. In exchange, \nocdfs can remove an edge before it closes an opponent cycle, instead of detecting the cycle only once it has been formed. Section~\ref{sec:pos-experiments} evaluates this trade-off experimentally.
 
@@ -787,7 +796,14 @@ To mitigate the exponential behaviour of \nocdfs, we developed a variant, \nocme
 
 The search follows the edges assigned $\top$, as \nocdfs does. When the current vertex $v$ is grey, the edge $e$ that led to it closes a cycle, which is checked exactly as in \nocdfs: if its highest priority favours $\opponent$, $e$ is set to $\bot$, with the edges of the current path as the reason (lines~\ref{alg:noc-memo:pathcheck}--\ref{alg:noc-memo:reason}). An unassigned edge is used only in this way, to close a cycle: its target is checked, but the search does not continue beyond it, since the flag $\mathit{defined}$ is false (line~\ref{alg:noc-memo:defcheck}). A white vertex reached through an edge assigned $\top$ is coloured grey, its outgoing edges are explored, and it is coloured black when they are exhausted. Edges that lead to a black vertex are skipped (line~\ref{alg:noc-memo:black}).
 
-For the assignment of Example~\ref{exa:csp-strategy} (Figure~\ref{fig:csp01}), with the priorities of Figure~\ref{fig:parity01}, \nocmemo starts at $v_0$ and, trying edges in order of their index, follows $e_0$ and $e_2$ to $v_2$. From $v_2$, it follows $e_4$ to $v_3$, and $e_6$ closes the cycle $v_2 v_3 v_2$, whose highest priority, $2$, favours Player~\even. Then $v_3$, $v_2$ and $v_1$ become black. When the search returns to $v_0$ and tries $e_1$, its target $v_2$ is black, so the edges of $v_2$ are not explored a second time, whereas \nocdfs would explore them again along the path $v_0 v_2$.
+For the assignment of Example~\ref{exa:csp-strategy}, with the priorities of Figure~\ref{fig:parity01}, \nocmemo starts at $v_0$ and, trying edges in order of their index, follows $e_0$ and $e_2$ to $v_2$. From $v_2$, it follows $e_4$ to $v_3$, and $e_6$ closes the cycle $v_2 v_3 v_2$, whose highest priority, $2$, favours Player~\even. Then $v_3$, $v_2$ and $v_1$ become black. When the search returns to $v_0$ and tries $e_1$, its target $v_2$ is black, so the edges of $v_2$ are not explored a second time, whereas \nocdfs would explore them again along the path $v_0 v_2$. Figure~\ref{fig:noc02} shows the order in which the edges are explored.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.45\textwidth]{images/f11-noc-memo}
+    \caption{The exploration of \nocmemo on the assignment of Example~\ref{exa:csp-strategy}. The blue numbers give the order in which the edges are explored. Edge $e_1$ is dashed, since its target $v_2$ is already black when the search tries it, and its successors are not explored again.}
+    \label{fig:noc02}
+\end{figure}
 
 \begin{algorithm}[!htbp]
 \small
