@@ -147,7 +147,7 @@ An \emph{objective} is a set of plays $\obj \subseteq \plays$, where $\plays$ is
 \[
 \Inf(\pi) = \{ v \in V \mid \pi_k = v \text{ for infinitely many } k \geq 0 \}.
 \]
-Since the arena is finite, $\Inf(\pi)$ is never empty. For example, the plays of Example~\ref{exa:positional} that follow $f_{\subeven}$ have $\Inf(\pi) = \{v_2, v_3\}$.
+Since the arena is finite, $\Inf(\pi)$ is never empty. For example, the plays of Example~\ref{exa:positional} that follow $f_{\subeven}$ have $\Inf(\pi) = \{v_2, v_3\}$. Objectives that only depend on $\Inf(\pi)$ are \emph{prefix-independent}, since changing a finite prefix of a play does not change its winner.
 
 \subsubsection{Reachability and Safety}\label{sec:games-reach}
 
@@ -291,60 +291,32 @@ In this chapter we encode a game as a Constraint Satisfaction Problem (CSP) whos
 Section~\ref{sec:enc-related} reviews the SAT encoding of parity games that our model builds on. Section~\ref{sec:enc-variables} presents the variables and the constraints that describe a strategy, Section~\ref{sec:enc-winning} the winning-condition constraint, and Section~\ref{sec:enc-correctness} proves that the encoding is correct whenever the player has positional winning strategies. The remaining sections present the parts of the approach that are also independent of the objective: solving the game from both players' perspectives (Section~\ref{sec:enc-duality}), an alternative integer formulation (Section~\ref{sec:enc-formulations}), a branching strategy (Section~\ref{sec:enc-search}), and the extraction of individual winning plays (Section~\ref{sec:enc-plays}).
 
 % =============================================================================
-\section{Related Work}\label{sec:enc-related}
+\section{Related Work}\label{sec:enc-related}\label{sec:cp-heljanko}
 
-\subsection{Solving Parity Games by a Reduction to SAT}\label{sec:cp-heljanko}
-
-Besides dedicated algorithms (Section~\ref{sec:games-algorithms}), a game can be encoded into a constraint formalism and handed to an off-the-shelf solver. Heljanko, Kein\"anen, Lange and Niemel\"a~\cite{Heljanko:2012} propose such an encoding for parity games, first into difference logic, which is supported by Satisfiability Modulo Theories (SMT) solvers, and then into propositional logic, which can be solved by SAT solvers. Our encoding keeps the first part of their model and replaces the second one, so we present it in some detail.
-
-\subsubsection{Winning Strategies as Satisfying Assignments}
+Besides dedicated algorithms (Section~\ref{sec:games-algorithms}), a game can be encoded into a constraint formalism and handed to an off-the-shelf solver. Heljanko, Kein\"anen, Lange and Niemel\"a~\cite{Heljanko:2012} propose such an encoding for parity games, first into difference logic, which is supported by Satisfiability Modulo Theories (SMT) solvers, and then into propositional logic, which can be solved by SAT solvers. Their model has two parts: a set of constraints that describe a strategy of Player~\even, which does not depend on the objective, and a set of constraints that check the parity condition. Our encoding builds on the first part, which we present here. The second part is specific to parity games, and we present it in Section~\ref{sec:pos-progress}.
 
 The encoding is based on the following observation. Player~\even wins from $v_0$ if and only if Player~\even can select at least one outgoing edge at each of its vertices such that every infinite path from $v_0$ that uses only selected edges at the vertices of Player~\even is won by Player~\even. The encoding constructs a formula that is satisfiable if and only if Player~\even wins from $v_0$, and, by determinacy, it is unsatisfiable if and only if Player~\odd wins.
 
 The encoding introduces Boolean variables $S_v$ for every $v \in V$ and $T_{(v,w)}$ for every $(v, w) \in E$. Together, they describe a strategy for Player~\even: $S_v$ holds if $v$ is reached from $v_0$, and $T_{(v,w)}$ holds if the edge $(v,w)$ may be taken. Besides the unit clause $S_{v_0}$, the structural part of the condition above is captured by the following formulas, which are easily brought into CNF:
-\begin{itemize}
-    \item [$\Phi_\exists =$] $\bigwedge_{v \in V_{\subeven}} (S_v \rightarrow \bigvee_{w \in vE} T_{(v,w)})$
-    \item [$\Phi_\forall =$] $\bigwedge_{v \in V_{\subodd}} (S_v \rightarrow \bigwedge_{w \in vE} T_{(v,w)})$
-    \item [$\Phi_V =$] $\bigwedge_{w \in V, w \neq v_0} \left( \left(\bigvee_{v \in Ew} T_{(v,w)}\right) \rightarrow S_w \right)$
-\end{itemize}
+\begin{align*}
+    \Phi_\exists &= \bigwedge_{v \in V_{\subeven}} (S_v \rightarrow \bigvee_{w \in vE} T_{(v,w)}) \\
+    \Phi_\forall &= \bigwedge_{v \in V_{\subodd}} (S_v \rightarrow \bigwedge_{w \in vE} T_{(v,w)}) \\
+    \Phi_V &= \bigwedge_{w \in V, w \neq v_0} \left( \left(\bigvee_{v \in Ew} T_{(v,w)}\right) \rightarrow S_w \right)
+\end{align*}
 $\Phi_\exists$ requires every reached vertex of Player~\even to take at least one of its outgoing edges, $\Phi_\forall$ requires every reached vertex of Player~\odd to allow all of its outgoing edges, and $\Phi_V$ marks the target of every selected edge as reached. Note that $\Phi_\exists$ allows Player~\even to select several edges at the same vertex, so a satisfying assignment can describe several positional strategies at once~\cite{Heljanko:2012}.
 
-\subsubsection{Progress Measures in Difference Logic}
-
-The remaining condition, that every infinite path in the selected subgraph satisfies the parity condition, is harder to express, since it is a property of infinite paths. Heljanko et al.~\cite{Heljanko:2012} encode it locally with a \emph{progress measure}, a labelling of the vertices with integers whose local consistency along every edge guarantees the global property. Progress measures were introduced by Klarlund and Kozen~\cite{KlarlundK:1991,Klarlund:1991}, and Jurdzi\'nski~\cite{Jurdziński:2000} bounded their values in parity games and used them to solve these games.
-
-Let $\mathit{Odd}(\arena) = \{ p\in {\mathbb N} \mid p \text{ is odd and } \Omega(v) = p \text{ for some } v \in V \}$ be the set of odd priorities that occur in the arena. For every $v \in V$ and every $p \in \mathit{Odd}(\arena)$, a variable $x_p^v$ is introduced. Along every selected edge $(v,w)$, the counters of the odd priorities above $\Omega(w)$ must not increase, and if $\Omega(w)$ is itself odd, its own counter must strictly decrease. On a cycle whose highest priority $p$ is odd, the counter of $p$ would therefore have to decrease strictly at least once and never increase, which is impossible. Cycles whose highest priority is even are not ruled out, since the counters of the smaller odd priorities are unconstrained on the edge that enters the vertex of highest priority. Formally, the progress measure constraints~\cite{Heljanko:2012,Cotton:2004} are $\Phi_A = \bigwedge_{(v,w) \in E} \left(T_{(v,w)} \rightarrow \Psi_{(v,w)}\right)$, where $\mathit{Odd}^{>p} = \{ q \in \mathit{Odd}(\arena) \mid q > p \}$ and
-\[
-\Psi_{(v,w)} =
-\begin{cases}
-\bigwedge_{p \in \mathit{Odd}^{>\Omega(w)}} (x_p^v \geq x_p^w) & \text{if } \Omega(w) \text{ is even,} \\
-(x_{\Omega(w)}^v > x_{\Omega(w)}^w) \land \bigwedge_{p \in \mathit{Odd}^{>\Omega(w)}} (x_p^v \geq x_p^w) & \text{if } \Omega(w) \text{ is odd}.
-\end{cases}
-\]
-These constraints are instances of \emph{difference logic}, so an SMT solver can decide the satisfiability of $S_{v_0} \wedge \Phi_{\exists} \wedge \Phi_{\forall} \wedge \Phi_V \wedge \Phi_A$, and with it whether Player~\even wins from $v_0$.
-
-\subsubsection{From Difference Logic to SAT}
-
-The difference logic constraints can also be translated into propositional logic, which is how Heljanko et al.~\cite{Heljanko:2012} solve the encoding. The value of each variable $x_p^v$ can be bounded by the number of vertices with priority $p$, so it is represented in binary with $\lceil \log(|V_p| + 1) \rceil$ Boolean variables, where $V_p$ is the set of vertices with priority $p$. The comparisons $x_p^v \geq x_p^w$ and $x_p^v > x_p^w$ are then replaced by formulas that compare the two numbers bit by bit, from the most significant bit down. The resulting formula has size $O(|E| \cdot \frac{p_{\max}}{2} \cdot \log |V|)$, where $p_{\max}$ is the highest odd priority, and it can be brought into CNF without additional variables.
-
-\subsubsection{Limitations}
-
-Although the encoding is polynomial, the resulting formulas are often prohibitively large: the encoding of a steady game with 5,000 vertices, for example, contains more than 215 million clauses. Encodings of this size are common in practice, even when the set $\mathit{Odd}(\arena)$ is small. The progress measure constraints $\Phi_A$ are the main obstacle to the scalability of this approach. Our encoding keeps the constraints $\Phi_\exists$, $\Phi_\forall$ and $\Phi_V$, strengthens $\Phi_\exists$ so that every solution describes a single positional strategy, and replaces $\Phi_A$ by a global constraint that reasons directly about the cycles of the selected subgraph.
-
-\subsection{Other Constraint-Based Approaches to Games}\label{sec:cp-games}
-% TODO: CP and SMT encodings of the progress measure (compared in our
-% experiments); other SAT/QBF/ASP approaches.
+The remaining condition, that every infinite path in the selected subgraph satisfies the parity condition, depends on the objective. Heljanko et al.\ encode it with \emph{progress measures}, which we present in Section~\ref{sec:pos-progress} together with the limitations of this encoding. Our encoding keeps the constraints $\Phi_\exists$, $\Phi_\forall$ and $\Phi_V$, strengthens $\Phi_\exists$ so that every solution describes a single positional strategy, and replaces the parity part by a winning-condition constraint that depends on the objective (Section~\ref{sec:enc-winning}).
 
 % =============================================================================
-\section{Strategies as Edge Selections}\label{sec:enc-variables}
+\section{A Constraint Model of Strategies}\label{sec:enc-variables}
 
 Let $\player \in \{ \even, \odd \}$ be a player and $\opponent$ its opponent. We describe a positional strategy of player $\player$ with Boolean variables for the vertices and edges of the arena, as in the encoding of Section~\ref{sec:cp-heljanko}. A variable $\mathcal{V}_v$ for each vertex $v \in V$ indicates that $v$ is \emph{active}, that is, reached from $v_0$, and a variable $\mathcal{E}_e$ for each edge $e \in E$ indicates that $e$ is selected. We write $\mathcal{E}_{(v,w)}$ and $\mathcal{E}_e$ interchangeably for the variable of an edge $e = (v,w)$, and, when the vertices and edges of an arena are numbered as in Figure~\ref{fig:strategy01}, $\mathcal{V}_i$ for $\mathcal{V}_{v_i}$ and $\mathcal{E}_i$ for $\mathcal{E}_{e_i}$. The strategy is described by four constraints:
-\begin{itemize}
-    \item [$\mathcal{C}_{v_0}$ :] $\mathcal{V}_{v_0} = \top$
-    \item [$\mathcal{C}_{\player}$ :] $\bigwedge_{v \in V_{\player}} (\mathcal{V}_v \rightarrow (\sum_{w \in vE} \mathcal{E}_{(v,w)}= 1))$
-    \item [$\mathcal{C}_{\opponent}$ :] $\bigwedge_{v \in V_{\opponent}} (\mathcal{V}_v \rightarrow \bigwedge_{w \in vE} \mathcal{E}_{(v,w)})$
-    \item [$\mathcal{C}_{\!E}$ :] $\bigwedge_{w \in V, w \neq v_0} ((\bigvee_{v \in Ew} \mathcal{E}_{(v,w)}) \rightarrow \mathcal{V}_w)$
-\end{itemize}
+\begin{align*}
+    \mathcal{C}_{v_0} &:\; \mathcal{V}_{v_0} = \top \\
+    \mathcal{C}_{\player} &:\; \bigwedge_{v \in V_{\player}} (\mathcal{V}_v \rightarrow (\sum_{w \in vE} \mathcal{E}_{(v,w)}= 1)) \\
+    \mathcal{C}_{\opponent} &:\; \bigwedge_{v \in V_{\opponent}} (\mathcal{V}_v \rightarrow \bigwedge_{w \in vE} \mathcal{E}_{(v,w)}) \\
+    \mathcal{C}_{\!E} &:\; \bigwedge_{w \in V, w \neq v_0} ((\bigvee_{v \in Ew} \mathcal{E}_{(v,w)}) \rightarrow \mathcal{V}_w)
+\end{align*}
 Constraints $\mathcal{C}_{v_0}$, $\mathcal{C}_{\opponent}$ and $\mathcal{C}_{\!E}$ directly correspond to $S_{v_0}$, $\Phi_\forall$ and $\Phi_V$ in the encoding of Heljanko et al. We have strengthened $\Phi_\exists$ into $\mathcal{C}_{\player}$, which requires \emph{exactly one} outgoing edge to be selected at each active vertex of player $\player$, so that every solution describes a single positional strategy. Moreover, the model is parametrised by the player, so it can be built for Player~\even or for Player~\odd.
 
 For a complete assignment $\sigma$ of the variables, let $A_\sigma = \{ e \in E \mid \sigma(\mathcal{E}_e) = \top\}$ be the set of \emph{active} edges, and $G_\sigma = (V, A_\sigma)$ the \emph{active graph}. If $\sigma$ satisfies the four constraints, then $G_\sigma$ is the arena of Section~\ref{sec:games-positional} for a positional strategy of player $\player$, restricted to the vertices reachable from $v_0$. The plays from $v_0$ that follow this strategy are therefore exactly the infinite paths from $v_0$ in $G_\sigma$.
@@ -369,7 +341,7 @@ The constraints of Section~\ref{sec:enc-variables} do not say anything about the
 Given an arena $\arena$, an initial vertex $v_0$, an objective $\obj$ and a player $\player$, the CSP $\CSP_{\player} = (\mathcal{X}, \mathcal{D}, \mathcal{C})$ has the Boolean variables $\mathcal{X} = (\mathcal{V}_v)_{v \in V} \cup (\mathcal{E}_e)_{e \in E}$, with domain $\mathcal{D} = \{\bot,\top\}$, and the constraints $\mathcal{C} = \{\mathcal{C}_{v_0}, \mathcal{C}_{\player}, \mathcal{C}_{\opponent}, \mathcal{C}_{\!E}, \Cwin(\obj_{\player})\}$.
 \end{definition}
 
-Defined in this way, $\Cwin$ is a property of infinite paths, which a solver cannot check directly. For each objective, we therefore give an equivalent condition on the finite structure of $G_\sigma$, and a propagator that enforces it. For safety objectives, the condition is that no unsafe vertex is active, which only needs unary constraints. For reachability, B\"uchi and co-B\"uchi objectives, it is a condition on the cycles of $G_\sigma$ that are reachable from $v_0$ (Chapter~\ref{ch:positional}). For parity objectives, it is the \nooppc constraint $\mathcal{C}_{\noc}$ of our previous work~\cite{Hernandez:2026:noc}, which forbids every cycle reachable from $v_0$ whose highest priority favours the opponent (Section~\ref{sec:pos-parity}). For Rabin and the other objectives of Chapter~\ref{ch:combined}, cycles are no longer enough, and the condition is on the strongly connected sets of $G_\sigma$.
+Defined in this way, $\Cwin$ is a property of infinite paths, which a solver cannot check directly. For each objective, we therefore give an equivalent condition on the finite structure of $G_\sigma$, and a propagator that enforces it. For safety objectives, the condition is that no unsafe vertex is active, which only needs unary constraints, and reachability objectives are solved through their duality with safety (Section~\ref{sec:pos-reach}). For B\"uchi, co-B\"uchi and parity objectives, it is the \nooppc constraint $\mathcal{C}_{\noc}$ of our previous work~\cite{Hernandez:2026:noc}, which forbids every cycle reachable from $v_0$ that is not winning for the player (Section~\ref{sec:pos-prefix}). For Rabin and the other objectives of Chapter~\ref{ch:combined}, cycles are no longer enough, and the condition is on the strongly connected sets of $G_\sigma$.
 
 For example, with the parity objective of Figure~\ref{fig:parity01}, the assignment of Example~\ref{exa:csp-strategy} satisfies $\Cwin(\obj_{\subeven})$, since the only cycle of $G_\sigma$ is $v_2 v_3 v_2$, whose highest priority is $2$. If, instead, the assignment selected $e_3$ at $v_2$, the active graph would contain the cycle $v_0 v_1 v_2 v_0$, whose highest priority is $3$, and $\Cwin(\obj_{\subeven})$ would be violated.
 
@@ -427,11 +399,11 @@ Each vertex $v \in V$ has a single integer variable $\mathcal{V}_v$ with domain
 where $d_v = |vE|$ is the out-degree of $v$. For each vertex $v$, we fix an arbitrary order on its successors and write $vE[i]$ for the $i$-th one, so that $vE = \{vE[1], \dots, vE[d_v]\}$. The value $0$ means that $v$ is inactive. For a vertex of player $\player$, a value $i > 0$ means that $v$ is active and that the edge $(v, vE[i])$ is selected, and for a vertex of the opponent, the value $1$ means that $v$ is active and that all its outgoing edges are selected. Vertex activation and edge selection thus become a single decision, and the number of variables drops from $|V| + |E|$ to $|V|$, although each vertex $v$ of player $\player$ now has a domain of $d_v + 1$ values.
 
 The integer encoding eliminates the edge variables. Constraint $\mathcal{C}_{\player}$ of the Boolean formulation is subsumed by the domains, and $\mathcal{C}_{\!E}$ is folded into the constraints of the two players:
-\begin{itemize}
-    \item [$\mathcal{C}_{v_0}$ :] $\mathcal{V}_{v_0} > 0$
-    \item [$\mathcal{C}_{\player}$ :] $\bigwedge_{v \in V_{\player}} \bigwedge_{i=1}^{d_v} \left( (\mathcal{V}_v = i) \rightarrow (\mathcal{V}_{vE[i]} > 0) \right)$
-    \item [$\mathcal{C}_{\opponent}$ :] $\bigwedge_{v \in V_{\opponent}} \left( \mathcal{V}_v > 0 \rightarrow \bigwedge_{w \in vE} \mathcal{V}_w > 0 \right)$
-\end{itemize}
+\begin{align*}
+    \mathcal{C}_{v_0} &:\; \mathcal{V}_{v_0} > 0 \\
+    \mathcal{C}_{\player} &:\; \bigwedge_{v \in V_{\player}} \bigwedge_{i=1}^{d_v} \left( (\mathcal{V}_v = i) \rightarrow (\mathcal{V}_{vE[i]} > 0) \right) \\
+    \mathcal{C}_{\opponent} &:\; \bigwedge_{v \in V_{\opponent}} \left( \mathcal{V}_v > 0 \rightarrow \bigwedge_{w \in vE} \mathcal{V}_w > 0 \right)
+\end{align*}
 The active graph and the winning-condition constraint are defined as before, where an edge $(v,w)$ is active if
 \[
 \mathit{Active}(v, w) \equiv
@@ -529,56 +501,625 @@ These variables and constraints are added to the model alongside the unchanged w
 
 % =============================================================================
 \chapter{Objectives with Positional Strategies}\label{ch:positional}
-% Each objective as a specialisation of the cycle condition f in C_NOC.
 
-\section{Related Work}\label{sec:pos-related}
+In this chapter we give the winning-condition constraint of Chapter~\ref{ch:encoding} for the objectives where both players have positional winning strategies, that is, reachability, safety, B\"uchi, co-B\"uchi and parity objectives (Section~\ref{sec:games-complexity}). We divide them in two groups. Reachability and safety objectives are the simplest ones: safety only needs unary constraints, and reachability is solved through its duality with safety (Section~\ref{sec:pos-reach}). B\"uchi, co-B\"uchi and parity objectives are prefix-independent, and we handle all of them with the \nooppc constraint of our previous work~\cite{Hernandez:2026:noc}, by changing the function that decides whether a cycle is winning (Section~\ref{sec:pos-prefix}). Section~\ref{sec:pos-related} reviews the classical algorithms for these games, and Section~\ref{sec:pos-experiments} evaluates our approach.
 
-\subsection{Classical Algorithms}\label{sec:games-algorithms}
+\section{Related Work}\label{sec:pos-related}\label{sec:games-algorithms}
 
-Most algorithms for solving games on graphs are built on the \emph{attractor}. Given a set of vertices $U \subseteq V$, the attractor of $U$ for Player~\even, $\Attr_{\subeven}(U)$, is the set of vertices from which Player~\even can force the token to reach $U$, whatever Player~\odd does. It is computed by starting from $U$ and adding, repeatedly, every vertex of Player~\even that has an edge into the current set, and every vertex of Player~\odd whose edges all go into the current set, until nothing changes. The attractor for Player~\odd is defined in the same way. This computation goes back to McNaughton~\cite{McNaughton:1993}, who used it in his algorithm for Muller games, and Zielonka~\cite{Zielonka:1998} made it the basic tool of his analysis of games on finitely coloured graphs, together with \emph{attractor strategies}, which are positional strategies that force the token into $U$. With a breadth-first search on the reversed edges, the attractor is computed in time $O(|V| + |E|)$~\cite{FriedmannL:2009}, and it solves reachability and safety games directly: $\Attr_{\subeven}(T)$ is the winning region of Player~\even for $\Reach(T)$. B\"uchi and co-B\"uchi games are solved by computing attractors repeatedly.
+\subsection{Attractors}\label{sec:pos-attractors}
 
-For example, in the arena of Figure~\ref{fig:strategy01} with target $T = \{v_3\}$, the attractor for Player~\even first adds $v_2$, which has the edge $e_4$ into $T$, then $v_1$, whose only edge goes to $v_2$, then $v_0$, whose two edges go to $v_1$ and $v_2$, and finally $v_5$ cannot be added, since Player~\odd can move to $v_4$ or $v_6$, and these two vertices only reach $v_5$. Therefore $\Attr_{\subeven}(\{v_3\}) = \{v_0, v_1, v_2, v_3\}$.
+Most algorithms for solving games on graphs are built on the \emph{attractor}. Given a player $\mathsf{x} \in \{\even, \odd\}$ with opponent $\overline{\mathsf{x}}$, and a set of vertices $U \subseteq V$, the attractor of $U$ for player $\mathsf{x}$, $\Attr_{\mathsf{x}}(U)$, is the set of vertices from which player $\mathsf{x}$ can force the token to reach $U$, whatever the opponent does. It is computed by starting from $U$ and adding, repeatedly, every vertex of player $\mathsf{x}$ that has an edge into the current set, and every vertex of the opponent whose edges all go into the current set:
+\begin{align*}
+    \Attr^0_{\mathsf{x}}(U) &= U, \\
+    \Attr^{i+1}_{\mathsf{x}}(U) &= \Attr^i_{\mathsf{x}}(U) \cup \{ v \in V_{\mathsf{x}} \mid vE \cap \Attr^i_{\mathsf{x}}(U) \neq \emptyset \} \cup \{ v \in V_{\overline{\mathsf{x}}} \mid vE \subseteq \Attr^i_{\mathsf{x}}(U) \}, \\
+    \Attr_{\mathsf{x}}(U) &= \textstyle\bigcup_{i \geq 0} \Attr^i_{\mathsf{x}}(U).
+\end{align*}
+The sets $\Attr^i_{\mathsf{x}}(U)$ grow with $i$, and since the arena is finite, they stop growing after at most $|V|$ steps. Equivalently, $\Attr_{\mathsf{x}}(U)$ is the least fixed point of the function $Z \mapsto U \cup \{ v \in V_{\mathsf{x}} \mid vE \cap Z \neq \emptyset \} \cup \{ v \in V_{\overline{\mathsf{x}}} \mid vE \subseteq Z \}$~\cite{vanDijk:2018}. The index $i$ at which a vertex enters the attractor is the number of moves in which player $\mathsf{x}$ can force the token into $U$. This also gives an \emph{attractor strategy}, a positional strategy that moves the token from each vertex $v \in V_{\mathsf{x}}$ of $\Attr^{i+1}_{\mathsf{x}}(U) \setminus \Attr^i_{\mathsf{x}}(U)$ to a successor in $\Attr^i_{\mathsf{x}}(U)$, and therefore reaches $U$ in at most $i+1$ moves.
 
-% TODO: Zielonka's recursive algorithm~\cite{Zielonka:1998}, based on
-% McNaughton~\cite{McNaughton:1993}; progress measures, introduced by
-% Klarlund and Kozen~\cite{KlarlundK:1991,Klarlund:1991,Klarlund:1994}
-% (signatures: Streett and Emerson~\cite{StreettE:1989}, for games
-% Walukiewicz~\cite{Walukiewicz:1996}), and small progress measures with
-% the lifting algorithm~\cite{Jurdziński:2000} (also used by the SAT
-% encoding of Section~\ref{sec:cp-heljanko}); strategy improvement~\cite{VogeJ:2000};
-% priority promotion~\cite{Benerecetti:2016}; quasi-polynomial
-% algorithms~\cite{Calude:2017,JurdzinskiLazic:2017,Parys:2019}; solvers
-% in practice: PGSolver~\cite{FriedmannL:2009} and Oink~\cite{vanDijk:2018}.
+The complement of an attractor is also useful. In $V \setminus \Attr_{\mathsf{x}}(U)$, every vertex of player $\mathsf{x}$ has all its edges in $V \setminus \Attr_{\mathsf{x}}(U)$, and every vertex of the opponent has at least one edge in $V \setminus \Attr_{\mathsf{x}}(U)$, since otherwise the vertex would be in the attractor. The opponent can therefore keep the token in $V \setminus \Attr_{\mathsf{x}}(U)$ forever, and such a set is called a \emph{trap} for player $\mathsf{x}$~\cite{Zielonka:1998}. In particular, every vertex of a trap has a successor in the trap, so removing an attractor from an arena leaves an arena again, which we write $\arena \setminus \Attr_{\mathsf{x}}(U)$.
 
-\subsection{Constraint-Based Approaches}\label{sec:pos-related-cp}
-% TODO: Constraint-based approaches for each objective of this chapter.
+The attractor computation goes back to McNaughton~\cite{McNaughton:1993}, who used it in his algorithm for Muller games, and Zielonka~\cite{Zielonka:1998} made attractors, attractor strategies and traps the basic tools of his analysis of games on finitely coloured graphs. With a breadth-first search on the reversed edges, that counts for each vertex of the opponent how many of its edges still lead outside the current set, the attractor is computed in time $O(|V| + |E|)$~\cite{FriedmannL:2009}. It solves reachability and safety games directly, since $\Attr_{\subeven}(T)$ is the winning region of Player~\even for $\Reach(T)$, and its complement is the winning region of Player~\odd. B\"uchi and co-B\"uchi games are solved by computing attractors repeatedly.
 
-\section{Safety}\label{sec:pos-safety}
-% TODO: Unary constraints only: unsafe vertices cannot be selected.
+For example, in the arena of Figure~\ref{fig:strategy01} with target $T = \{v_3\}$, the attractor for Player~\even has $\Attr^1_{\subeven}(T) = \{v_2, v_3\}$, since $v_2$ has the edge $e_4$ into $T$, then $\Attr^2_{\subeven}(T) = \{v_1, v_2, v_3\}$, since the only edge of $v_1$ goes to $v_2$, and $\Attr^3_{\subeven}(T) = \{v_0, v_1, v_2, v_3\}$, since both edges of $v_0$, a vertex of Player~\odd, go into the set. Vertex $v_5$ cannot be added, since Player~\odd can move to $v_4$ or $v_6$, and these two vertices only reach $v_5$. Therefore $\Attr_{\subeven}(\{v_3\}) = \{v_0, v_1, v_2, v_3\}$, and $\{v_4, v_5, v_6\}$ is a trap for Player~\even.
 
-\section{Reachability}\label{sec:pos-reach}
-% TODO: Strategy graph truncated at the targets is acyclic.
+\subsection{Zielonka's Recursive Algorithm}\label{sec:pos-zielonka}
 
-\section{B\"uchi and co-B\"uchi}\label{sec:pos-buchi}
-% TODO: Every cycle visits B / every cycle stays inside C.
+Zielonka's recursive algorithm~\cite{Zielonka:1998} solves parity games by combining attractors with a recursion on the highest priority. It adapts McNaughton's algorithm for Muller games~\cite{McNaughton:1993} to parity games, and it is the algorithm that Zielonka used to prove that parity games are positionally determined. Unlike our approach, it computes the winning regions of both players, not only the winner from $v_0$.
 
-\section{Parity}\label{sec:pos-parity}
-% From the parity paper (Sec. 3): definition of C_NOC and the function f;
-% Example with the conflicting assignment (paper Fig. game02a/b);
-% Prop. "Characterisation of the NOC constraint" with the simple-cycle
-% extraction and lasso lemmas, which show C_NOC = \Cwin(Parity) of
-% Section~\ref{sec:enc-winning}; propagators NOC-SCC, NOC-DFS, NOC-Memo+SCC
-% and NOC-DFS-Int (Sec. 3.6). The parallel example (elevatorverification,
-% Table) goes to Section~\ref{sec:pos-experiments}.
-% TODO: Core of the parity paper.
+Algorithm~\ref{alg:zielonka} shows the algorithm in the max-parity convention. Let $p$ be the highest priority of the arena, and $\mathsf{x}$ the player favoured by $p$. Every play that visits a vertex of priority $p$ infinitely often is won by $\mathsf{x}$, so the algorithm first computes $A = \Attr_{\mathsf{x}}(U)$, where $U$ is the set of vertices with priority $p$, and solves the smaller arena $\arena \setminus A$ recursively (lines~\ref{alg:zielonka:attr}--\ref{alg:zielonka:rec1}). The opponent can keep the token in $\arena \setminus A$, which is a trap for $\mathsf{x}$, but not the other way round. If the opponent wins no vertex of $\arena \setminus A$, then player $\mathsf{x}$ wins everywhere: outside $A$ it wins the subgame, and whenever the opponent moves the token into $A$, player $\mathsf{x}$ can force it into $U$ again, so either the play stays in the subgame from some point on, or it visits priority $p$ infinitely often (line~\ref{alg:zielonka:all}). Otherwise, the opponent wins the region $W'_{\overline{\mathsf{x}}}$ of the subgame, and also its attractor $B = \Attr_{\overline{\mathsf{x}}}(W'_{\overline{\mathsf{x}}})$ in the whole arena, since player $\mathsf{x}$ cannot leave $W'_{\overline{\mathsf{x}}}$ in the subgame and the opponent can force the token into it. The algorithm then solves $\arena \setminus B$ recursively, and adds $B$ to the region of the opponent (lines~\ref{alg:zielonka:attr2}--\ref{alg:zielonka:merge}).
 
-\subsection{The \nooppc Constraint}
-\subsection{Propagators}
-% TODO: \nocscc, \nocdfs, \nocmemoscc.
-\subsection{Soundness and Completeness}
+\begin{algorithm}[!htbp]
+\small
+\caption{$\mathit{Zielonka}(\arena)$}
+\textbf{Input}: Arena $\arena$ with priority function $\Omega$ \\
+\textbf{Output}: Winning regions $(W_{\subeven}, W_{\subodd})$
+\begin{algorithmic}[1]
+    \IF{$V = \emptyset$}
+        \RETURN $(\emptyset, \emptyset)$
+    \ENDIF
+    \STATE $p \gets \max\{\Omega(v) \mid v \in V\}$;\ \ $\mathsf{x} \gets$ the player favoured by $p$
+    \STATE $U \gets \{ v \in V \mid \Omega(v) = p \}$
+    \STATE $A \gets \Attr_{\mathsf{x}}(U)$ \label{alg:zielonka:attr}
+    \STATE $(W'_{\subeven}, W'_{\subodd}) \gets \mathit{Zielonka}(\arena \setminus A)$ \label{alg:zielonka:rec1}
+    \IF{$W'_{\overline{\mathsf{x}}} = \emptyset$}
+        \STATE $W_{\mathsf{x}} \gets V$;\ \ $W_{\overline{\mathsf{x}}} \gets \emptyset$ \label{alg:zielonka:all}
+    \ELSE
+        \STATE $B \gets \Attr_{\overline{\mathsf{x}}}(W'_{\overline{\mathsf{x}}})$ \label{alg:zielonka:attr2}
+        \STATE $(W''_{\subeven}, W''_{\subodd}) \gets \mathit{Zielonka}(\arena \setminus B)$
+        \STATE $W_{\mathsf{x}} \gets W''_{\mathsf{x}}$;\ \ $W_{\overline{\mathsf{x}}} \gets W''_{\overline{\mathsf{x}}} \cup B$ \label{alg:zielonka:merge}
+    \ENDIF
+    \RETURN $(W_{\subeven}, W_{\subodd})$
+\end{algorithmic}
+\label{alg:zielonka}
+\end{algorithm}
+
+Winning strategies are obtained along the way. In line~\ref{alg:zielonka:all}, player $\mathsf{x}$ uses its strategy of the subgame outside $A$, the attractor strategy on $A \setminus U$, and any move that stays in $V$ at the vertices of $U$. In line~\ref{alg:zielonka:merge}, the opponent uses its strategy of the first subgame on $W'_{\overline{\mathsf{x}}}$, the attractor strategy on $B \setminus W'_{\overline{\mathsf{x}}}$, and its strategy of the second subgame on the rest of its region~\cite{vanDijk:2018}. All these strategies are positional, which proves that parity games are positionally determined.
+
+For example, consider the parity game of Figure~\ref{fig:parity01}, where the highest priority $3$ favours Player~\odd. The algorithm computes $A = \Attr_{\subodd}(\{v_1, v_5\}) = \{v_0, v_1, v_4, v_5, v_6\}$: Player~\odd can move from $v_0$ to $v_1$, and the only edges of $v_4$ and $v_6$ go to $v_5$, but $v_2$ is not added, since Player~\even can move from it to $v_3$. The subgame $\arena \setminus A$ is the cycle $v_2 v_3$ with priority $2$, which Player~\even wins, so $W'_{\subodd} = \emptyset$ and $W'_{\subeven} = \{v_2, v_3\}$. Since the opponent of $\mathsf{x} = \odd$ wins vertices of the subgame, the algorithm computes $B = \Attr_{\subeven}(\{v_2, v_3\}) = \{v_0, v_1, v_2, v_3\}$, and solves $\arena \setminus B$, the vertices $v_4$, $v_5$ and $v_6$, where Player~\odd wins everywhere by visiting $v_5$ infinitely often. The result is $W_{\subeven} = \{v_0, v_1, v_2, v_3\}$ and $W_{\subodd} = \{v_4, v_5, v_6\}$, the winning regions of Example~\ref{exa:determinacy}.
+
+Each call makes two recursive calls on smaller arenas, and the first one has fewer priorities, so the running time is exponential in the worst case. In practice, however, Zielonka's algorithm is one of the fastest parity game solvers~\cite{FriedmannL:2009,vanDijk:2018}, and many improvements of it have been proposed, for example to avoid recomputing the second subgame when no vertex is attracted to $W'_{\overline{\mathsf{x}}}$~\cite{vanDijk:2018}.
+
+\subsection{Progress Measures}\label{sec:pos-progress}
+
+A \emph{progress measure} is a labelling of the vertices of a graph whose local consistency along every edge guarantees a global, often infinitary, property of the graph~\cite{Jurdziński:2000}. Progress measures were introduced by Klarlund and Kozen~\cite{KlarlundK:1991}, and Klarlund used them for the complementation of automata on infinite words and trees~\cite{Klarlund:1991,Klarlund:1994}. A similar notion, called a \emph{signature}, occurs in the study of the modal $\mu$-calculus~\cite{StreettE:1989}, and Walukiewicz used signatures for games, under the name of consistent signature assignments~\cite{Walukiewicz:1996}.
+
+Jurdzi\'nski~\cite{Jurdziński:2000} applied progress measures to parity games. A \emph{parity progress measure} assigns to every vertex a tuple of natural numbers, one for each odd priority, and requires that the tuples do not increase along the edges, in a lexicographic order restricted to the odd priorities above the priority of the target, and that they strictly decrease when the target has an odd priority. A graph has a parity progress measure if and only if all its cycles are even, that is, if the highest priority on every cycle is even. For games, a \emph{game parity progress measure} only requires these conditions on one edge of each vertex of Player~\even, and on all edges of each vertex of Player~\odd, so it is a witness for a winning strategy of Player~\even. Jurdzi\'nski bounded the values of these \emph{small} progress measures, and characterised the least game parity progress measure as the least fixed point of a monotone \emph{lifting} operator on a finite lattice. His algorithm computes it by lifting the values of the vertices until nothing changes, in time $O(d \cdot |E| \cdot (|V| / \lfloor d/2 \rfloor)^{\lfloor d/2 \rfloor})$ and space $O(d \cdot |V|)$, where $d$ is the number of priorities. The vertices whose value does not reach the top element are the winning region of Player~\even.
+
+\subsubsection{Progress Measures in Difference Logic}\label{sec:pos-progress-dl}
+
+The SAT encoding of Heljanko et al.~\cite{Heljanko:2012} (Section~\ref{sec:cp-heljanko}) describes a strategy of Player~\even with the constraints $\Phi_\exists$, $\Phi_\forall$ and $\Phi_V$, and it uses a progress measure to check that every infinite path in the selected subgraph satisfies the parity condition. Since this is a property of infinite paths, it cannot be checked edge by edge directly, and the progress measure turns it into a local condition.
+
+Let $\mathit{Odd}(\arena) = \{ p\in {\mathbb N} \mid p \text{ is odd and } \Omega(v) = p \text{ for some } v \in V \}$ be the set of odd priorities that occur in the arena. For every $v \in V$ and every $p \in \mathit{Odd}(\arena)$, a variable $x_p^v$ is introduced. Along every selected edge $(v,w)$, the counters of the odd priorities above $\Omega(w)$ must not increase, and if $\Omega(w)$ is itself odd, its own counter must strictly decrease. On a cycle whose highest priority $p$ is odd, the counter of $p$ would therefore have to decrease strictly at least once and never increase, which is impossible. Cycles whose highest priority is even are not ruled out, since the counters of the smaller odd priorities are unconstrained on the edge that enters the vertex of highest priority. Formally, the progress measure constraints~\cite{Heljanko:2012,Cotton:2004} are $\Phi_A = \bigwedge_{(v,w) \in E} \left(T_{(v,w)} \rightarrow \Psi_{(v,w)}\right)$, where $\mathit{Odd}^{>p} = \{ q \in \mathit{Odd}(\arena) \mid q > p \}$ and
+\[
+\Psi_{(v,w)} =
+\begin{cases}
+\bigwedge_{p \in \mathit{Odd}^{>\Omega(w)}} (x_p^v \geq x_p^w) & \text{if } \Omega(w) \text{ is even,} \\
+(x_{\Omega(w)}^v > x_{\Omega(w)}^w) \land \bigwedge_{p \in \mathit{Odd}^{>\Omega(w)}} (x_p^v \geq x_p^w) & \text{if } \Omega(w) \text{ is odd}.
+\end{cases}
+\]
+These constraints are instances of \emph{difference logic}, so an SMT solver can decide the satisfiability of $S_{v_0} \wedge \Phi_{\exists} \wedge \Phi_{\forall} \wedge \Phi_V \wedge \Phi_A$, and with it whether Player~\even wins from $v_0$.
+
+\subsubsection{From Difference Logic to SAT}
+
+The difference logic constraints can also be translated into propositional logic, which is how Heljanko et al.~\cite{Heljanko:2012} solve the encoding. The value of each variable $x_p^v$ can be bounded by the number of vertices with priority $p$, so it is represented in binary with $\lceil \log(|V_p| + 1) \rceil$ Boolean variables, where $V_p$ is the set of vertices with priority $p$. The comparisons $x_p^v \geq x_p^w$ and $x_p^v > x_p^w$ are then replaced by formulas that compare the two numbers bit by bit, from the most significant bit down. The resulting formula has size $O(|E| \cdot \frac{p_{\max}}{2} \cdot \log |V|)$, where $p_{\max}$ is the highest odd priority, and it can be brought into CNF without additional variables.
+
+\subsubsection{Limitations}
+
+Although the encoding is polynomial, the resulting formulas are often prohibitively large: the encoding of a steady game with 5,000 vertices, for example, contains more than 215 million clauses. Encodings of this size are common in practice, even when the set $\mathit{Odd}(\arena)$ is small. The progress measure constraints $\Phi_A$ are the main obstacle to the scalability of this approach. Our encoding replaces $\Phi_A$ by a global constraint that reasons directly about the cycles of the selected subgraph (Section~\ref{sec:pos-noc}).
+
+\section{Reachability and Safety}\label{sec:pos-reach}\label{sec:pos-safety}
+
+Reachability and safety objectives are the simplest objectives of Section~\ref{sec:games-objectives}, and they are dual: if one player has the reachability objective $\Reach(T)$, the other player has the safety objective $\Safe(V \setminus T)$. In this section we show that safety objectives do not need a global constraint, since fixing some vertex variables is enough, and that reachability games can be solved through this duality.
+
+\subsection{Safety}\label{sec:pos-safety-csp}
+
+Let $\obj_{\player} = \Safe(S)$ be the objective of player $\player$. A play satisfies it if it never visits a vertex outside $S$, and the vertices of an infinite path from $v_0$ in the active graph are all active. It is therefore enough to forbid the unsafe vertices from being active:
+\[
+    \mathcal{C}_{\mathit{safe}}(S) \;:\; \bigwedge_{v \in V \setminus S} \mathcal{V}_v = \bot.
+\]
+These are unary constraints, which only fix the values of some variables, so no global constraint and no propagator are needed. We write $\CSP^{\mathit{safe}}_{\player}$ for the CSP with the constraints $\mathcal{C}_{v_0}$, $\mathcal{C}_{\player}$, $\mathcal{C}_{\opponent}$ and $\mathcal{C}_{\!E}$ of Section~\ref{sec:enc-variables} and $\mathcal{C}_{\mathit{safe}}(S)$.
+
+\begin{proposition}\label{prop:safety}
+Let $\obj_{\player} = \Safe(S)$. Every solution of $\CSP^{\mathit{safe}}_{\player}$ defines a positional winning strategy for $\player$ from $v_0$, and $\CSP^{\mathit{safe}}_{\player}$ is satisfiable if and only if $\player$ wins from $v_0$.
+\end{proposition}
+
+\begin{proof}
+Let $\sigma$ be a solution of $\CSP^{\mathit{safe}}_{\player}$. Every vertex of an infinite path from $v_0$ in $G_\sigma$ is active, by $\mathcal{C}_{v_0}$ and $\mathcal{C}_{\!E}$, and therefore belongs to $S$, by $\mathcal{C}_{\mathit{safe}}(S)$. Hence $\sigma$ satisfies $\Cwin(\obj_{\player})$, it is a solution of $\CSP_{\player}$, and by Theorem~\ref{thm:encoding} it defines a positional winning strategy for $\player$ from $v_0$.
+
+Conversely, suppose that $\player$ wins from $v_0$. Safety games are positionally determined (Section~\ref{sec:games-determinacy}), so $\player$ has a positional winning strategy $f_{\player}$, and the assignment $\sigma$ built in the proof of Theorem~\ref{thm:encoding} activates exactly the set $R$ of vertices reachable from $v_0$ when $\player$ follows $f_{\player}$. If some vertex of $R$ were outside $S$, the opponent could move the token along a path to it, and the play would not belong to $\Safe(S)$. Hence $R \subseteq S$, and $\sigma$ satisfies $\mathcal{C}_{\mathit{safe}}(S)$.
+\end{proof}
+
+The solver still has to search for the choices of player $\player$, but every violation of the objective is found by propagation. When the solver selects an edge into an unsafe vertex $v$, constraint $\mathcal{C}_{\!E}$ would make $v$ active, which contradicts $\mathcal{V}_v = \bot$, so the edge is set to $\bot$ as soon as its source is active. At a vertex of the opponent, the same reasoning makes the vertex itself inactive, since all its edges are selected when it is active.
+
+\subsection{Reachability}\label{sec:pos-reach-csp}
+
+For reachability, fixing variables is not enough. One could try to fix the target vertices to $\top$, but this only ensures that \emph{some} path reaches a target, while the objective requires that \emph{every} path does. For example, with the target $T = \{v_6\}$ in the arena of Figure~\ref{fig:strategy01}, fixing $\mathcal{V}_6 = \top$ forces the edge $e_{10}$ from $v_5$, the only edge into $v_6$, and therefore Player~\even has to select $e_5$ at $v_2$. This is a solution, but Player~\odd wins: from $v_5$ it moves to $v_4$, whose only edge goes back to $v_5$, and the token never reaches $v_6$. The correct condition is that the active graph without the targets has no cycle reachable from $v_0$, which needs a global constraint.
+
+We avoid this constraint with the duality of Section~\ref{sec:enc-duality}. If player $\player$ has the objective $\Reach(T)$, the opponent has the objective $\Safe(V \setminus T)$, and reachability games are positionally determined. By Corollary~\ref{cor:duality} and Proposition~\ref{prop:safety}, player $\player$ wins from $v_0$ if and only if $\CSP^{\mathit{safe}}_{\opponent}$ with $S = V \setminus T$ is unsatisfiable. A reachability game is therefore solved by the safety CSP of the opponent, which only adds the unary constraints $\mathcal{V}_v = \bot$ for the targets $v \in T$. When this CSP is satisfiable, its solution is a winning strategy of the opponent, which keeps the token away from $T$. When it is unsatisfiable, player $\player$ wins, but the CSP does not give a winning strategy for $\player$. If one is needed, the attractor strategy of Section~\ref{sec:pos-attractors} gives it in linear time, since $v_0 \in \Attr_{\player}(T)$ exactly when $\player$ wins.
+
+\begin{example}\label{exa:reach}
+Consider the arena of Figure~\ref{fig:strategy01}, and suppose that Player~\even has the objective $\Reach(\{v_6\})$. We solve the safety CSP of Player~\odd, with $S = V \setminus \{v_6\}$, that is, with $\mathcal{V}_6 = \bot$. Vertex $v_0$ is active, and Player~\odd selects, for example, $e_1$ to $v_2$. Vertex $v_2$ belongs to Player~\even, so all its edges are selected, and $v_0$, $v_3$ and $v_5$ are active. At $v_3$, Player~\odd selects $e_6$ back to $v_2$. At $v_5$, the edge $e_{10}$ is set to $\bot$ by propagation, since $v_6$ cannot be active, and Player~\odd selects $e_9$ to $v_4$, whose only edge $e_7$ goes back to $v_5$. All active vertices are safe, so the CSP is satisfiable, and Player~\odd wins by avoiding $v_6$, as in the discussion above.
+
+With the target $T = \{v_3\}$ instead, the safety CSP of Player~\odd has $\mathcal{V}_3 = \bot$. Whatever Player~\odd selects at $v_0$, the token reaches $v_2$, directly or through $v_1$, so $v_2$ is active. Since $v_2$ belongs to Player~\even, constraint $\mathcal{C}_{\opponent}$ selects its edge $e_4$, and $\mathcal{C}_{\!E}$ makes $v_3$ active, which contradicts $\mathcal{V}_3 = \bot$. The CSP is unsatisfiable, so Player~\even wins $\Reach(\{v_3\})$ from $v_0$, which agrees with the attractor $\Attr_{\subeven}(\{v_3\}) = \{v_0, v_1, v_2, v_3\}$ of Section~\ref{sec:pos-attractors}.
+\end{example}
+
+\section{Prefix-Independent Objectives}\label{sec:pos-prefix}\label{sec:pos-parity}\label{sec:pos-buchi}
+
+B\"uchi, co-B\"uchi and parity objectives only depend on the vertices that a play visits infinitely often (Section~\ref{sec:games-objectives}). Changing a finite prefix of a play does not change its winner, so these objectives are called \emph{prefix-independent}. Since the arena is finite, every infinite path in the active graph eventually moves inside a set of vertices that it visits infinitely often, and this set is a union of cycles. For these objectives, the winning-condition constraint therefore becomes a condition on the cycles of the active graph. In this section we generalise the \nooppc constraint of our previous work on parity games~\cite{Hernandez:2026:noc} to every prefix-independent objective of this chapter, by changing the function that decides whether a cycle is winning, and we prove that it is equivalent to $\Cwin$ whenever the goal of the player is closed under union.
+
+\subsection{The \nooppc Constraint}\label{sec:pos-noc}
+
+Following our work on parity games with quantitative conditions~\cite{Hernandez:2026:nocq}, we describe each objective by a function that evaluates a cycle. For a prefix-independent objective, the winner of a play only depends on $\Inf(\pi)$, and a path that repeats a cycle forever visits infinitely often exactly the vertices of the cycle. Each objective $\obj$ is therefore described by a function $f_{\obj}$ on sets of vertices, such that a play $\pi$ belongs to $\obj$ if and only if $f_{\obj}(\Inf(\pi))$ holds. Table~\ref{tab:noc-f} gives these functions: $f_B$ for $\Buchi(B)$, $f_C$ for $\coBuchi(C)$, and $f_\Omega$ for $\Parity(\Omega)$. The \emph{goal} of player $\player$ is then $\gamma_{\subeven} = f_{\obj}$ for Player~\even and, since the game is zero-sum, $\gamma_{\subodd} = \neg \gamma_{\subeven}$ for Player~\odd. A cycle is \emph{winning} for $\player$ if $\gamma_{\player}$ holds on its set of vertices. From the perspective of player $\player$, it is enough to rule out the cycles that are reachable from $v_0$ and are not winning for $\player$. This is the \nooppc constraint:
+\begin{align*}
+    \mathcal{C}_{\noc}(f) &:\; \bigwedge_{v_0 = u_0, u_1, \dots, u_k} \left( \left(\bigwedge_{i=0}^{k-1} \mathcal{E}_{(u_i,u_{i+1})}\right) \to \bigwedge_{j=0}^{k-1} ((u_j = u_k) \to f(u_j, \dots, u_k)) \right)
+\end{align*}
+It ranges over all sequences of vertices $v_0 = u_0, u_1, \ldots, u_k$ that start at the initial vertex, with $1 \leq k \leq |V|$. Whenever all edges $(u_i, u_{i+1})$ of such a sequence are selected and the sequence closes a cycle, that is, $u_j = u_k$ for some $j < k$, the constraint requires the cycle to be winning for $\player$:
+\[
+f(u_j, \dots, u_k) \equiv \gamma_{\player}(\{u_j, \ldots, u_k\}).
+\]
+The selected edges may thus contain no cycle that is reachable from $v_0$ and won by the opponent. Only the goal $\gamma_{\player}$ depends on the objective. For parity objectives, $f$ is the function of our previous work, which checks that the highest priority on the cycle does not favour the opponent. Goals can also combine several functions, for example $\gamma_{\subeven} = f_{\obj_1} \wedge f_{\obj_2}$ for the conjunction of two objectives, which we use in Chapters~\ref{ch:combined} and~\ref{ch:side}. Previous formulations of parity games fix Player~\odd as the opponent, while ours is parametrised by the player.
+
+\begin{table}[!htbp]
+    \centering
+    \begin{tabular}{@{}llll@{}}
+        \toprule
+        Objective $\obj$ & Function $f_{\obj}(U)$ & Goal $\gamma_{\subeven}(U)$ & Goal $\gamma_{\subodd}(U)$ \\
+        \midrule
+        $\Buchi(B)$   & $f_B(U) \equiv U \cap B \neq \emptyset$ & $f_B(U)$ & $U \cap B = \emptyset$ \\
+        $\coBuchi(C)$ & $f_C(U) \equiv U \subseteq C$ & $f_C(U)$ & $U \not\subseteq C$ \\
+        $\Parity(\Omega)$ & $f_\Omega(U) \equiv \max\{\Omega(u) \mid u \in U\}$ is even & $f_\Omega(U)$ & $\max\{\Omega(u) \mid u \in U\}$ is odd \\
+        \bottomrule
+    \end{tabular}
+    \caption{The function $f_{\obj}$ of each prefix-independent objective, and the goals of the two players, with $\gamma_{\subodd} = \neg \gamma_{\subeven}$. In $\mathcal{C}_{\noc}$, they are evaluated on the set $U = \{u_j, \ldots, u_k\}$ of vertices of the cycle closed by $u_j = u_k$.}
+    \label{tab:noc-f}
+\end{table}
+
+\begin{example}\label{exa:noc}
+Consider the parity game of Figure~\ref{fig:parity01}, with the numbering of vertices and edges of Figure~\ref{fig:strategy01}. Searching from the perspective of Player~\even ($\player = \even$), after enforcing $\mathcal{C}_{v_0}$, $\mathcal{C}_{\player}$, $\mathcal{C}_{\opponent}$ and $\mathcal{C}_{\!E}$, assume that the solver makes the assignment $\mathcal{V}_0 = \mathcal{V}_1 = \mathcal{V}_2 = \mathcal{E}_0 = \mathcal{E}_1 = \mathcal{E}_2 = \mathcal{E}_3 = \top$, while the remaining variables are unassigned (Figure~\ref{fig:noc01}). At this point, Player~\odd wins against this choice of Player~\even, because edges $e_0$, $e_2$ and $e_3$ form the cycle $v_0 v_1 v_2 v_0$, whose highest priority is $3$. A checker of $\mathcal{C}_{\noc}$ reports a conflict in this situation, and the solver backtracks and looks for another assignment, for example the one of Example~\ref{exa:csp-strategy}, where the selected edges form the cycle $v_2 v_3 v_2$, whose highest priority is $2$. All constraints are satisfied, so Player~\even wins the game from $v_0$. With the B\"uchi objective $\Buchi(\{v_3\})$ instead, the same two assignments are rejected and accepted for the same reason: the cycle $v_0 v_1 v_2 v_0$ does not visit $v_3$, and the cycle $v_2 v_3 v_2$ does.
+\end{example}
+
+% TODO: Redraw in the style of Figure 2.5 (priorities inside the vertices):
+% active v0, v1, v2 and edges e0, e1, e2, e3 solid, with the cycle e0 e2 e3
+% highlighted; everything else grey and dashed. Placeholder from the paper.
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.45\textwidth]{images/tmp-paper-game02a}
+    \caption{The partial assignment of Example~\ref{exa:noc}. The selected edges $e_0$, $e_2$ and $e_3$ close the cycle $v_0 v_1 v_2 v_0$, whose highest priority, $3$, favours Player~\odd. Unassigned vertices and edges are grey and dashed.}
+    \label{fig:noc01}
+\end{figure}
+
+Stronger propagators for $\mathcal{C}_{\noc}$ can filter out assignments that necessarily lead to opponent cycles. For instance, in the assignment of Example~\ref{exa:noc}, a propagator could determine, as soon as $\mathcal{E}_0$ and $\mathcal{E}_2$ are $\top$ and before $\mathcal{E}_3$ is assigned, that $\mathcal{E}_3$ \emph{must} be $\bot$, since otherwise an opponent cycle would be present. We present such propagators in Section~\ref{sec:pos-noc-propagators}.
+
+\subsection{Soundness and Completeness}\label{sec:pos-noc-correct}
+
+We now prove that $\mathcal{C}_{\noc}$ is equivalent to the winning-condition constraint whenever the goal $\gamma_{\player}$ is closed under union, so that the correctness of the encoding follows from Theorem~\ref{thm:encoding}.
+
+Let $H$ be a directed graph whose vertices are vertices of the arena. A \emph{cycle} in $H$ is a sequence $W = w_0 w_1 \cdots w_n$ with $n \geq 1$, $w_n = w_0$ and $(w_i, w_{i+1})$ an edge of $H$ for all $i < n$, in which vertices may repeat; it is a \emph{simple cycle} if, in addition, $w_0, \ldots, w_{n-1}$ are all different (a self-loop is a simple cycle with $n = 1$). We write $V(W)$ for the set of vertices of $W$, and we say that $W$ is \emph{winning} for $\player$ if $\gamma_{\player}(V(W))$ holds. A cycle is \emph{reachable from $v_0$} in $H$ if some vertex of the cycle is reachable from $v_0$ in $H$. A \emph{lasso} from $v_0$ in $H$ is a sequence $v_0 = u_0 u_1 \cdots u_k$ of vertices such that $(u_i,u_{i+1})$ is an edge of $H$ for all $i<k$, the vertices $u_0, \ldots, u_{k-1}$ are all different, and $u_k = u_j$ for some (necessarily unique) $j < k$; its \emph{loop} is the simple cycle $u_j \cdots u_k$. Since $u_0,\ldots,u_{k-1}$ are distinct, every lasso satisfies $k \leq |V|$, so the lassos from $v_0$ are exactly the sequences that $\mathcal{C}_{\noc}$ checks.
+
+\begin{lemma}[Lasso construction]\label{lem:lasso}
+Let $C$ be a simple cycle of $H$ such that some vertex of $C$ is reachable from $v_0$ in $H$. Then there is a lasso from $v_0$ in $H$ whose loop has vertex set $V(C)$, obtained by following a shortest path from $v_0$ to $V(C)$ and then going once around $C$.
+\end{lemma}
+
+\begin{lemma}[Simple cycles of a recurrent set]\label{lem:recurrent}
+Let $\pi$ be an infinite path in $H$. Every vertex $v \in \Inf(\pi)$ lies on a simple cycle $C$ of $H$ with $V(C) \subseteq \Inf(\pi)$. In particular, $\Inf(\pi)$ is the union of the vertex sets of the simple cycles of $H$ that are contained in it.
+\end{lemma}
+
+\begin{proof}
+After some position, $\pi$ only visits vertices of $\Inf(\pi)$, and it visits $v$ infinitely often. The segment of $\pi$ between two consecutive visits to $v$ after that position is a cycle through $v$ with vertices in $\Inf(\pi)$, in which $v$ appears only at the ends. Removing repeatedly the part between two occurrences of a repeated vertex other than $v$ gives a simple cycle through $v$, with vertices in $\Inf(\pi)$.
+\end{proof}
+
+\begin{theorem}\label{thm:noc}
+Let $\obj_{\player}$ be described by a goal $\gamma_{\player}$, so that $\pi \in \obj_{\player}$ if and only if $\gamma_{\player}(\Inf(\pi))$ holds, and suppose that $\gamma_{\player}$ is \emph{closed under union}, that is, $\gamma_{\player}(X)$ and $\gamma_{\player}(Y)$ imply $\gamma_{\player}(X \cup Y)$ for all $X, Y \subseteq V$. A complete assignment $\sigma$ satisfies $\mathcal{C}_{\noc}$ if and only if it satisfies $\Cwin(\obj_{\player})$.
+\end{theorem}
+
+\begin{proof}
+Suppose that $\sigma$ violates $\mathcal{C}_{\noc}$. Then there is a lasso $u_0 \cdots u_k$ from $v_0$ in $G_\sigma$ with $u_k = u_j$ whose loop is not winning for $\player$. The infinite path $u_0 \cdots u_{j-1}(u_j \cdots u_{k-1})^\omega$ visits infinitely often exactly the vertices of the loop, so it does not belong to $\obj_{\player}$, and $\Cwin(\obj_{\player})$ is violated.
+
+Conversely, suppose that $\sigma$ satisfies $\mathcal{C}_{\noc}$, and let $\pi$ be an infinite path from $v_0$ in $G_\sigma$. By Lemma~\ref{lem:recurrent}, $\Inf(\pi)$ is the union of the vertex sets of some simple cycles of $G_\sigma$. These cycles contain vertices visited by $\pi$, so they are reachable from $v_0$, and by Lemma~\ref{lem:lasso} each of them is the loop of a lasso from $v_0$ in $G_\sigma$. Since $\sigma$ satisfies $\mathcal{C}_{\noc}$, all these loops are winning for $\player$, and since $\gamma_{\player}$ is closed under union, $\gamma_{\player}(\Inf(\pi))$ holds. Hence $\pi \in \obj_{\player}$.
+\end{proof}
+
+The goals of Table~\ref{tab:noc-f} are closed under union, for both players: a union of sets that intersect $B$ intersects $B$, a union of subsets of $C$ is a subset of $C$, a union of sets that do not intersect $B$ or are not contained in $C$ keeps that property, and the highest priority of a union of sets is the highest of their highest priorities, so it favours $\player$ if all of them do. Since B\"uchi, co-B\"uchi and parity games are positionally determined (Section~\ref{sec:games-determinacy}), Theorem~\ref{thm:noc} and Corollaries~\ref{cor:positional} and~\ref{cor:duality} give the correctness of our approach for these objectives: $\CSP_{\player}$ with $\mathcal{C}_{\noc}$ is satisfiable if and only if player $\player$ wins from $v_0$, every solution is a positional winning strategy, and exactly one of $\CSP_{\even}$ and $\CSP_{\odd}$ is satisfiable.
+
+Closure under union is also where cycles stop being enough. For a Rabin objective, the goal of the Rabin player is not closed under union: two cycles can each satisfy a different Rabin pair, while their union, which a path can visit infinitely often by alternating between them, satisfies none. In that case, $\mathcal{C}_{\noc}$ is sound but too weak, and the condition has to be checked on the strongly connected sets of the active graph, which we do in Chapter~\ref{ch:combined}.
+
+\subsection{Propagators}\label{sec:pos-noc-propagators}
+
+We describe three propagators for $\mathcal{C}_{\noc}$. The checker \nocscc (Section~\ref{sec:nocchecker}) only detects violations among the edges already assigned $\top$, by decomposing the graph of these edges into strongly connected components (SCCs). The eager propagator \nocdfs (Section~\ref{sec:nocfilter}) also looks one unassigned edge ahead, and sets to $\bot$ every edge that would close an opponent cycle. \nocmemoscc (Section~\ref{sec:nocmemo}) bounds the cost of this search by never exploring a vertex twice, and is combined with \nocscc for completeness. Finally, Section~\ref{sec:nocint} adapts the propagators to the integer formulation of Section~\ref{sec:enc-formulations}, and Section~\ref{sec:pos-experiments} compares them experimentally.
+
+The algorithms are presented for parity objectives, as in our previous work. The propagators \nocdfs and \nocmemo only use the objective when a cycle is closed, where they compute the highest priority on the cycle and compare its parity with $\opponent$. For the other objectives of Table~\ref{tab:noc-f}, they evaluate the function $f$ on the vertices of the cycle instead, and nothing else changes. The checker \nocscc becomes simpler. For a B\"uchi objective of player $\player$, a cycle is not winning if it avoids $B$, so it is enough to decompose the active graph without the vertices of $B$ into SCCs, and reject any SCC that contains a cycle. For a co-B\"uchi objective, a cycle is not winning if it leaves $C$, so the checker rejects any SCC of the active graph that contains a cycle and a vertex outside $C$. In both cases a single decomposition is enough, and the recursion of Algorithm~\ref{alg:noc-scc} is only needed for parity objectives, where a cycle through a vertex of highest priority decides the SCC only if that priority favours the opponent.
+
+\subsubsection{The Checker \texorpdfstring{\nocscc}{NOC-SCC}}\label{sec:nocchecker}
+
+To enforce $\mathcal{C}_{\noc}$, we propose a checker that recursively decomposes the graph of the selected vertices and edges into SCCs. Every cycle lies within a single SCC, and in an SCC with more than one vertex, every vertex lies on a cycle. If the vertices of highest priority in such an SCC have a priority that favours $\opponent$, a cycle through one of them is won by $\opponent$, and the assignment is rejected. Otherwise, every cycle through these vertices is won by $\player$, so they are removed and the remaining cycles are found by decomposing the rest of the SCC again. A single-vertex SCC contains a cycle only if the vertex has a self-loop, which is rejected if the priority of the vertex favours $\opponent$.
+
+\begin{algorithm}[!htbp]
+\small
+\caption{\nocscc}
+\textbf{Input}: Current game graph $G$ \\
+\textbf{Output}: $\top$ if no conflict is detected; $\bot$ otherwise
+\begin{algorithmic}[1]
+    \FOR{$scc \in \mathit{Tarjan}(G)$} \label{alg:noc-scc:breakingdown}
+        \IF{$|scc| = 1$} \label{alg:noc-scc:single}
+            \STATE $v \gets$ the unique vertex in $scc$
+            \STATE \textbf{if }$\Omega(v) \bmod 2 = \opponent \land (v,v) \in E \land \mathcal{E}[(v,v)] = \top$ \textbf{then return $\bot$} \label{alg:noc-scc:self}
+        \ELSE
+            \STATE $bestSet \gets \mathit{bestVertices}(scc)$ \label{alg:noc-scc:best}
+            \STATE $v \gets$ an arbitrary vertex in $bestSet$
+            \STATE \textbf{if }$\Omega(v) \bmod 2 = \opponent$ \textbf{then return $\bot$} \label{alg:noc-scc:opponent}
+            \STATE \textbf{if }not \nocscc($scc \setminus bestSet$) \textbf{then return $\bot$} \label{alg:noc-scc:recursion}
+        \ENDIF
+    \ENDFOR
+    \RETURN $\top$
+\end{algorithmic}
+\label{alg:noc-scc}
+\end{algorithm}
+
+Algorithm~\ref{alg:noc-scc} is first called as $\nocscc(G_\top)$, where $G_\top = (\{ v \mid \mathcal{V}_v = \top \}, \{ e \mid \mathcal{E}_e = \top \})$ is the subgraph of the vertices and edges currently assigned $\top$, restricted to the part reachable from $v_0$ along edges assigned $\top$. This makes it possible to run the checker on partial assignments. The subgraph is decomposed into SCCs with Tarjan's algorithm~\cite{Tarjan:1972} (line~\ref{alg:noc-scc:breakingdown}). A single-vertex SCC is rejected if the vertex has a selected self-loop and a priority that favours $\opponent$ (lines~\ref{alg:noc-scc:single}--\ref{alg:noc-scc:self}). For a larger SCC, the algorithm computes the set of vertices of highest priority (line~\ref{alg:noc-scc:best}); since they all have the same priority, it checks the parity of an arbitrary one and rejects the assignment if it favours $\opponent$ (line~\ref{alg:noc-scc:opponent}). Otherwise, it removes these vertices and calls itself on the remaining subgraph (line~\ref{alg:noc-scc:recursion}).
+
+On every rejection, the checker generates a clause forbidding the edges that cause the conflict: those on a path from the initial vertex to the rejected SCC, since only reachable cycles violate $\mathcal{C}_{\noc}$, and those on a cycle within it through one of its highest-priority vertices.
+
+The checker \nocscc runs in polynomial time. Each call to Tarjan's algorithm takes $O(|V| + |E|)$ time. Every recursive call removes at least one vertex, so the recursion depth is at most $|V|$, and the subgraphs processed at the same depth are disjoint, so the total work per depth is $O(|V| + |E|)$. The overall running time of the checker is therefore $O(|V| \cdot (|V| + |E|))$.
+
+\subsubsection{The Eager Propagator \texorpdfstring{\nocdfs}{NOC-DFS}}\label{sec:nocfilter}
+
+In addition to the checker \nocscc, we propose an eager propagator, \nocdfs, which explores the arena by depth-first search (DFS) from $v_0$ (Algorithm~\ref{alg:noc-dfs}). Unlike the checker, it does not only detect opponent cycles among the selected edges. It also looks one unassigned edge ahead, and sets to $\bot$ every edge that would close an opponent cycle before the solver tries it. As required by the LCG solver~\cite{DBLP:journals/constraints/OhrimenkoSC09}, each such inference is explained by a clause.
+
+\begin{algorithm}[!htbp]
+\small
+\caption{\nocdfs}
+\textbf{Input}: Vertex list $path_V$,\ Edge list $path_E$,\ Current vertex $v$,\ Current edge $e$,\ Edge variables $\mathcal{E}$,\ Flag $\mathit{defined}$ \\
+\textbf{Output}: $\top$ if no conflict is detected; $\bot$ otherwise
+\begin{algorithmic}[1]
+    \IF{$v \in path_V$} \label{alg:noc-dfs:pathcheck}
+        \STATE $i_v \gets \mathit{index}(v, path_V)$
+        \STATE $m \gets \max\{\Omega(v') \mid v' \in path_V[i_v:]\}$
+        \IF{$m \bmod 2 = \opponent$} \label{alg:noc-dfs:checkopponent}
+            \STATE $\mathit{reason} \gets \mathit{clausify}(\neg path_E)$ \label{alg:noc-dfs:reason}
+            \STATE \textbf{if }not ($\mathcal{E}[e] \gets (\bot, \mathit{reason}))$ \textbf{then return $\bot$}
+        \ENDIF
+    \ELSIF{$\mathit{defined}$} \label{alg:noc-dfs:defcheck}
+        \FOR{$e' \in \mathit{edges}(v) \textbf{ where } \mathcal{E}[e'] \ne \bot$} \label{alg:noc-dfs:edgecheck}
+            \STATE $p_V \gets path_V \cdot v$
+            \STATE $p_E \gets path_E \cdot e'$
+            \STATE $w \gets \mathit{target}(e')$
+            \STATE $\mathit{def} \gets \mathcal{E}[e'] = \top$
+            \STATE \textbf{if }not \nocdfs($p_V$, $p_E$, $w$, $e'$, $\mathcal{E}$, $\mathit{def}$) \textbf{then return $\bot$}
+        \ENDFOR
+    \ENDIF
+    \RETURN $\top$
+\end{algorithmic}
+\label{alg:noc-dfs}
+\end{algorithm}
+
+Algorithm~\ref{alg:noc-dfs} is also recursive. The arguments $\mathit{path}_V$ and $\mathit{path}_E$ represent the currently explored path in the DFS procedure, expressed in terms of both vertices and edges; we write $\mathit{path} \cdot x$ for the list $\mathit{path}$ extended by the element $x$. The parameter $v$ denotes the current vertex, $e$ is the currently explored edge, and $\mathcal{E}$ is the array of Boolean variables associated with the edges of the graph. The propagator invokes this function as $\nocdfs(\emptyset,\ \emptyset,\ v_0,\ -1,\ \mathcal{E},\ \top)$, where $-1$ indicates that no edge has been selected yet from $\mathcal{E}$, as valid edges are indexed with $e \geq 0$.
+
+If the current vertex $v$ is not yet on the path, no cycle has been closed, and the algorithm continues along each outgoing edge of $v$ that is not assigned $\bot$ (line~\ref{alg:noc-dfs:edgecheck}). A basic implementation would follow only edges assigned $\top$, and would find only cycles that already exist. \nocdfs also follows unassigned edges, but at most one per path: the flag $\mathit{defined}$ records whether the edge just taken was assigned $\top$, and the search continues beyond its target only if it was (line~\ref{alg:noc-dfs:defcheck}). In this way, the propagator finds every unassigned edge that would close an opponent cycle together with edges already assigned $\top$, and can set it to $\bot$ before the solver tries it.
+
+Otherwise, $v$ is already on the path (line~\ref{alg:noc-dfs:pathcheck}), and the current edge $e$ closes a cycle. The algorithm determines the highest priority on the cycle and, if it favours $\opponent$ (line~\ref{alg:noc-dfs:checkopponent}), sets $e$ to $\bot$. If $e$ is already assigned $\top$, this causes a conflict and the solver backtracks.
+
+Since LCG solvers require a justification for each propagation step (to enable clause learning), all edges of the current path $\mathit{path}_E$, from $v_0$ up to and including the edge $e$ that closes the cycle, are collected to form a clause stating that at least one of them must be assigned $\bot$ (line~\ref{alg:noc-dfs:reason}). For instance, in Example~\ref{exa:noc}, the path from $v_0$ is $e_0 e_2 e_3$, which is the cycle $v_0 v_1 v_2 v_0$ itself, so the clause $(\neg \mathcal{E}_0 \vee \neg \mathcal{E}_2 \vee \neg \mathcal{E}_3)$ is generated as the reason for $\mathcal{E}_3 = \bot$.
+
+The complexity of \nocdfs is driven by the DFS traversal of the graph. The search follows only edges assigned $\top$, extended by at most one unassigned edge per path, which keeps the branching factor small. The number of such paths, however, can be exponential in the number of vertices, and so can the running time of the propagator in the worst case. Each recursive call also tests whether the current vertex is already on the path and extends the path, which takes time linear in its length. In exchange, \nocdfs can remove an edge before it closes an opponent cycle, instead of detecting the cycle only once it has been formed. Section~\ref{sec:pos-experiments} evaluates this trade-off experimentally.
+
+\subsubsection{The Memoising Propagator \texorpdfstring{\nocmemoscc}{NOC-Memo+SCC}}\label{sec:nocmemo}
+
+To mitigate the exponential behaviour of \nocdfs, we developed a variant, \nocmemo, that remembers which vertices have already been fully explored and does not explore them again (Algorithm~\ref{alg:noc-memo}). It uses the usual colouring of depth-first search: a vertex is \emph{white} before it is visited, \emph{grey} while it is on the current path, and \emph{black} once all its outgoing edges have been explored. All vertices are white each time the solver invokes the propagator.
+
+The search follows the edges assigned $\top$, as \nocdfs does. When the current vertex $v$ is grey, the edge $e$ that led to it closes a cycle, which is checked exactly as in \nocdfs: if its highest priority favours $\opponent$, $e$ is set to $\bot$, with the edges of the current path as the reason (lines~\ref{alg:noc-memo:pathcheck}--\ref{alg:noc-memo:reason}). An unassigned edge is used only in this way, to close a cycle: its target is checked, but the search does not continue beyond it, since the flag $\mathit{defined}$ is false (line~\ref{alg:noc-memo:defcheck}). A white vertex reached through an edge assigned $\top$ is coloured grey, its outgoing edges are explored, and it is coloured black when they are exhausted. Edges that lead to a black vertex are skipped (line~\ref{alg:noc-memo:black}).
+
+For the assignment of Example~\ref{exa:csp-strategy} (Figure~\ref{fig:csp01}), with the priorities of Figure~\ref{fig:parity01}, \nocmemo starts at $v_0$ and, trying edges in order of their index, follows $e_0$ and $e_2$ to $v_2$. From $v_2$, it follows $e_4$ to $v_3$, and $e_6$ closes the cycle $v_2 v_3 v_2$, whose highest priority, $2$, favours Player~\even. Then $v_3$, $v_2$ and $v_1$ become black. When the search returns to $v_0$ and tries $e_1$, its target $v_2$ is black, so the edges of $v_2$ are not explored a second time, whereas \nocdfs would explore them again along the path $v_0 v_2$.
+
+\begin{algorithm}[!htbp]
+\small
+\caption{\nocmemo}
+\textbf{Input}: Vertex list $path_V$,\ Edge list $path_E$,\ Current vertex $v$,\ Current edge $e$,\ Edge variables $\mathcal{E}$,\ Flag $\mathit{defined}$,\ Vertex colours $\mathit{colour}$ \\
+\textbf{Output}: $\top$ if no conflict is detected; $\bot$ otherwise
+\begin{algorithmic}[1]
+    \IF{$\mathit{colour}[v] = \mathit{grey}$} \label{alg:noc-memo:pathcheck}
+        \STATE $i_v \gets \mathit{index}(v, path_V)$
+        \STATE $m \gets \max\{\Omega(v') \mid v' \in path_V[i_v:]\}$
+        \IF{$m \bmod 2 = \opponent$}
+            \STATE $\mathit{reason} \gets \mathit{clausify}(\neg path_E)$ \label{alg:noc-memo:reason}
+            \STATE \textbf{if }not ($\mathcal{E}[e] \gets (\bot, \mathit{reason}))$ \textbf{then return $\bot$}
+        \ENDIF
+    \ELSIF{$\mathit{colour}[v] = \mathit{white} \land \mathit{defined}$} \label{alg:noc-memo:defcheck}
+        \STATE $\mathit{colour}[v] \gets \mathit{grey}$
+        \FOR{$e' \in \mathit{edges}(v) \textbf{ where } \mathcal{E}[e'] \ne \bot$}
+            \STATE $w \gets \mathit{target}(e')$
+            \IF{$\mathit{colour}[w] \ne \mathit{black}$} \label{alg:noc-memo:black}
+                \STATE $\mathit{def} \gets \mathcal{E}[e'] = \top$
+                \STATE \textbf{if }not \nocmemo($path_V \cdot v,\ path_E \cdot e',\ w,\ e',\ \mathcal{E},\ \mathit{def},\ \mathit{colour}$) \textbf{then return $\bot$}
+            \ENDIF
+        \ENDFOR
+        \STATE $\mathit{colour}[v] \gets \mathit{black}$
+    \ENDIF
+    \RETURN $\top$
+\end{algorithmic}
+\label{alg:noc-memo}
+\end{algorithm}
+
+Every vertex becomes grey at most once per invocation, so every edge is examined at most once, and checking the cycle closed by an edge takes $O(|V|)$ time. An invocation of \nocmemo therefore takes $O(|V| \cdot |E|)$ time in the worst case. The price is that \nocmemo may miss some opponent cycles. A cycle through a black vertex $w$ is checked only along the path on which $w$ was first explored. If a later path reaches $w$ through a vertex whose priority is higher than any on the cycle checked along that first path and favours $\opponent$, the resulting cycle is not checked. We therefore always run \nocmemo together with the checker \nocscc, and call the combination \nocmemoscc.
+
+\subsubsection{Propagators for the Integer Formulation}\label{sec:nocint}
+
+Algorithm~\ref{alg:noc-dfs-int} adapts the eager propagator \nocdfs to the integer formulation of Section~\ref{sec:enc-formulations}, and \nocscc and \nocmemoscc are adapted analogously. The algorithm works only on the vertex variables $\mathcal{V}$, and differs from Algorithm~\ref{alg:noc-dfs} in three places. First, the explanation of a detected opponent cycle is a clause over the vertex variables of the path ($\neg path_V$) instead of its edge variables (line~\ref{alg:noc-dfs-int:reason}). Second, the filtering step depends on who owns the predecessor $\mathit{last}$ of the vertex $v$ that closes the cycle. If $\mathit{last}$ belongs to $\player$, the propagator removes only the value that selects $v$ from the domain of $\mathcal{V}_{\mathit{last}}$ (line~\ref{alg:noc-dfs-int:filtering-player}), and the other successors remain available. If it belongs to $\opponent$, all of its successors are selected whenever it is active, so the propagator deactivates $\mathit{last}$ itself by setting $\mathcal{V}_{\mathit{last}}$ to $0$ (line~\ref{alg:noc-dfs-int:filtering-opponent}). Third, the successors to explore depend on the owner of the current vertex $v$: for a vertex of $\player$, the successors whose index is still in the domain of $\mathcal{V}_v$, which is only the selected successor $vE[\mathcal{V}_v]$ once $\mathcal{V}_v$ is fixed (line~\ref{alg:noc-dfs-int:traversal-player}), and for a vertex of $\opponent$, all of its successors (line~\ref{alg:noc-dfs-int:traversal-opponent}). The flag $\mathit{def}$, which in Algorithm~\ref{alg:noc-dfs} records whether an edge is assigned $\top$, now records whether the target vertex is active ($\mathcal{V}[w] > 0$, line~\ref{alg:noc-dfs-int:def}).
+
+\begin{algorithm}[!htbp]
+\small
+\caption{\nocdfsint}
+\textbf{Input}: Vertex list $path_V$,\ Current vertex $v$,\ Former vertex $\mathit{last}$,\ Flag $\mathit{defined}$ \\
+\textbf{Output}: $\top$ if no conflict is detected; $\bot$ otherwise
+\begin{algorithmic}[1]
+    \IF{$v \in path_V$} \label{alg:noc-dfs-int:pathcheck}
+        \STATE $i_v \gets \mathit{index}(v, path_V)$
+        \STATE $m \gets \max\{\Omega(v') \mid v' \in path_V[i_v:]\}$
+        \IF{$m \bmod 2 = \opponent$} \label{alg:noc-dfs-int:checkopponent}
+            \STATE $\mathit{reason} \gets \mathit{clausify}(\neg path_V)$ \label{alg:noc-dfs-int:reason}
+            \IF{$\mathit{owner}(\mathit{last})=\player$} \label{alg:noc-dfs-int:filtering}
+                \STATE $\mathit{index} \gets \mathit{idx}_{\mathit{last}}(v)$
+                \STATE \textbf{if }not ($\mathcal{V}_{\mathit{last}} \gets (\neq \mathit{index}, \mathit{reason}))$ \textbf{then return $\bot$} \label{alg:noc-dfs-int:filtering-player}
+            \ELSE
+                \STATE \textbf{if }not ($\mathcal{V}_{\mathit{last}} \gets (0, \mathit{reason}))$ \textbf{then return $\bot$} \label{alg:noc-dfs-int:filtering-opponent}
+            \ENDIF
+        \ENDIF
+    \ELSIF{$\mathit{defined}$} \label{alg:noc-dfs-int:defcheck}
+        \IF{$\mathit{owner}(v)=\player$}
+            \STATE $\mathit{targetSet} \gets \{vE[i] \mid i \in \mathcal{D}(\mathcal{V}_v),\ i > 0\}$ \label{alg:noc-dfs-int:traversal-player}
+        \ELSE
+            \STATE $\mathit{targetSet} \gets vE$ \label{alg:noc-dfs-int:traversal-opponent}
+        \ENDIF
+        \FOR{$w \in \mathit{targetSet}$} \label{alg:noc-dfs-int:edgecheck}
+            \STATE $p_V \gets path_V \cdot v$
+            \STATE $\mathit{def} \gets \mathcal{V}[w] > 0$ \label{alg:noc-dfs-int:def}
+            \STATE \textbf{if }not \nocdfsint($p_V$, $w$, $v$, $\mathit{def}$) \textbf{then return $\bot$}
+        \ENDFOR
+    \ENDIF
+    \RETURN $\top$
+\end{algorithmic}
+\label{alg:noc-dfs-int}
+\end{algorithm}
+
 
 \section{Experimental Evaluation}\label{sec:pos-experiments}
 
+We evaluate our approach on parity games. Parity objectives are the most important objectives of this chapter, for three reasons. First, they are the most general: B\"uchi and co-B\"uchi objectives are parity objectives with two and three priorities (Section~\ref{sec:games-parity}), and every \wregular objective can be turned into a parity objective by taking the product of the arena with a deterministic parity automaton (Section~\ref{sec:games-muller}). A solver for parity games is therefore a solver for every \wregular game, and the parity games produced by model checking and synthesis tools are the games that appear in practice~\cite{vanDijk:2018,Luttenberger:2020}. Second, parity games are the hardest objectives of this chapter: reachability, safety, B\"uchi and co-B\"uchi games are solved in polynomial time, while no polynomial algorithm is known for parity games (Section~\ref{sec:games-complexity}). Third, parity games have well-established benchmark sets and highly optimised dedicated solvers, against which a constraint-based approach can be compared. If our approach is competitive on parity games, it is also competitive on the simpler objectives, since the \nooppc constraint only differs in the function $f$ that it evaluates on each cycle, and the checker \nocscc only becomes simpler (Section~\ref{sec:pos-noc-propagators}). The experiments of this section are those of our previous work on parity games~\cite{Hernandez:2026:noc}.
+
+We implemented the \noc propagators in the CP solver Chuffed (version 0.12.1)~\cite{chuffed:2018} and Google OR-Tools (version 9.15)~\cite{Perron:2024}. For the comparison between configurations of \noc (Section~\ref{sec:pos-exp-versions}), we also ran \noc with the CP solver Gecode, the SAT solver CaDiCaL, and SoNar-CP, an experimental CP solver based on MiniSat and extended with support for external propagators~\cite{Hernandez:Github:SoNarCP:2025}. We used MiniZinc~\cite{DBLP:conf/cp/NethercoteSBBDT07} to model a CP baseline based on progress measures (Section~\ref{sec:pos-exp-cpsmt}).
+
+We compared \noc with the following solvers:
+\begin{itemize}
+    \item SAT solvers (progress measure in CNF). We solved the CNF encoding of the progress measure with \textbf{CaDiCaL} (v2.1.3)~\cite{Biere:Cadical:2024}, \textbf{MiniSat} (v2.2.0)~\cite{Een:MiniSat:2003} and \textbf{Kissat} (v4.0.2)~\cite{Biere:Kissat:2024}.
+    \item CP and SMT solvers (progress measure). We solved the MiniZinc progress-measure model with \textbf{Gecode}~\cite{Gecode:2019} and Google \textbf{CP-SAT}~\cite{Perron:2024}, and the SMT difference-logic encoding with \textbf{Z3} (v4.14.1.0)~\cite{deMoura:2008}.
+    \item Dedicated parity game solvers. We used Oink (GitHub commit \texttt{98f6eac}, November 2026)~\cite{vanDijk:2018}, which implements, among others, priority promotion (\textbf{PP} and \textbf{PP+}) and Parys's quasi-polynomial variant of Zielonka's algorithm (\textbf{PAR}). We also included Zielonka's recursive algorithm (\textbf{ZRA}) with the improved attractor computation of Aggarwal et al.~\cite{Aggarwal:2023}. Finally, motivated by the strongly polynomial algorithm for mean-payoff games claimed by OpenAI~\cite{OpenAI:2026:SPLP}, we included two solvers recently added to Oink: Extremal Prices with a clipped energy measure (\textbf{EP}), which solves the game through the reduction to mean-payoff games, and progress measures with tangle learning using the energy measure (\textbf{PMTL}), which bounds the number of lifting rounds and uses EP to solve the remaining vertices. Both solvers are marked as experimental in Oink.
+\end{itemize}
+
+All experiments were conducted on a cluster with Intel Xeon 8260 CPUs (24 cores, non-hyperthreaded) with 268.55\,GB of RAM, running Linux. Each instance was strictly limited to 16\,GB of RAM and two CPU cores. None of the solvers was run with parallel-search options. The Oink algorithms and \zra are sequential, and \noc runs its two perspectives internally as two threads (Section~\ref{sec:enc-duality}). All solvers had the same two cores available, and Section~\ref{sec:pos-exp-duality} reports the results of each perspective alone. The complete source code, including implementations and experimental setups, is available online~\cite{Hernandez:Github:ConstraintParityGames:2026}.
+
+\paragraph{Default configuration.} Unless stated otherwise, \noc refers to the Boolean encoding solved with Chuffed, using the \nocscc propagator and the reachability-guided \nocbrancher (\textsf{Reach}), with the $\even$ and $\odd$ perspectives run in parallel (Section~\ref{sec:enc-duality}); the reported time is the wall-clock time until the first thread terminates. Other configurations are compared in Tables~\ref{tab:versions_reach} and~\ref{tab:versions_default}.
+
+Since \noc decides the winner from a given initial vertex $v_0$ (Section~\ref{sec:games-determinacy}), we selected one vertex of each game uniformly at random and used it as $v_0$ in all runs of \noc and of the progress-measure encodings. The selected vertices are stored with the benchmark set in the online repository. Oink and \zra, in contrast, compute the winning regions of both players.
+
+All reported runtimes are wall-clock times that include both the solver execution time and the internal problem-preparation time (excluding the time to read the game file), and are subject to the 60\,s timeout. The only exception is PM-SAT. Generating the CNF encoding of the progress measure is substantially more expensive than solving it, and we did not optimise the encoder, so we allowed $600$\,s for generating the encoding in addition to the $60$\,s for solving it. The reported PM-SAT times cover only the solving step, and a game whose encoding could not be generated within $600$\,s counts as unsolved. These times are therefore a lower bound on the total cost of this approach, and limiting the encoding to the same $60$\,s would only widen the gap with \noc.
+
+We evaluated all algorithms on a standard benchmark set for parity games, drawn from the PGSolver Library~\cite{Friedmann:2017} and the Benchmarks for Parity Games~\cite{Keiren:2015}. The games are divided into four families:
+
+\begin{itemize}
+    \item Equivalence Checking (\textsf{EquivalenceCh}): This family contains 69 games derived from formal equivalence checking problems, including strong bisimulation, weak bisimulation, and stuttering equivalence.
+    \item Model Checking (\textsf{ModelCh}): This family contains 90 games originating from temporal logic model checking ($\mu$-calculus) against system models.
+    \item PGSolver Collection (\textsf{PGSolver}): This family contains 76 games from classes known to be hard for parity game algorithms, including ladder games, recursive ladder games, elevator verification, clique games, steady games, and Jurdziński games~\cite{Benerecetti:2016}.
+    \item Random Games (\textsf{RandomG}): This family contains 75 randomly generated games with varying sizes and priority distributions, used to test the average-case performance of solving algorithms.
+\end{itemize}
+
+Within each family, we split the games by size into a small-scale and a large-scale set. We chose the split so that PM-SAT can be evaluated on the small-scale set, since the CNF encodings of the large games are too big to generate, and so that both sets contain a similar number of games ($138$ and $172$). The small-scale set is used for the comparison with PM-SAT (Table~\ref{tab:smallgames}), and the large-scale set to evaluate scalability (Table~\ref{tab:biggames}). The largest small-scale games have about $10^6$ vertices in \textsf{EquivalenceCh} and \textsf{ModelCh}, and about $10^3$ vertices in \textsf{PGSolver} and \textsf{RandomG}; the largest large-scale games have about $3.5 \times 10^7$ and $10^5$ vertices, respectively.
+
+Sections~\ref{sec:pos-exp-benchmark} and~\ref{sec:pos-exp-cpsmt} compare \noc with other approaches, Sections~\ref{sec:pos-exp-versions} and~\ref{sec:pos-exp-duality} analyse its design choices, and Section~\ref{sec:pos-exp-memory} reports its memory use.
+
+
+\subsection{Comparison with SAT Encodings and Dedicated Solvers}\label{sec:pos-exp-benchmark}
+
+We first compare \noc with the progress-measure encoding solved by SAT solvers and with dedicated parity game solvers, on the small-scale instances (Table~\ref{tab:smallgames}) and on the large-scale instances (Table~\ref{tab:biggames}).
+
+\begin{table}[!htbp]
+\centering
+
+\caption{Performance of algorithms on small-scale instances (Max vertices: EquivalenceCh/ModelCh $\approx 10^6$, PGSolver/RandomG $\approx 10^3$). For each family, the number of instances is given in parentheses; \#~is the number of instances solved, Mean is the average time (in seconds) over the solved instances, and PAR2 is the average time (in seconds) using PAR2 scoring with a 60\,s timeout. PM-SAT denotes the progress measure encoded into CNF and solved with the given SAT solver. The best PAR2 time in each family is shown in bold.}
+
+\setlength{\tabcolsep}{0.8mm}
+{\small
+\begin{tabular}{l|rrr|rrr|rrr|rrr|rrr}
+\toprule
+\textbf{Algorithm} & \multicolumn{3}{c|}{\textbf{EquivalenceCh} (33)} & \multicolumn{3}{c|}{\textbf{ModelCh} (57)} & \multicolumn{3}{c|}{\textbf{PGSolver} (23)} & \multicolumn{3}{c|}{\textbf{RandomG} (25)} & \multicolumn{3}{c}{\textbf{Total} (138)} \\
+ & \# & Mean & PAR2 & \# & Mean & PAR2 & \# & Mean & PAR2 & \# & Mean & PAR2 & \# & Mean & PAR2 \\
+\midrule
+Oink(PP)        & 33 & 0.101 & 0.101          & 57 & 0.049 & 0.049          & 23 & 0.001 & \textbf{0.001} & 25 & 0.000 & \textbf{0.000} & 138 & 0.045 & 0.045 \\
+Oink(PP+)       & 33 & 0.102 & 0.102          & 57 & 0.048 & \textbf{0.048} & 23 & 0.001 & \textbf{0.001} & 25 & 0.000 & \textbf{0.000} & 138 & 0.044 & \textbf{0.044} \\
+Oink(PAR)       & 33 & 0.091 & \textbf{0.091} & 57 & 0.050 & 0.050          & 23 & 0.011 & 0.011          & 25 & 0.000 & \textbf{0.000} & 138 & 0.044 & \textbf{0.044} \\
+Oink(EP)        & 33 & 1.408 & 1.408  & 52 & 1.320 & 11.731 & 23 & 0.018 & 0.018  & 25 & 0.000 & \textbf{0.000} & 133 & 0.869 & 5.185  \\
+Oink(PMTL)      & 32 & 2.135 & 5.706  & 51 & 0.540 & 13.115 & 23 & 0.004 & 0.004  & 25 & 0.000 & \textbf{0.000} & 131 & 0.732 & 6.782  \\
+ZRA(ImpAttr)    & 33 & 0.126 & 0.126          & 57 & 0.086 & 0.086          & 23 & 0.018 & 0.018          & 25 & 0.001 & 0.001          & 138 & 0.069 & 0.069 \\
+\rowcolor{gray!20}
+\noc(Ours)      & 32 & 0.276 & 3.904          & 57 & 0.169 & 0.169          & 23 & 0.002 & 0.002          & 25 & 0.001 & 0.001          & 137 & 0.135 & 1.004 \\
+PM-SAT(CaDiCaL) &  3 & 9.823 & 109.980        & 12 & 4.329 & 95.650         & 22 & 0.180 & 5.390          & 25 & 0.298 & 0.298          &  62 & 1.497 & 66.760 \\
+PM-SAT(Kissat)  &  1 & 0.060 & 116.370        & 12 & 2.042 & 95.170         & 22 & 0.115 & 5.330          & 25 & 1.154 & 1.154          &  60 & 0.932 & 68.230 \\
+PM-SAT(MiniSat) &  1 & 0.721 & 116.390        &  7 & 4.820 & 105.860        & 22 & 1.392 & 6.550          & 25 & 0.987 & 0.987          &  55 & 1.632 & 72.820 \\
+\bottomrule
+\end{tabular}
+}
+\label{tab:smallgames}
+\end{table}
+
+
+\noc solves $137$ of the $138$ instances, whereas PM-SAT solves between $55$ and $62$. Its total PAR2 time ($1.004$\,s) is $66\times$ to $73\times$ lower than that of the PM-SAT configurations, and the gap reaches two to three orders of magnitude on \textsf{ModelCh}, \textsf{PGSolver} and \textsf{RandomG}. PM-SAT struggles most on \textsf{EquivalenceCh}, where it fails on $91\%$ to $97\%$ of the instances.
+
+Against \zra and the classical Oink algorithms (PP, PP+, PAR), \noc is competitive. On these small games, all of these methods solve almost every instance in a fraction of a second, so the differences between them are small in absolute terms. Over the instances it solves, \noc needs on average $0.135$\,s, against $0.044$--$0.069$\,s for \zra and these Oink algorithms, and its median time ($0.023$\,s, not shown in the table) is essentially the same as that of \zra ($0.022$\,s). The gap on \textsf{ModelCh} is about $0.1$\,s per instance, and on \textsf{PGSolver} and \textsf{RandomG} \noc stays within $2$\,ms of the fastest Oink algorithm. The only notable difference is a single \textsf{EquivalenceCh} instance on which \noc reaches the timeout. This instance accounts for most of its PAR2 time on that set ($3.904$\,s); on the remaining $32$ instances, its mean time is $0.276$\,s.
+
+Oink(EP) and Oink(PMTL) are less robust. They solve $133$ and $131$ instances, respectively, and their total PAR2 times ($5.185$\,s and $6.782$\,s) are about $5\times$ and $7\times$ that of \noc. All of their failures are on \textsf{ModelCh}, except for one \textsf{EquivalenceCh} instance that PMTL does not solve.
+
+\begin{table}[!htbp]
+\centering
+\caption{Performance of algorithms on large-scale instances (Max vertices: EquivalenceCh/ModelCh $\approx 3.5 \times 10^7$, PGSolver/RandomG $\approx 10^5$). For each family, the number of instances is given in parentheses; \#~is the number of instances solved, Mean is the average time (in seconds) over the solved instances, and PAR2 is the average time (in seconds) using PAR2 scoring with a 60\,s timeout. The best PAR2 time in each family is shown in bold.}
+
+\setlength{\tabcolsep}{0.8mm}
+{\small
+\begin{tabular}{l|rrr|rrr|rrr|rrr|rrr}
+\toprule
+\textbf{Algorithm} & \multicolumn{3}{c|}{\textbf{EquivalenceCh} (36)} & \multicolumn{3}{c|}{\textbf{ModelCh} (33)} & \multicolumn{3}{c|}{\textbf{PGSolver} (53)} & \multicolumn{3}{c|}{\textbf{RandomG} (50)} & \multicolumn{3}{c}{\textbf{Total} (172)} \\
+ & \# & Mean & PAR2 & \# & Mean & PAR2 & \# & Mean & PAR2 & \# & Mean & PAR2 & \# & Mean & PAR2 \\
+\midrule
+Oink(PP)        & 26 & 4.434 & 36.536         & 33 & 1.201 & \textbf{1.201} & 52 & 0.825 & 3.074          & 50 & 0.009 & \textbf{0.009} & 161 & 1.232 & 8.827 \\
+Oink(PP+)       & 29 & 5.714 & 27.937         & 33 & 1.206 & 1.206          & 52 & 0.831 & 3.079          & 50 & 0.009 & \textbf{0.009} & 164 & 1.519 & 7.030 \\
+Oink(PAR)       & 29 & 5.959 & 28.134         & 33 & 1.257 & 1.257          & 46 & 2.773 & 18.256         & 50 & 0.009 & \textbf{0.009} & 158 & 2.166 & 11.757 \\
+Oink(EP)        & 23 & 19.295 & 55.661 & 27 & 4.233 & 25.282 & 41 & 2.946 & 29.449 & 50 & 0.013 & 0.013 & 141 & 4.819 & 25.579 \\
+Oink(PMTL)      & 14 & 2.683  & 74.377 & 31 & 5.129 & 12.090 & 51 & 3.216 & 7.623  & 50 & 0.015 & 0.015 & 146 & 2.475 & 20.240 \\
+ZRA(ImpAttr)    & 36 & 7.106 & \textbf{7.106} & 33 & 2.272 & 2.272          & 42 & 1.434 & 26.042         & 50 & 0.019 & 0.019          & 161 & 2.435 & 9.953 \\
+\rowcolor{gray!20}
+\noc(Ours)      & 36 & 8.335 & 8.335          & 33 & 4.849 & 4.849          & 53 & 0.204 & \textbf{0.204} & 50 & 0.021 & 0.021          & 172 & 2.744 & \textbf{2.744} \\
+\bottomrule
+\end{tabular}
+}
+\label{tab:biggames}
+\end{table}
+
+PM-SAT is not included in Table~\ref{tab:biggames}, since the encodings of these games are too big to generate. 
+
+Overall, \noc is the most robust solver on these instances. It is the only method that solves all $172$ instances, ahead of Oink(PP+) ($164$), Oink(PP) and \zra ($161$), Oink(PAR) ($158$), Oink(PMTL) ($146$) and Oink(EP) ($141$), and it achieves the lowest total PAR2 time ($2.744$\,s, compared with $7.030$\,s for the next best, Oink(PP+)). The largest difference is on the \textsf{PGSolver} collection, where \noc is the only method to solve all $53$ instances and its PAR2 time ($0.204$\,s) is about $15\times$ lower than that of Oink(PP) ($3.074$\,s) and more than two orders of magnitude lower than that of \zra ($26.042$\,s). On \textsf{EquivalenceCh}, \noc and \zra are the only methods that solve all $36$ instances, while the Oink variants solve between $14$ (PMTL) and $29$; \zra is slightly faster than \noc ($7.106$\,s vs.\ $8.335$\,s). On \textsf{RandomG}, all solvers solve every instance, but \noc is the slowest ($0.021$\,s against $0.009$\,s for the classical Oink variants). On \textsf{ModelCh}, \noc solves all $33$ instances but is slower than \zra and the classical Oink variants ($4.849$\,s against $1.201$\,s for Oink(PP)); it is, however, ahead of Oink(EP) and Oink(PMTL), which solve $27$ and $31$ instances, with PAR2 times of $25.282$\,s and $12.090$\,s. Oink(EP) and Oink(PMTL) have the highest total PAR2 times of all methods ($25.579$\,s and $20.240$\,s); both implementations are still marked as experimental in Oink. These results show that a constraint-based approach can compete with dedicated parity game solvers on instances with up to $3.5 \times 10^7$ vertices, and that its advantage is largest on the \textsf{PGSolver} family.
+
+\subsection{Comparison with CP and SMT Encodings of the Progress Measure}\label{sec:pos-exp-cpsmt}
+
+The comparison in Section~\ref{sec:pos-exp-benchmark} covers SAT encodings of the progress measure (Table~\ref{tab:smallgames}). To complete the picture of constraint-based approaches, we also compare \noc against encodings that hand the progress measure to more expressive solvers: a MiniZinc CP model that expresses the progress measure using integer variables and constraints, solved by Gecode and CP-SAT, and the SMT model of Section~\ref{sec:pos-progress-dl} that implements the progress measure in difference logic, solved by Z3. In this experiment, \noc was run in Chuffed on the Boolean encoding, with the \nocscc propagator and the reachability-guided \nocbrancher. We used a time limit of 5 minutes instead of 60\,s, so that the baseline runtimes could still be measured on the larger games. The longer limit can only favour the baselines, since \noc needs at most $0.005$\,s on every game. All approaches solved the game from Player~$\even$'s perspective only, since the progress-measure encodings are formulated from that side; that is, \noc did not use the parallel search over both players' perspectives described in Section~\ref{sec:enc-duality}. We use Jurdziński games $J_{\ell,b}$, a parametrised family introduced by Jurdzi\'nski~\cite{Jurdziński:2000} to show the worst-case behaviour of small progress measures. With $\ell$ levels and $b$ blocks, $J_{\ell,b}$ has $(\ell-1)(3b+1) + 2b + 1$ vertices. In our experiments, $b = 10$ and $\ell \in \{10, 20, \dots, 80\}$, which gives games with $300$ to $2{,}470$ vertices.
+
+\begin{table}[!htbp]
+\centering
+\caption{Solving time (in seconds) on Jurdziński games $J_{\ell,10}$ for \noc and for the progress-measure encodings solved by CP (MiniZinc with Gecode and CP-SAT) and SMT (Z3) solvers. The progress-measure encodings use the default search of each solver, and \noc uses \nocbrancher. A dash indicates a time exceeding 5 minutes.}
+{\small
+\begin{tabular}{r|rrrr}
+\toprule
+ & \nocscc & PM-CP & PM-CP & PM-SMT \\ $\ell$ & Chuffed & MiniZinc (\textbf{Gecode}) & MiniZinc (\textbf{CP-SAT}) & \textbf{Z3} \\
+\midrule
+10 & \textbf{0.001} &   0.590 &  0.706  &   0.217 \\
+20 & \textbf{0.004} &   3.064 &  2.586  &   0.579 \\
+30 & \textbf{0.003} &  10.571 &  6.149  &   2.637 \\
+40 & \textbf{0.004} &  28.527 & 12.521  &   7.755 \\
+50 & \textbf{0.003} &  63.770 & 22.471  &  18.112 \\
+60 & \textbf{0.005} & 126.876 & 37.415  &  35.762 \\
+70 & \textbf{0.005} & 231.510 & 58.216  &  65.620 \\
+80 & \textbf{0.005} & -       & 88.886  & 111.800 \\
+\bottomrule
+\end{tabular}
+}
+\label{tab:cp-cp}
+\end{table}
+
+Table~\ref{tab:cp-cp} shows that \noc outperforms all three progress-measure approaches by two to four orders of magnitude, and that the gap is widest on the largest games: at 80 levels, \noc needs $0.005$\,s, whereas CP-SAT needs $88.89$\,s, Z3 needs $111.80$\,s, and Gecode exceeds the 5-minute limit. These times are rounded to the millisecond. Even with $0.0055$\,s, the gap at 80 levels is more than four orders of magnitude. Among the baselines, Z3 is the fastest on small games, but CP-SAT scales better beyond 60 levels. The progress-measure encodings are also expensive in memory. MiniZinc with Gecode used over 256\,GB to complete the larger instances, so, as in the memory experiment of Section~\ref{sec:pos-exp-memory}, these runs were not subject to the 16\,GB limit. Together with Table~\ref{tab:smallgames}, these results show that \noc outperforms the SAT encodings of the progress measure on our benchmark set, and its CP and SMT encodings on Jurdziński games.
+
+\subsection{Comparison Between Different Configurations of \noc}\label{sec:pos-exp-versions}
+
+Tables~\ref{tab:versions_reach} and~\ref{tab:versions_default} compare the configurations of \noc over all $310$ small- and large-scale instances, varying the encoding (Boolean or integer), the solver engine, the propagator (\nocscc, \nocmemoscc and \nocdfs) and the branching strategy (the reachability-guided \nocbrancher in Table~\ref{tab:versions_reach}, and the default brancher of each solver in Table~\ref{tab:versions_default}). The default brancher selects the first unassigned variable in input order and tries $\top$ first in the Boolean encoding, or the smallest value first in the integer encoding; the exception is CaDiCaL, which uses its own activity-based heuristic (VSIDS/VMTF with saved phases). The median solving time lies between $0.034$\,s and $0.044$\,s for every configuration, so most instances are easy for all configurations, and the differences between them are driven by the harder instances.
+
+\begin{table}[!htbp]
+\centering
+\caption{Performance of \noc configurations using the reachability-guided \nocbrancher (\textsf{Reach}), for each encoding, solver engine and propagator, over all $310$ small- and large-scale instances. \#~is the number of instances solved, Mean is the average time (in seconds) over the solved instances, and PAR2 is the average time (in seconds) using PAR2 scoring with a 60\,s timeout. The best PAR2 time for each propagator is shown in bold. The highlighted row is the default configuration of \noc used in Tables~\ref{tab:smallgames} and~\ref{tab:biggames}.}
+
+\setlength{\tabcolsep}{1.2mm}
+{\small
+\begin{tabular}{ll|rrr|rrr|rrr}
+\toprule
+\textbf{Encoding} & \textbf{Solver} & \multicolumn{3}{c|}{\textsf{\nocscc}} & \multicolumn{3}{c|}{\textsf{\nocmemoscc}} & \multicolumn{3}{c}{\textsf{\nocdfs}} \\
+ & & \# & Mean & PAR2 & \# & Mean & PAR2 & \# & Mean & PAR2 \\
+\midrule
+\rowcolor{gray!20}
+Boolean & Chuffed  & 309 & 1.587 & \textbf{1.969} & 307 & 1.626 & 2.771 & 298 & 1.332 & \textbf{5.926} \\
+        & CaDiCaL  & 298 & 1.513 & 6.100 & 296 & 1.614 & 6.960 & 294 & 1.497 & 7.613 \\
+        & SoNar    & 308 & 1.592 & 2.356 & 308 & 1.684 & \textbf{2.447} & 297 & 1.253 & 6.233 \\
+\midrule
+Integer & Chuffed  & 302 & 1.415 & 4.476 & 302 & 1.655 & 4.709 & 295 & 1.377 & 7.117 \\
+        & OR-Tools & 302 & 1.460 & 4.520 & 301 & 1.445 & 4.887 & 295 & 1.307 & 7.051 \\
+        & Gecode   & 301 & 1.799 & 5.231 & 302 & 1.689 & 4.742 & 293 & 1.333 & 7.841 \\
+\bottomrule
+\end{tabular}
+}
+\label{tab:versions_reach}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{Performance of \noc configurations using the default brancher of each solver, for each encoding, solver engine and propagator, over all $310$ small- and large-scale instances. \#~is the number of instances solved, Mean is the average time (in seconds) over the solved instances, and PAR2 is the average time (in seconds) using PAR2 scoring with a 60\,s timeout. The best PAR2 time for each propagator is shown in bold.}
+
+\setlength{\tabcolsep}{1.2mm}
+{\small
+\begin{tabular}{ll|rrr|rrr|rrr}
+\toprule
+\textbf{Encoding} & \textbf{Solver} & \multicolumn{3}{c|}{\textsf{\nocscc}} & \multicolumn{3}{c|}{\textsf{\nocmemoscc}} & \multicolumn{3}{c}{\textsf{\nocdfs}} \\
+ & & \# & Mean & PAR2 & \# & Mean & PAR2 & \# & Mean & PAR2 \\
+\midrule
+Boolean & Chuffed  & 300 & 1.645 & \textbf{5.463} & 299 & 1.625 & \textbf{5.825} & 294 & 1.136 & \textbf{7.271} \\
+        & CaDiCaL  & 292 & 2.382 & 9.212 & 293 & 2.039 & 8.507 & 294 & 1.420 & 7.540 \\
+        & SoNar    & 299 & 1.588 & 5.789 & 299 & 1.624 & \textbf{5.825} & 294 & 1.217 & 7.348 \\
+\midrule
+Integer & Chuffed  & 297 & 1.658 & 6.621 & 298 & 1.775 & 6.351 & 293 & 1.384 & 7.889 \\
+        & OR-Tools & 299 & 1.634 & 5.834 & 297 & 1.691 & 6.653 & 293 & 1.339 & 7.846 \\
+        & Gecode   & 295 & 1.980 & 7.690 & 297 & 1.761 & 6.719 & 291 & 1.432 & 8.699 \\
+\bottomrule
+\end{tabular}
+}
+\label{tab:versions_default}
+\end{table}
+
+\paragraph{Branching strategy.} The reachability-guided \nocbrancher is the most influential design choice. With the \nocscc and \nocmemoscc propagators, it improves both the number of solved instances and the PAR2 time for every engine and encoding. For the default configuration (Boolean encoding, Chuffed, \nocscc), it raises the number of solved instances from $300$ to $309$ and reduces the PAR2 time from $5.463$\,s to $1.969$\,s. With \nocdfs, the improvement is smaller, and CaDiCaL obtains a slightly lower PAR2 time with its default brancher ($7.540$\,s vs.\ $7.613$\,s).
+
+\paragraph{Encoding and solver engine.} The Boolean encoding gives the best results when it is solved with Chuffed or SoNar. With \nocbrancher and \nocscc, Chuffed solves $309$ instances and SoNar $308$, against at most $302$ for any engine on the integer encoding. The Boolean encoding does not benefit every engine equally, however. CaDiCaL solves only $298$ instances with a PAR2 time of $6.100$\,s, behind all three integer engines, whose PAR2 times range from $4.476$\,s (Chuffed) to $5.231$\,s (Gecode). With the default brancher, Chuffed on the Boolean encoding obtains the lowest PAR2 time for all three propagators (for \nocmemoscc, tied with SoNar).
+
+\paragraph{Propagator.} \nocscc and \nocmemoscc perform similarly. \nocscc obtains the lower PAR2 time in eight of the twelve configurations, including all Boolean configurations under \nocbrancher, while \nocmemoscc is better with Gecode under both branching strategies, and with CaDiCaL and integer Chuffed under the default brancher. \nocdfs solves fewer instances ($291$--$298$) and obtains higher PAR2 times ($5.926$--$8.699$\,s) than the other two propagators in every configuration except CaDiCaL with its default brancher, even though its mean time over the solved instances is always the lowest. This is because the mean only covers the solved instances, which for \nocdfs exclude the harder ones that the other propagators solve. Eager filtering therefore does not repay its cost on these benchmarks, where detecting violations with the checker \nocscc and explaining them is sufficient. These results justify the default configuration of \noc used throughout the evaluation: the Boolean encoding, solved with Chuffed, using \nocscc and \nocbrancher.
+
+\subsection{Analysis of Player Duality}\label{sec:pos-exp-duality}
+
+Section~\ref{sec:enc-duality} motivated solving each game from both players' perspectives in parallel. This subsection measures how much each perspective contributes.
+
+How hard a game is for our approach can depend strongly on the perspective from which it is solved (Section~\ref{sec:enc-duality}). Consider the instance \texttt{elevatorverification-u-5.gm} from the \textsf{PGSolver} collection, which has 16,355 vertices (Table~\ref{tab:parallel}). From the initial vertex used in our experiments, Player~\odd wins. Finding a winning strategy for Player~\odd takes $1.389$\,s, whereas proving that Player~\even has no winning strategy takes $0.022$\,s. The faster search is the one that fails, and the parallel search knows the winner after $0.022$\,s, about $63\times$ faster than with the slower perspective.
+
+\begin{table}[!htbp]
+\centering
+\caption{Parallel solving of the parity game \texttt{elevatorverification-u-5.gm} with the default configuration of \noc. Two threads run in parallel: the $\even$ thread tries to prove that Player~$\even$ wins, and the $\odd$ thread tries to prove that Player~$\odd$ wins.}
+\label{tab:parallel}
+\begin{tabular}{@{}llcr@{}}
+\toprule
+Thread & Result & Winner & Time (s) \\
+\midrule
+$\even$ side & \texttt{UNSAT} & \odd & $0.022$ \\
+$\odd$ side  & \texttt{SAT}   & \odd & $1.389$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\begin{table}[!htbp]
+\centering
+\caption{Performance of \noc (Boolean encoding, Chuffed, \nocbrancher) on the small-scale instances when solving the game only from the perspective of Player~$\even$ or only from the perspective of Player~$\odd$, that is, without the parallel search of Section~\ref{sec:enc-duality}. For each family, the number of instances is given in parentheses; \#~is the number of instances solved, and PAR2 is the average time (in seconds) using PAR2 scoring with a 60\,s timeout.}
+
+\setlength{\tabcolsep}{1.2mm}
+{\small
+\begin{tabular}{ll|rr|rr|rr|rr}
+\toprule
+\textbf{Propagator} & \textbf{Perspective} & \multicolumn{2}{c|}{\textbf{EquivalenceCh} (33)} & \multicolumn{2}{c|}{\textbf{ModelCh} (57)} & \multicolumn{2}{c|}{\textbf{PGSolver} (23)} & \multicolumn{2}{c}{\textbf{RandomG} (25)} \\
+ & & \# & PAR2 & \# & PAR2 & \# & PAR2 & \# & PAR2 \\
+\midrule
+\nocscc & $\even$ & 28 & 18.357 & 57 & 0.170 & 23 & 0.002 & 25 & 0.000 \\
+ & $\odd$ & 32 & 3.928 & 53 & 8.688 & 23 & 0.002 & 25 & 0.000 \\
+\midrule
+\nocmemoscc & $\even$ & 28 & 18.366 & 57 & 1.021 & 23 & 0.001 & 25 & 0.000 \\
+ & $\odd$ & 32 & 3.989 & 53 & 8.604 & 23 & 0.001 & 25 & 0.000 \\
+\midrule
+\nocdfs & $\even$ & 29 & 15.007 & 53 & 8.530 & 23 & 0.131 & 25 & 0.000 \\
+ & $\odd$ & 30 & 11.073 & 53 & 8.569 & 23 & 0.002 & 25 & 0.000 \\
+\bottomrule
+\end{tabular}
+}
+\label{tab:duality}
+\end{table}
+
+
+Table~\ref{tab:duality} isolates the two searches that \noc runs in parallel: each row reports the results of solving the game only from the perspective of Player~$\even$ or only from that of Player~$\odd$, on the small-scale instances.
+
+\paragraph{Asymmetry between the two perspectives.} The cost of solving a game depends strongly on the perspective from which it is solved, and which perspective is easier depends on the benchmark family. With \nocscc, the $\even$ search solves only $28$ of the $33$ \textsf{EquivalenceCh} instances, with a PAR2 time of $18.357$\,s, while the $\odd$ search solves $32$ with a PAR2 time of $3.928$\,s, almost $5\times$ lower. On \textsf{ModelCh} the situation is reversed: the $\even$ search solves all $57$ instances with a PAR2 time of $0.170$\,s, while the $\odd$ search leaves $4$ instances unsolved and its PAR2 time rises to $8.688$\,s, about $50\times$ higher. \nocmemoscc shows the same pattern ($18.366$\,s vs.\ $3.989$\,s on \textsf{EquivalenceCh}, and $1.021$\,s vs.\ $8.604$\,s on \textsf{ModelCh}). On \textsf{PGSolver} and \textsf{RandomG}, both perspectives of \nocscc and \nocmemoscc solve every instance in a few milliseconds.
+
+\paragraph{Benefit of the parallel search.} Because the instances that are hard from one perspective are often easy from the other, running both searches in parallel combines their strengths. With \nocscc, each perspective alone solves $133$ of the $138$ instances, whereas the parallel search solves $137$ (Table~\ref{tab:smallgames}), and its PAR2 time matches that of the faster perspective in each family: $3.904$\,s on \textsf{EquivalenceCh}, close to the $\odd$ search, and $0.169$\,s on \textsf{ModelCh}, close to the $\even$ search. The two perspectives of \nocdfs are less complementary. On \textsf{ModelCh}, both leave $4$ instances unsolved with similar PAR2 times ($8.530$\,s and $8.569$\,s), and on \textsf{EquivalenceCh} the gap between them is narrower ($15.007$\,s vs.\ $11.073$\,s). In this case, the parallel search has little room to compensate for the more expensive propagation, which is consistent with \nocdfs solving fewer instances than the other two propagators in Section~\ref{sec:pos-exp-versions}.
+
+\subsection{Resource Utilisation Analysis}\label{sec:pos-exp-memory}
+
+The last experiment compares the memory consumption of \noc with that of the other approaches. One reason for developing the \noc constraint was to avoid the large number of variables and clauses that the progress-measure encoding requires. Unlike the runtime experiments, where each instance was limited to 16\,GB of RAM (except for the Gecode runs of Section~\ref{sec:pos-exp-cpsmt}), for this experiment we lifted the memory limit and allowed each solver to use the entire memory available on the node (268.55\,GB), so that the peak memory usage of the SAT-based approaches could be measured rather than truncated by the limit.
+
+The results are summarised in Figure~\ref{fig:peakofmemory}. While \noc requires at most 711\,MB of memory for games with up to 13,320 vertices, and \zra up to 17\,MB, the SAT-based approaches consume far more. In particular, CaDiCaL, MiniSat, and Kissat use more than 39\,GB on the largest game. 
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.7\textwidth]{images/exp-peakmemory.pdf} 
+    \caption{Peak memory (log scale) when solving Jurdziński games with 300 to 13,320 vertices.}
+    \label{fig:peakofmemory}
+\end{figure}
+
+\subsection{Summary}\label{sec:pos-exp-summary}
+
+Taken together, the experiments show that \noc is much faster than the SAT, CP and SMT encodings of the progress measure, and needs much less memory than the SAT encodings. Against dedicated parity game solvers, it is slower on some families and needs more memory than \zra, but it times out only once on the small-scale instances and solves every large-scale instance, which none of the dedicated solvers does. The analysis of its configurations identifies the brancher as the main source of this robustness; the search from both perspectives also helps on the small-scale instances, while the more elaborate propagators bring no gain over the checker \nocscc.
 
 % =============================================================================
 \chapter{Combined Objectives}\label{ch:combined}
