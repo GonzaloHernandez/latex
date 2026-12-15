@@ -1,0 +1,141 @@
+{
+  "format": "arena",
+  "version": 2,
+  "meta": {
+    "title": "multiparity-counterexample",
+    "created": "2026-11-20T02:25:45.958Z",
+    "modified": "2026-12-15T03:03:48.274Z",
+    "generator": "sonar-arena 0.1.0"
+  },
+  "domain": {
+    "template": "graphing-import",
+    "indexBase": 0,
+    "names": { "graph": "game" },
+    "fields": {
+      "vertexType": { "name": "owners", "export": true },
+      "vertexValue": { "name": "priors", "kind": "text" },
+      "vertexTag": { "name": "labels", "export": true },
+      "edgeType": { "name": "type" },
+      "edgeValue": { "name": "weights", "export": false },
+      "edgeTag": { "name": "label" }
+    }
+  },
+  "types": {
+    "vertex": [
+      { "id": "vt0", "name": "Even", "symbol": "0", "style": { "shape": "circle" } },
+      { "id": "vt1", "name": "Odd", "symbol": "1", "style": { "shape": "square" } }
+    ]
+  },
+  "vertices": [
+    {
+      "id": "v1",
+      "x": 20,
+      "y": 140,
+      "type": "vt1",
+      "value": "0,0",
+      "style": { "size": 40, "fontSize": 15 }
+    },
+    {
+      "id": "v2",
+      "x": 140,
+      "y": 40,
+      "type": "vt0",
+      "value": "3,6",
+      "style": { "size": 40, "fontSize": 15 }
+    },
+    {
+      "id": "v3",
+      "x": 140,
+      "y": 100,
+      "type": "vt0",
+      "value": "6,3",
+      "style": { "size": 40, "fontSize": 15 }
+    },
+    {
+      "id": "v4",
+      "x": 140,
+      "y": 180,
+      "type": "vt1",
+      "value": "4,5",
+      "style": { "size": 40, "fontSize": 15 }
+    },
+    {
+      "id": "v5",
+      "x": 140,
+      "y": 240,
+      "type": "vt1",
+      "value": "5,4",
+      "style": { "size": 40, "fontSize": 15 }
+    },
+    {
+      "id": "v6",
+      "x": 260,
+      "y": 140,
+      "type": "vt0",
+      "value": "0,0",
+      "style": { "size": 40, "fontSize": 15 }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "v1",
+      "target": "v2",
+      "geometry": { "bend": 20 },
+      "style": { "fontSize": 15 }
+    },
+    {
+      "id": "e2",
+      "source": "v1",
+      "target": "v3",
+      "geometry": { "bend": 4 },
+      "style": { "fontSize": 15 }
+    },
+    {
+      "id": "e3",
+      "source": "v2",
+      "target": "v6",
+      "geometry": { "bend": 20 },
+      "style": { "fontSize": 15 }
+    },
+    {
+      "id": "e4",
+      "source": "v3",
+      "target": "v6",
+      "geometry": { "bend": 4 },
+      "style": { "fontSize": 15 }
+    },
+    {
+      "id": "e7",
+      "source": "v6",
+      "target": "v4",
+      "status": "true",
+      "geometry": { "bend": 4 },
+      "style": { "fontSize": 15 }
+    },
+    {
+      "id": "e8",
+      "source": "v6",
+      "target": "v5",
+      "status": "true",
+      "geometry": { "bend": 20 },
+      "style": { "fontSize": 15 }
+    },
+    {
+      "id": "e5",
+      "source": "v4",
+      "target": "v1",
+      "geometry": { "bend": 4 },
+      "style": { "fontSize": 15 }
+    },
+    {
+      "id": "e6",
+      "source": "v5",
+      "target": "v1",
+      "geometry": { "bend": 20 },
+      "style": { "fontSize": 15 }
+    }
+  ],
+  "view": { "vertexText": "{value}", "vertexCaption": "$v_{n}$", "edgeText": "$e_{n}$" },
+  "export": { "format": "gm" }
+}

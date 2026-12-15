@@ -1,0 +1,324 @@
+{
+  "format": "arena",
+  "version": 2,
+  "meta": {
+    "title": "multiparity-counterexample",
+    "created": "2026-11-20T02:25:45.958Z",
+    "modified": "2026-12-15T03:04:28.704Z",
+    "generator": "sonar-arena 0.1.0"
+  },
+  "domain": {
+    "template": "graphing-import",
+    "indexBase": 0,
+    "names": { "graph": "game" },
+    "fields": {
+      "vertexType": { "name": "owners", "export": true },
+      "vertexValue": { "name": "priors", "kind": "text" },
+      "vertexTag": { "name": "labels", "export": true },
+      "edgeType": { "name": "type" },
+      "edgeValue": { "name": "weights", "export": false },
+      "edgeTag": { "name": "label" }
+    }
+  },
+  "types": {
+    "vertex": [
+      { "id": "vt0", "name": "Even", "symbol": "0", "style": { "shape": "circle" } },
+      { "id": "vt1", "name": "Odd", "symbol": "1", "style": { "shape": "square" } }
+    ]
+  },
+  "vertices": [
+    {
+      "id": "v1",
+      "x": 20,
+      "y": 140,
+      "type": "vt1",
+      "value": "0,0",
+      "tag": "0",
+      "style": { "size": 40, "fontSize": 15 }
+    },
+    {
+      "id": "v2",
+      "x": 140,
+      "y": 40,
+      "type": "vt0",
+      "value": "3,6",
+      "tag": "1",
+      "style": { "size": 40, "fontSize": 15 }
+    },
+    {
+      "id": "v3",
+      "x": 140,
+      "y": 100,
+      "type": "vt0",
+      "value": "6,3",
+      "tag": "2",
+      "style": { "size": 40, "fontSize": 15 }
+    },
+    {
+      "id": "v4",
+      "x": 140,
+      "y": 180,
+      "type": "vt1",
+      "value": "4,5",
+      "tag": "3",
+      "status": "false",
+      "style": { "size": 40, "fontSize": 15 }
+    },
+    {
+      "id": "v5",
+      "x": 140,
+      "y": 240,
+      "type": "vt1",
+      "value": "5,4",
+      "tag": "4",
+      "style": { "size": 40, "fontSize": 15 }
+    },
+    {
+      "id": "v6",
+      "x": 260,
+      "y": 140,
+      "type": "vt0",
+      "value": "0,0",
+      "tag": "5",
+      "style": { "size": 40, "fontSize": 15 }
+    },
+    {
+      "id": "v7",
+      "x": 380,
+      "y": 140,
+      "type": "vt1",
+      "value": "0,0",
+      "tag": "0",
+      "style": { "size": 40, "fontSize": 15 }
+    },
+    {
+      "id": "v8",
+      "x": 500,
+      "y": 40,
+      "type": "vt0",
+      "value": "3,6",
+      "tag": "1",
+      "style": { "size": 40, "fontSize": 15 }
+    },
+    {
+      "id": "v9",
+      "x": 500,
+      "y": 100,
+      "type": "vt0",
+      "value": "6,3",
+      "tag": "2",
+      "style": { "size": 40, "fontSize": 15 }
+    },
+    {
+      "id": "v10",
+      "x": 500,
+      "y": 180,
+      "type": "vt1",
+      "value": "4,5",
+      "tag": "3",
+      "style": { "size": 40, "fontSize": 15 }
+    },
+    {
+      "id": "v11",
+      "x": 500,
+      "y": 240,
+      "type": "vt1",
+      "value": "5,4",
+      "tag": "4",
+      "status": "false",
+      "style": { "size": 40, "fontSize": 15 }
+    },
+    {
+      "id": "v12",
+      "x": 620,
+      "y": 140,
+      "type": "vt0",
+      "value": "0,0",
+      "tag": "5",
+      "style": { "size": 40, "fontSize": 15 }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "v1",
+      "target": "v2",
+      "tag": "0",
+      "geometry": { "bend": 20 },
+      "style": { "fontSize": 15 }
+    },
+    {
+      "id": "e2",
+      "source": "v1",
+      "target": "v3",
+      "tag": "1",
+      "geometry": { "bend": 4 },
+      "style": { "fontSize": 15 }
+    },
+    {
+      "id": "e4",
+      "source": "v3",
+      "target": "v6",
+      "tag": "3",
+      "geometry": { "bend": 4 },
+      "style": { "fontSize": 15 }
+    },
+    {
+      "id": "e7",
+      "source": "v6",
+      "target": "v4",
+      "tag": "4",
+      "status": "false",
+      "geometry": { "bend": 4 },
+      "style": { "dash": "dashed", "fontSize": 15 }
+    },
+    {
+      "id": "e8",
+      "source": "v6",
+      "target": "v5",
+      "tag": "5",
+      "status": "true",
+      "geometry": { "bend": 20 },
+      "style": { "fontSize": 15 }
+    },
+    {
+      "id": "e5",
+      "source": "v4",
+      "target": "v1",
+      "tag": "6",
+      "status": "false",
+      "geometry": { "bend": 4 },
+      "style": { "dash": "dashed", "fontSize": 15 }
+    },
+    {
+      "id": "e6",
+      "source": "v5",
+      "target": "v1",
+      "tag": "7",
+      "geometry": { "bend": 20 },
+      "style": { "fontSize": 15 }
+    },
+    {
+      "id": "e10",
+      "source": "v7",
+      "target": "v8",
+      "tag": "0",
+      "geometry": { "bend": 20 },
+      "style": { "fontSize": 15 }
+    },
+    {
+      "id": "e11",
+      "source": "v7",
+      "target": "v9",
+      "tag": "1",
+      "geometry": { "bend": 4 },
+      "style": { "fontSize": 15 }
+    },
+    {
+      "id": "e12",
+      "source": "v8",
+      "target": "v12",
+      "tag": "2",
+      "geometry": { "bend": 20 },
+      "style": { "fontSize": 15 }
+    },
+    {
+      "id": "e14",
+      "source": "v12",
+      "target": "v10",
+      "tag": "4",
+      "geometry": { "bend": 4 },
+      "style": { "fontSize": 15 }
+    },
+    {
+      "id": "e15",
+      "source": "v12",
+      "target": "v11",
+      "tag": "5",
+      "status": "false",
+      "geometry": { "bend": 20 },
+      "style": { "dash": "dashed", "fontSize": 15 }
+    },
+    {
+      "id": "e16",
+      "source": "v10",
+      "target": "v7",
+      "tag": "6",
+      "geometry": { "bend": 4 },
+      "style": { "fontSize": 15 }
+    },
+    {
+      "id": "e17",
+      "source": "v11",
+      "target": "v7",
+      "tag": "7",
+      "status": "false",
+      "geometry": { "bend": 20 },
+      "style": { "dash": "dashed", "fontSize": 15 }
+    },
+    {
+      "id": "e18",
+      "source": "v2",
+      "target": "v12",
+      "tag": "2",
+      "status": "true",
+      "geometry": { "bend": 52 },
+      "style": { "fontSize": 15 }
+    },
+    {
+      "id": "e19",
+      "source": "v9",
+      "target": "v6",
+      "tag": "3",
+      "status": "true",
+      "geometry": { "bend": -30 },
+      "style": { "fontSize": 15 }
+    }
+  ],
+  "layers": [
+    { "id": "graph", "name": "Graph" },
+    { "id": "layer1", "name": "Drawings" }
+  ],
+  "annotations": [
+    {
+      "id": "a1",
+      "layer": "layer1",
+      "kind": "rect",
+      "x": -20,
+      "y": 0,
+      "w": 320,
+      "h": 280,
+      "style": { "stroke": "#000000" }
+    },
+    {
+      "id": "a2",
+      "layer": "layer1",
+      "kind": "rect",
+      "x": 340,
+      "y": 0,
+      "w": 320,
+      "h": 280,
+      "style": { "stroke": "#000000" }
+    },
+    {
+      "id": "a3",
+      "layer": "layer1",
+      "kind": "text",
+      "x": 120,
+      "y": -20,
+      "text": "m = a",
+      "style": { "textColor": "#000000" }
+    },
+    {
+      "id": "a4",
+      "layer": "layer1",
+      "kind": "text",
+      "x": 480,
+      "y": -20,
+      "text": "m = b",
+      "style": { "textColor": "#000000" }
+    }
+  ],
+  "view": { "vertexText": "{value}", "vertexCaption": "$v_{tag}$", "edgeText": "$e_{tag}$" },
+  "export": { "format": "gm" }
+}
