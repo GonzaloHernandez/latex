@@ -3,7 +3,7 @@
   "version": 2,
   "meta": {
     "created": "2026-12-07T06:38:17.716Z",
-    "modified": "2026-12-11T08:33:03.457Z",
+    "modified": "2026-12-15T21:27:11.756Z",
     "generator": "sonar-arena 0.1.0"
   },
   "domain": {
@@ -88,8 +88,8 @@
   ],
   "layers": [
     { "id": "graph", "name": "Graph", "locked": true },
-    { "id": "layer1", "name": "Winning Regios", "visible": false },
-    { "id": "layer2", "name": "Indexes by vertex" }
+    { "id": "layer1", "name": "Winning Regions", "visible": false },
+    { "id": "layer2", "name": "Indexes by vertex", "visible": false }
   ],
   "annotations": [
     {

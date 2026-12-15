@@ -231,7 +231,7 @@ Consider the parity game of Figure~\ref{fig:parity01}, whose winning regions are
 
 \begin{figure}[!htbp]
     \centering
-    \includegraphics[width=0.525\textwidth]{images/f06-winningregions}
+    \includegraphics[width=0.55\textwidth]{images/f06-winningregions}
     \caption{The winning regions of the parity game of Figure~\ref{fig:parity01}. The orange box is $W_{\subeven}$, where Player~\even wins by repeating the cycle $v_2 v_3$, and the green box is $W_{\subodd}$, where Player~\odd wins by repeating the cycle $v_4 v_5$. The dashed edges go from one region to the other, and the player who controls their source never takes them.}
     \label{fig:regions01}
 \end{figure}
@@ -1167,7 +1167,7 @@ Third, generalised parity games are among the hardest games that are still in NP
 Fourth, conjunctions of objectives arise in practice, for instance in synthesis from conjunctions of specifications, in fair simulation and in secure equilibria~\cite{Chatterjee:2007,Anand:2023}, and generalised parity games have public benchmark sets and dedicated solvers, against which we evaluate our approach (Section~\ref{sec:comb-experiments}).
 
 \begin{contributions}
-Section~\ref{sec:comb-related} reviews related work, and the remaining sections are our contributions, which have not been published yet. Sections~\ref{sec:comb-genbuchi} and~\ref{sec:comb-generalised} encode generalised B\"uchi and generalised parity games, with a check on strongly connected sets for the disjunctive player and round-robin strategies for the conjunctive player, and Section~\ref{sec:comb-experiments} evaluates the solver \gpnoc.
+Section~\ref{sec:comb-related} reviews related work, and the remaining sections are our contributions, which are in the process of publication. Sections~\ref{sec:comb-genbuchi} and~\ref{sec:comb-generalised} encode generalised B\"uchi and generalised parity games, with a check on strongly connected sets for the disjunctive player and round-robin strategies for the conjunctive player, and Section~\ref{sec:comb-experiments} evaluates the solver \gnoc.
 \end{contributions}
 
 \section{Related Work}\label{sec:comb-related}
@@ -1190,7 +1190,7 @@ They present three partial solvers, each with a version for generalised parity g
 
 Anand, Nayak and Schmuck~\cite{Anand:2023} compute \emph{permissive} winning strategies, represented by \emph{strategy templates}. Instead of a single strategy, a template describes an infinite set of winning strategies of Player~\even through local conditions on the edges. There are three kinds of templates: a \emph{safety} template forbids some edges, a \emph{co-live} template requires that some edges are taken only finitely often, and a \emph{live-group} template requires that, whenever a source of a group of edges is visited infinitely often, some edge of the group is taken infinitely often. Every strategy that satisfies all the conditions of the template is winning. Templates are computed from the safety, B\"uchi, co-B\"uchi and parity games of each objective, and they are easy to compose, which makes them useful for incremental synthesis, where new objectives arrive over time, and for fault-tolerant control.
 
-For generalised parity games, their tool \pestel computes a template for each parity objective and composes them. When the templates are in conflict, for example when one of them requires a group of edges to be taken infinitely often and another one requires some of these edges to be taken finitely often, \pestel adds a new requirement to every objective, that the conflicting vertices are eventually not visited, by changing their priorities, and computes the templates again. This is much cheaper than \genziel, but it is not complete: since the templates are not maximally permissive, the conflicts can add requirements that are not needed, and \pestel can report a game as unrealizable although Player~\even wins it~\cite{Anand:2023}. In their experiments, this did not happen on any of the $1400$ benchmark instances. In our experiments, it happens on $203$ of the $1040$ wins of Player~\even, $202$ of them in the set \textsf{DUALP}, where Player~\even wins most often (Section~\ref{sec:comb-exp-main}).
+For generalised parity games, their tool \pestel computes a template for each parity objective and composes them. When the templates are in conflict, for example when one of them requires a group of edges to be taken infinitely often and another one requires some of these edges to be taken finitely often, \pestel adds a new requirement to every objective, that the conflicting vertices are eventually not visited, by changing their priorities, and computes the templates again. This is much cheaper than \genziel, but it is not complete: since the templates are not maximally permissive, the conflicts can add requirements that are not needed, and \pestel can report a game as unrealizable although Player~\even wins it~\cite{Anand:2023}. In their experiments, this did not happen on any of the $1400$ benchmark instances. In our experiments, it happens on $203$ of the $1040$ wins of Player~\even: $202$ of them in the set \textsf{DUALP}, where Player~\even wins most often, and one in the public set \textsf{HSCC24} (Section~\ref{sec:comb-exp-main}).
 
 Like strategy templates, the round-robin strategies of our approach (Section~\ref{sec:comb-generalised}) keep several edges at some vertices of Player~\even, and take them in turn. Unlike \pestel, our approach is complete for the answer, since the Player~\odd side is positional, and it finds a strategy of Player~\even for every win of Player~\even in our benchmarks.
 
@@ -1198,14 +1198,14 @@ Like strategy templates, the round-robin strategies of our approach (Section~\re
 
 Player~\odd, whose objective is a disjunction of parity objectives, wins generalised parity games with positional strategies, but Player~\even may need memory~\cite{Chatterjee:2007} (Section~\ref{sec:games-complexity}). Bouyer et al.~\cite{Bouyer:2022} characterise the games where finite memory is enough, and where this memory does not depend on the arena. Generalised parity games belong to this class: the memory that Player~\even needs only depends on the number of parity objectives and the number of priorities, and not on the size of the arena~\cite{Bouyer:2022}. This memory is \emph{chromatic} (Section~\ref{sec:games-finite-memory}): it is a \emph{memory skeleton} that is updated with the colours of the game, here the vectors of priorities, instead of the vertices, so the same skeleton can be used in every arena with these colours. Moreover, a strategy that uses a memory $M$ is winning if and only if it is a positional winning strategy in the product of the arena with $M$~\cite[Lemma~2.4]{Bouyer:2022}, as in Section~\ref{sec:games-finite-memory}.
 
-These results give a complete way to obtain strategies of Player~\even: fix a memory that is large enough for the number of objectives and priorities of the game, build the product of the arena with it, and search for a positional strategy in the product, for example with the encoding of Chapter~\ref{ch:encoding}. The price is the size of the product, which multiplies the number of vertices of the arena by the size of the memory. None of the solvers that we compare with gives the strategies of Player~\even completely: the implementation of \genziel only returns the winning regions, and \pestel is incomplete (Section~\ref{sec:comb-pestel}). Our approach does not build this product either. On the side of Player~\even, it only searches for positional strategies and for round-robin strategies, which need no memory structure and no product, so it is sound but incomplete. The memory of a round-robin strategy is not chromatic: it rotates over the active edges of each vertex, so it depends on the arena and is not given by a memory skeleton. This is a limitation of this thesis: there are generalised parity games where Player~\even wins, but only with strategies that are neither positional nor round-robin. In those games, our approach still decides the winner, since the side of Player~\odd is complete, but it does not give a strategy of Player~\even.
+These results give a complete way to obtain strategies of Player~\even: fix a memory that is large enough for the number of objectives and priorities of the game, build the product of the arena with it, and search for a positional strategy in the product, for example with the encoding of Chapter~\ref{ch:encoding}. The price is the size of the product, which multiplies the number of vertices of the arena by the size of the memory. None of the solvers that we compare with gives the strategies of Player~\even completely: the implementation of \genziel only returns the winning regions, and \pestel is incomplete (Section~\ref{sec:comb-pestel}). Our approach does not build this product either. On the side of Player~\even, it only searches for positional strategies and for round-robin strategies, which need no memory structure and no product, so it is sound but incomplete. The memory of a round-robin strategy is not chromatic: it rotates over the active edges of each vertex, so it depends on the arena and is not given by a memory skeleton. This is a limitation of this thesis: there are generalised parity games where Player~\even wins, but only with strategies that are neither positional nor round-robin. In those games, our approach still decides the winner, since the side of Player~\odd is complete, but it does not give a strategy of Player~\even. These games are also hard for \pestel. Its strategies are built from templates, and a live-group template is played by taking the edges of the group in turn, which, like a round-robin strategy, cannot follow the choices of Player~\odd. On the game of Example~\ref{exa:gp-memory}, where Player~\even wins but only with such memory, \pestel reports the game as unrealizable (Section~\ref{sec:comb-limits}), while our approach at least decides the winner correctly.
 
 
 \section{Encoding Generalised B\"uchi Objectives}\label{sec:comb-genbuchi}
 
-In a generalised B\"uchi game, Player~\even has the objective $\Buchi(B_1) \cap \cdots \cap \Buchi(B_k)$: it has to visit each of the sets $B_1, \ldots, B_k$ infinitely often. With the goals of Section~\ref{sec:pos-noc}, the goal of Player~\even is $\gamma_{\subeven} = f_{B_1} \wedge \cdots \wedge f_{B_k}$, and the goal of Player~\odd is its negation, the disjunction of the co-B\"uchi goals $U \cap B_i = \emptyset$: Player~\odd wins if, from some point on, the play avoids one of the sets. These goals shape our method in two ways. Player~\odd is positional, so the CSP of Player~\odd is complete (Corollary~\ref{cor:positional}), but its goal is not closed under union, so cycles are not enough to check it (Section~\ref{sec:pos-noc-correct}). Player~\even may need memory, so the CSP of Player~\even with positional strategies only is sound but incomplete. We present our method for generalised B\"uchi objectives in this section, and Section~\ref{sec:comb-generalised} extends it to generalised parity objectives.
+In a generalised B\"uchi game, Player~\even has the objective $\Buchi(B_1) \cap \cdots \cap \Buchi(B_k)$: it has to visit each of the sets $B_1, \ldots, B_k$ infinitely often. With the goals of Section~\ref{sec:pos-noc}, the goal of Player~\even is $\gamma_{\subeven} = f_{B_1} \wedge \cdots \wedge f_{B_k}$, and the goal of Player~\odd is its negation, the disjunction of the co-B\"uchi goals $U \cap B_i = \emptyset$: Player~\odd wins if, from some point on, the play avoids one of the sets. These goals shape our method in two ways. Player~\odd is positional, so the CSP of Player~\odd is complete (Corollary~\ref{cor:positional}), but its goal is not closed under union, so cycles are not enough to check it (Section~\ref{sec:pos-noc-correct}). Player~\even may need memory, so the CSP of Player~\even with positional strategies only is sound but incomplete. With round-robin strategies, however, the CSP of Player~\even becomes complete (Proposition~\ref{prop:rr-complete}), and our method is complete for generalised B\"uchi games: it decides the winner, and it gives a strategy of the winner. We present our method for generalised B\"uchi objectives in this section, and Section~\ref{sec:comb-generalised} extends it to generalised parity objectives.
 
-Our solver \gpnoc solves the game from both sides, as in Section~\ref{sec:enc-duality}, but the two sides play different roles. The side of Player~\odd decides the winner (Section~\ref{sec:comb-odd}), and the side of Player~\even looks for a strategy of Player~\even, positional or round-robin (Section~\ref{sec:comb-even}). Both run on the lazy clause generation engine of SoNar~\cite{Hernandez:Github:SoNarCP:2025}, a CDCL SAT solver where the graph constraints are propagators that explain their conflicts with clauses. The engine deletes learnt clauses by their literal block distance, and it uses deterministic, problem-specific branchers instead of activity-based heuristics such as VSIDS.
+Our solver \gnoc solves the game from both sides, as in Section~\ref{sec:enc-duality}, but the two sides play different roles. The side of Player~\odd decides the winner (Section~\ref{sec:comb-odd}), and the side of Player~\even looks for a strategy of Player~\even, positional or round-robin (Section~\ref{sec:comb-even}). Both run on the lazy clause generation engine of SoNar~\cite{Hernandez:Github:SoNarCP:2025}, a CDCL SAT solver where the graph constraints are propagators that explain their conflicts with clauses. The engine deletes learnt clauses by their literal block distance, and it uses deterministic, problem-specific branchers instead of activity-based heuristics such as VSIDS.
 
 \subsection{The Side of Player~\texorpdfstring{\odd}{Odd}}\label{sec:comb-odd}
 
@@ -1271,13 +1271,13 @@ The memory of these strategies only tells Player~\even which set to visit next, 
 
 \subsection{The Race Between the Two Sides}\label{sec:comb-race}
 
-The two sides run in parallel, in two threads, and \gpnoc reports the first answer:
+The two sides run in parallel, in two threads, and \gnoc reports the first answer:
 \begin{itemize}
     \item if the side of Player~\odd is satisfiable, Player~\odd wins, with the selected edges as its positional strategy;
     \item if the side of Player~\even finds a strategy first, Player~\even wins, with that strategy;
-    \item if the side of Player~\odd is unsatisfiable, Player~\even wins. \gpnoc reports this answer at once, and keeps the side of Player~\even running until it finds a strategy or proves that there is none in its two classes.
+    \item if the side of Player~\odd is unsatisfiable, Player~\even wins. \gnoc reports this answer at once, and keeps the side of Player~\even running until it finds a strategy or proves that there is none in its two classes.
 \end{itemize}
-We therefore distinguish the time of the answer from the time of the strategy of Player~\even (Section~\ref{sec:comb-exp-setup}). The winner is always decided correctly, since the side of Player~\odd alone decides every game, and a positional strategy of Player~\odd is always given when Player~\odd wins. For generalised B\"uchi objectives, a strategy of Player~\even is also always given when Player~\even wins, by Proposition~\ref{prop:rr-complete}.
+We therefore distinguish the time of the answer from the time of the strategy of Player~\even (Section~\ref{sec:comb-exp-setup}). The winner is always decided correctly, since the side of Player~\odd alone decides every game, and a positional strategy of Player~\odd is always given when Player~\odd wins. For generalised B\"uchi objectives, a strategy of Player~\even is also always given when Player~\even wins, since the round-robin search is complete by Proposition~\ref{prop:rr-complete}. Our method is therefore complete for generalised B\"uchi games, both for the winner and for the strategy of the winner.
 
 \section{Encoding Generalised Parity Objectives}\label{sec:comb-generalised}\label{sec:comb-union}\label{sec:comb-rabin}
 
@@ -1322,7 +1322,7 @@ The trap brancher and the rotate brancher of Section~\ref{sec:comb-genbuchi} onl
 
 \subsection{Guarantees}\label{sec:comb-gp-guarantees}
 
-The side of Player~\odd still decides the winner of every generalised parity game, and still gives a positional strategy of Player~\odd when Player~\odd wins. The side of Player~\even, however, is no longer complete. Proposition~\ref{prop:rr-complete} does not extend to generalised parity objectives, since there are games where Player~\even wins, but neither with a positional nor with a round-robin strategy (Section~\ref{sec:comb-limits}). In those games, \gpnoc decides the winner, but it does not give a strategy of Player~\even. In our experiments, this did not happen: a strategy of Player~\even was found for all $1040$ wins of Player~\even (Section~\ref{sec:comb-exp-main}).
+The side of Player~\odd still decides the winner of every generalised parity game, and still gives a positional strategy of Player~\odd when Player~\odd wins. The side of Player~\even, however, is no longer complete. Proposition~\ref{prop:rr-complete} does not extend to generalised parity objectives, since there are games where Player~\even wins, but neither with a positional nor with a round-robin strategy (Section~\ref{sec:comb-limits}). In those games, \gnoc decides the winner, but it does not give a strategy of Player~\even. In our experiments, this did not happen: a strategy of Player~\even was found for all $1040$ wins of Player~\even (Section~\ref{sec:comb-exp-main}).
 
 \subsection{Limits of Positional and Round-Robin Strategies}\label{sec:comb-limits}
 
@@ -1338,16 +1338,12 @@ No positional strategy of Player~\even wins. If Player~\even always takes $e_4$,
 
 \begin{figure}[!htbp]
     \centering
-    \includegraphics[width=0.45\textwidth]{images/f51-gpnoc-counterexample}
+    \includegraphics[width=0.40\textwidth]{images/f51-gpnoc-counterexample}
     \caption{The generalised parity game of Example~\ref{exa:gp-memory}, with two dimensions. The pair inside each vertex gives its priorities $(\Omega_1, \Omega_2)$. The edges $e_4$ and $e_5$ of $v_5$, in orange, are the only choice of Player~\even. Player~\even wins by granting the last request of Player~\odd, which needs memory, but neither with a positional nor with a round-robin strategy.}
     \label{fig:gp-memory}
 \end{figure}
 
-% TODO: run PeSTel on this game. In each dimension alone, Player Even wins by
-% taking the edge of one grant only finitely often (a co-live template on e_5
-% in the first dimension and on e_4 in the second one); composing the two
-% templates forbids both edges of v_5 infinitely often, a conflict. Check
-% whether PeSTel reports the game as unrealizable.
+We also ran \pestel on this game: it reports the game as unrealizable, although Player~\even wins it. A likely explanation comes from the construction of the templates (Section~\ref{sec:comb-pestel}). In each dimension alone, Player~\even wins by taking the edge of one grant only finitely often, which suggests a co-live template on $e_5$ in the first dimension and on $e_4$ in the second one. Composing the two templates then forbids both edges of $v_5$ from being taken infinitely often, a conflict that the recomputation of \pestel does not resolve. \gnoc, in contrast, decides the winner correctly, through the side of Player~\odd.
 
 The memory that Player~\even needs here depends on the choices of Player~\odd, and a rotation cannot follow them, since it takes the selected edges in a fixed order whatever Player~\odd does. Such a strategy can be found with the product of the arena with a chromatic memory skeleton (Section~\ref{sec:comb-memory-related}), and then searching for a positional strategy in the product. Figure~\ref{fig:gp-memory-product} shows this product for the game of Example~\ref{exa:gp-memory}, with the memory values $M = \{a, b\}$, where $b$ means that the last request was $v_1$, and $a$ that it was $v_2$. The memory changes when the token leaves a request: edge $e_2$ from $v_1$ leads to the copy of $v_5$ with memory $b$, and edge $e_3$ from $v_2$ to the copy of $v_5$ with memory $a$. Here the memory is updated with the colour of the vertex that the token leaves, as when the colours are on the edges~\cite{Bouyer:2022}. With the convention of Section~\ref{sec:games-finite-memory}, where the memory is updated with the vertex that the token enters, the edges $e_0$ and $e_1$ would go between the two copies instead, with the same result.
 
@@ -1355,7 +1351,7 @@ In the product, Player~\even has a positional winning strategy: it takes $e_5$ a
 
 \begin{figure}[!htbp]
     \centering
-    \includegraphics[width=\textwidth]{images/f52-gpnoc-counterexample-product}
+    \includegraphics[width=0.90\textwidth]{images/f52-gpnoc-counterexample-product}
     \caption{The product of the game of Figure~\ref{fig:gp-memory} with a chromatic memory skeleton with two values, $a$ and $b$, one copy of the arena for each value. The edges $e_2$ and $e_3$, in orange, go from one copy to the other and change the memory. The positional strategy of Player~\even in the product takes $e_5$ at $v_5$ in the copy with memory $a$, and $e_4$ in the copy with memory $b$. Vertices and edges that are not used by the strategy are grey and dashed.}
     \label{fig:gp-memory-product}
 \end{figure}
@@ -1389,12 +1385,12 @@ We evaluate our approach on generalised parity games, where Player~\even has the
 
 \subsection{Experimental Setup}\label{sec:comb-exp-setup}
 
-We implemented our approach in \gpnoc, a lazy clause generation solver (CDCL search with propagators) on the encoding of Chapter~\ref{ch:encoding}. As for parity games, \gpnoc solves each game from both players' perspectives (Section~\ref{sec:enc-duality}), with two threads that race on the same core:
+We implemented our approach in \gnoc, a lazy clause generation solver (CDCL search with propagators) on the encoding of Chapter~\ref{ch:encoding}. As for parity games, \gnoc solves each game from both players' perspectives (Section~\ref{sec:enc-duality}), with two threads that race on the same core:
 \begin{itemize}
     \item The Player~\odd side searches for a positional strategy of Player~\odd. Since Player~\odd is positional, this search is complete: if it is unsatisfiable, Player~\even wins (Corollary~\ref{cor:positional}).
     \item The Player~\even side searches for a strategy of Player~\even. It finds positional strategies and round-robin strategies (Section~\ref{sec:comb-generalised}). This search is sound but incomplete, since some games need other kinds of memory.
 \end{itemize}
-When the Player~\odd side is unsatisfiable before the Player~\even side finishes, \gpnoc reports that Player~\even wins, and it continues until the Player~\even side finds a strategy or proves that there is none. We therefore report two times: the time of the \emph{answer}, and the time of the \emph{strategy} of Player~\even.
+When the Player~\odd side is unsatisfiable before the Player~\even side finishes, \gnoc reports that Player~\even wins, and it continues until the Player~\even side finds a strategy or proves that there is none. We therefore report two times: the time of the \emph{answer}, and the time of the \emph{strategy} of Player~\even.
 
 % TODO: confirm the hardware of extra002 (it was down when checked).
 All runs used virtual machines with 16 AMD EPYC-Rome (Zen 2) cores and 31\,GB of RAM, with a limit of one CPU core, 1\,GB of memory and a wall-clock timeout of 300\,s per task. Times are wall-clock times of the whole process, including parsing and start-up, and PAR2 is the mean time with unsolved tasks counted as $2 \times 300 = 600$\,s. Memory is the peak resident set size of the whole process tree. The ground truth is given by \genziel, the generalised Zielonka algorithm of Chatterjee et al.~\cite{Chatterjee:2007}, which is complete. A solver can also report a game as \emph{unrealizable}, that is, report that Player~\even has no winning strategy, on a game that Player~\even wins. We count such answers as unsolved in the PAR2 time.
@@ -1425,7 +1421,7 @@ Total                               & 5457 & 1040 & 7  & 101 & 31707 & \\
 
 \subsection{Solvers}\label{sec:comb-exp-solvers}
 
-We compare \gpnoc with \genziel and with the partial solvers of Bruy\`ere et al.~\cite{Bruyere:2019}, which add to \genziel a B\"uchi partial solver (\textsf{+B}), a quasi-safety partial solver (\textsf{+Q}), or both (\textsf{+C}), all in the same Python code base, and with \pestel~\cite{Anand:2023}, a C++ tool that computes strategy templates. The \genziel family computes winning regions and gives no strategies, and \pestel gives a strategy template when Player~\even wins. In the main configuration of \gpnoc, the Player~\odd side uses a \emph{trap} brancher, which decides first the edges of Player~\odd that leave the traps of Player~\even (Section~\ref{sec:pos-attractors}), and then follows the attractor rank, and the Player~\even side interleaves a positional and a round-robin search engine, starting with $10{,}000$ decisions each and doubling this number after each pair.
+We compare \gnoc with \genziel and with the partial solvers of Bruy\`ere et al.~\cite{Bruyere:2019}, which add to \genziel a B\"uchi partial solver (\textsf{+B}), a quasi-safety partial solver (\textsf{+Q}), or both (\textsf{+C}), all in the same Python code base, and with \pestel~\cite{Anand:2023}, a C++ tool that computes strategy templates. The \genziel family computes winning regions and gives no strategies, and \pestel gives a strategy template when Player~\even wins. In the main configuration of \gnoc, the Player~\odd side uses a \emph{trap} brancher, which decides first the edges of Player~\odd that leave the traps of Player~\even (Section~\ref{sec:pos-attractors}), and then follows the attractor rank, and the Player~\even side interleaves a positional and a round-robin search engine, starting with $10{,}000$ decisions each and doubling this number after each pair.
 
 \subsection{Main Results}\label{sec:comb-exp-main}
 
@@ -1440,7 +1436,7 @@ We compare \gpnoc with \genziel and with the partial solvers of Bruy\`ere et al.
 Solver & Solved & Unrealizable & Timeout & PAR2 (s) & Median (s) & Strategies & \even strategies \\
 \midrule
 \rowcolor{gray!20}
-\gpnoc (ours) & \textbf{5457} & \textbf{0} & \textbf{0} & \textbf{0.052} & \textbf{0.0140} & \textbf{5457} & \textbf{1040} \\
+\gnoc (ours) & \textbf{5457} & \textbf{0} & \textbf{0} & \textbf{0.052} & \textbf{0.0140} & \textbf{5457} & \textbf{1040} \\
 \genziel      & 5457 & 0   & 0 & 0.104  & 0.0720 & 0   & --  \\
 \genzielB & 5455 & 0 & 2 & 0.742 & 0.0733 & 0 & -- \\
 \genzielQ & 5457 & 0 & 0 & 1.433 & 0.0756 & 0 & -- \\
@@ -1451,7 +1447,7 @@ Solver & Solved & Unrealizable & Timeout & PAR2 (s) & Median (s) & Strategies & 
 }
 \end{table}
 
-Table~\ref{tab:gp-main} shows the results over all tasks. \gpnoc is the only solver that answers all $5457$ tasks correctly and gives a strategy for every answer: a positional strategy of Player~\odd for its $4417$ wins, and a strategy of Player~\even for all $1040$ wins of Player~\even. Its PAR2 time ($0.052$\,s) is half that of \genziel ($0.104$\,s), and its median time ($0.0140$\,s) is about $5\times$ lower than that of the \genziel family (about $0.072$\,s). \genziel is also complete and correct, but it gives no strategies, and the partial solvers make it slower: \textsf{+B} and \textsf{+C} time out on $2$ and $6$ tasks, and their PAR2 times range from $0.742$\,s to $2.348$\,s. \pestel is as fast as \gpnoc at the median ($0.0155$\,s), but it reports $203$ wins of Player~\even as unrealizable, $202$ of them on \textsf{DUALP} (13\% of that set). Its templates cover $837$ of the $1040$ wins of Player~\even. The time until \gpnoc has the strategy of Player~\even, and not only the answer, gives a PAR2 of $0.292$\,s.
+Table~\ref{tab:gp-main} shows the results over all tasks. \gnoc is the only solver that answers all $5457$ tasks correctly and gives a strategy for every answer: a positional strategy of Player~\odd for its $4417$ wins, and a strategy of Player~\even for all $1040$ wins of Player~\even. Its PAR2 time ($0.052$\,s) is half that of \genziel ($0.104$\,s), and its median time ($0.0140$\,s) is about $5\times$ lower than that of the \genziel family (about $0.072$\,s). \genziel is also complete and correct, but it gives no strategies, and the partial solvers make it slower: \textsf{+B} and \textsf{+C} time out on $2$ and $6$ tasks, and their PAR2 times range from $0.742$\,s to $2.348$\,s. \pestel is as fast as \gnoc at the median ($0.0155$\,s), but it reports $203$ wins of Player~\even as unrealizable: $202$ on \textsf{DUALP} (13\% of that set), and one on the public set \textsf{HSCC24}. Its templates cover $837$ of the $1040$ wins of Player~\even. The time until \gnoc has the strategy of Player~\even, and not only the answer, gives a PAR2 of $0.292$\,s.
 
 \begin{table}[!htbp]
 \centering
@@ -1465,7 +1461,7 @@ Solver & \multicolumn{2}{c|}{\textsf{RP19} (23)} & \multicolumn{2}{c|}{\textsf{H
  & \# & PAR2 & \# & PAR2 & \# & PAR2 & \# & PAR2 \\
 \midrule
 \rowcolor{gray!20}
-\gpnoc (ours) & 23 & \textbf{0.041} & 2245 & \textbf{0.038} & 1650 & 0.086 & 1539 & \textbf{0.037} \\
+\gnoc (ours) & 23 & \textbf{0.041} & 2245 & \textbf{0.038} & 1650 & 0.086 & 1539 & \textbf{0.037} \\
 \genziel      & 23 & 0.119 & 2245 & 0.109 & 1650 & 0.074 & 1539 & 0.128 \\
 \genzielB & 23 & 0.147 & 2245 & 0.079 & 1650 & 0.098 & 1537 & 2.411 \\
 \genzielQ & 23 & 3.712 & 2245 & 0.658 & 1650 & 0.223 & 1539 & 3.825 \\
@@ -1476,7 +1472,7 @@ Solver & \multicolumn{2}{c|}{\textsf{RP19} (23)} & \multicolumn{2}{c|}{\textsf{H
 }
 \end{table}
 
-Table~\ref{tab:gp-sets} gives the results per set. \gpnoc has the best PAR2 time on three of the four sets. \textsf{CAV23} is the exception (\gpnoc $0.086$\,s, against $0.023$\,s for \pestel and $0.074$\,s for \genziel), and a single task causes it: \texttt{ltl2dba21 gm-1-8}, a win of Player~\even that is only answered through the strategy of Player~\even, takes $80.5$\,s, against $0.10$\,s for \genziel and $0.08$\,s for \pestel. \gpnoc still has the lowest median time on that set. This task shows the weak spot of our approach: wins of Player~\even where the unsatisfiability proof of the Player~\odd side is hard, so that the answer has to come from the strategy of Player~\even.
+Table~\ref{tab:gp-sets} gives the results per set. \gnoc has the best PAR2 time on three of the four sets. \textsf{CAV23} is the exception (\gnoc $0.086$\,s, against $0.023$\,s for \pestel and $0.074$\,s for \genziel), and a single task causes it: \texttt{ltl2dba21 gm-1-8}, a win of Player~\even that is only answered through the strategy of Player~\even, takes $80.5$\,s, against $0.10$\,s for \genziel and $0.08$\,s for \pestel. \gnoc still has the lowest median time on that set. This task shows the weak spot of our approach: wins of Player~\even where the unsatisfiability proof of the Player~\odd side is hard, so that the answer has to come from the strategy of Player~\even.
 
 \subsection{The Player~\texorpdfstring{\even}{Even} Side}\label{sec:comb-exp-even}
 
@@ -1507,11 +1503,11 @@ The table also shows how the work is divided between the two sides. The Player~\
 
 \subsection{Design Choices}\label{sec:comb-exp-ablation}
 
-Table~\ref{tab:gp-ablation} evaluates the components of \gpnoc by changing one of them at a time. All variants ran in the same batch, and the reference has the flags of the main configuration. The reference is slightly faster than \gpnoc in Table~\ref{tab:gp-main} (PAR2 $0.048$\,s against $0.052$\,s, with the same tasks solved), which ran in an earlier batch together with the other solvers. Differences of a few milliseconds between batches are therefore due to the conditions of the run, and only the rows of the same table should be compared.
+Table~\ref{tab:gp-ablation} evaluates the components of \gnoc by changing one of them at a time. All variants ran in the same batch, and the reference has the flags of the main configuration. The reference is slightly faster than \gnoc in Table~\ref{tab:gp-main} (PAR2 $0.048$\,s against $0.052$\,s, with the same tasks solved), which ran in an earlier batch together with the other solvers. Differences of a few milliseconds between batches are therefore due to the conditions of the run, and only the rows of the same table should be compared.
 
 \begin{table}[!htbp]
 \centering
-\caption{Variants of \gpnoc over all $5457$ tasks, and their PAR2 time (in seconds) per set. Lost is the number of tasks solved by the reference and not by the variant.}
+\caption{Variants of \gnoc over all $5457$ tasks, and their PAR2 time (in seconds) per set. Lost is the number of tasks solved by the reference and not by the variant.}
 \label{tab:gp-ablation}
 \setlength{\tabcolsep}{1.2mm}
 {\small
@@ -1532,9 +1528,57 @@ Trap brancher without attractor rank        & 5457 & 0.065 & 0   & 4.328  & 0.03
 
 The trap brancher is the only component with a large effect. With the reachability-guided brancher of Section~\ref{sec:enc-search} instead, $36$ wins of Player~\odd time out, $35$ of them on \texttt{ltl2dba21} games of \textsf{HSCC24} and \textsf{CAV23}, and the PAR2 time rises from $0.048$\,s to $4.015$\,s. The Player~\even side is not affected, since this brancher only acts on the Player~\odd side, and on \textsf{DUALP} the reachability-guided brancher is even slightly faster. The attractor rank only matters on \textsf{RP19}, where the initial vertex lies outside every trap of Player~\even, so cutting the exits of the traps gives no guidance. Without the rank, $6$ games of \textsf{RP19} become more than $2\times$ slower, the largest of them from $0.28$\,s to $97.4$\,s. Preprocessing and the incremental SCC check have no measurable effect, and they are therefore not used in the main configuration.
 
+\subsection{Solver Independence}\label{sec:comb-exp-chuffed}
+
+To check that the results of \gnoc come from the method and not from the solver that it is built on, we also implemented \gnoc on Chuffed~\cite{chuffed:2018} (version 0.13.3), a lazy clause generation solver developed independently of SoNar, and ran it on the same $5457$ games, with the same limits and on the same machines. The Chuffed version uses the same encoding and the same search components as the main configuration: the check of strongly connected sets, the trap brancher on the side of Player~\odd, the interleaved positional and round-robin search on the side of Player~\even, with the same budgets of decisions, and the same race between the two sides. Chuffed keeps its state in global variables, so each search runs in its own process, and the interleaving pauses one process and resumes the other after its budget. Restarts and the management of learnt clauses follow the defaults of each solver. The Chuffed runs took place at a different time from the runs of SoNar, partly sharing the machines with other jobs, so differences of a few milliseconds between the two versions are within the noise of the measurements.
+
+\begin{table}[!htbp]
+\centering
+\caption{\gnoc on SoNar and on Chuffed, with the main configuration, over all $5457$ tasks, and PAR2 time (in seconds) per set.}
+\label{tab:gp-chuffed}
+\setlength{\tabcolsep}{1.2mm}
+{\small
+\begin{tabular}{@{}lrrrrr|rrrr@{}}
+\toprule
+Solver & Solved & PAR2 (s) & Median (s) & \even strategies & Strategy PAR2 (s) & \textsf{RP19} & \textsf{HSCC24} & \textsf{CAV23} & \textsf{DUALP} \\
+\midrule
+\gnoc on SoNar   & 5457 & 0.052 & 0.0140 & 1040 & 0.292 & 0.041 & 0.038 & 0.086 & 0.037 \\
+\gnoc on Chuffed & 5457 & 0.048 & 0.0142 & 1040 & 0.256 & 0.031 & 0.036 & 0.078 & 0.035 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+Table~\ref{tab:gp-chuffed} shows that the method does not depend on the solver. On Chuffed, \gnoc also answers all $5457$ tasks correctly, gives a strategy for every answer, and finds a strategy of Player~\even for the same $1040$ wins of Player~\even. Its speed is the same: the PAR2 time is $0.048$\,s against $0.052$\,s on SoNar, the median times are almost equal, and the geometric mean of the ratio between the times of Chuffed and SoNar, game by game, is $1.014$, so Chuffed takes $1.4\%$ longer per game on average. Among the games that take more than $0.1$\,s, Chuffed is more than twice as fast on $4$ games and more than twice as slow on $6$. On the slowest game for both versions, \texttt{ltl2dba21 gm-1-8}, whose answer comes from the strategy of Player~\even (Section~\ref{sec:comb-exp-main}), Chuffed takes $69.4$\,s and SoNar $80.5$\,s.
+
+\begin{table}[!htbp]
+\centering
+\caption{Engines for the side of Player~\even on SoNar and on Chuffed, over all $5457$ tasks. The side of Player~\odd answers the wins of Player~\odd and, through unsatisfiability, some wins of Player~\even.}
+\label{tab:gp-chuffed-even}
+\setlength{\tabcolsep}{1.2mm}
+{\small
+\begin{tabular}{@{}llrrrrrrr@{}}
+\toprule
+Engine & Solver & Solved & Timeout & \odd side & \even side & PAR2 (s) & \even strategies & Strategy PAR2 (s) \\
+\midrule
+Interleave       & SoNar   & 5457 & 0 & 5193 & 264 & 0.052 & 1040 & 0.292 \\
+                 & Chuffed & 5457 & 0 & 5208 & 249 & 0.048 & 1040 & 0.256 \\
+\midrule
+Positional only  & SoNar   & 5450 & 7 & 5192 & 258 & 0.912 & 1024 & 11.969 \\
+                 & Chuffed & 5452 & 5 & 5212 & 240 & 0.745 & 1026 & 10.697 \\
+\midrule
+Round-robin only & SoNar   & 5455 & 2 & 5203 & 252 & 0.404 & 1035 & 3.654 \\
+                 & Chuffed & 5455 & 2 & 5221 & 234 & 0.356 & 1035 & 3.507 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+Table~\ref{tab:gp-chuffed-even} repeats the comparison of the engines of Section~\ref{sec:comb-exp-even} on both solvers, and the conclusions are the same. The positional engine alone misses $14$ strategies of Player~\even on Chuffed and $16$ on SoNar, and $5$ games time out on Chuffed and $7$ on SoNar, all of them \texttt{ltl2dba21} games won by Player~\even. The two games that only Chuffed solves, \texttt{ltl2dba21 pg-10-4} and \texttt{gm-2-6}, take $205$\,s and $210$\,s. The round-robin engine alone misses the same $5$ strategies on both solvers, with the same $2$ timeouts, \texttt{ltl2dba21 gm-1-8} and the \textsf{DUALP} game \texttt{ltl2dpa13-p3-c6-o3-s2}. The interleaved search finds all $1040$ strategies on both solvers, and no run gives a wrong answer. With a single engine, Chuffed has a lower PAR2 time, but it is $20\%$ to $30\%$ slower per game by geometric mean, since most games take only milliseconds and the Chuffed version starts a separate process for each search.
+
 \subsection{Resource Utilisation Analysis}\label{sec:comb-exp-memory}
 
-The last experiment compares the memory consumption of \gpnoc with that of the other solvers, measured as the peak resident set size of the whole process tree, in the same runs as Table~\ref{tab:gp-main}. Table~\ref{tab:gp-memory} gives the median, the 99th percentile and the maximum of the peak memory over all tasks, and Figure~\ref{fig:gp-peakmemory} shows how the median peak memory grows with the size of the games.
+The last experiment compares the memory consumption of \gnoc with that of the other solvers, measured as the peak resident set size of the whole process tree, in the same runs as Table~\ref{tab:gp-main}. \gnoc on Chuffed (Section~\ref{sec:comb-exp-chuffed}) was measured in its own run, with the same limits. Table~\ref{tab:gp-memory} gives the median, the 99th percentile and the maximum of the peak memory over all tasks, and Figure~\ref{fig:gp-peakmemory-both} shows how the median peak memory grows with the size of the games.
 
 \begin{table}[!htbp]
 \centering
@@ -1546,7 +1590,8 @@ The last experiment compares the memory consumption of \gpnoc with that of the o
 Solver & Median & 99th percentile & Maximum \\
 \midrule
 \rowcolor{gray!20}
-\gpnoc (ours) & \textbf{4} & \textbf{15} & 77 \\
+\gnoc (ours) & \textbf{4} & \textbf{15} & 77 \\
+\gnoc on Chuffed & 8.5 & 24 & 82 \\
 \genziel      & 14 & 25 & \textbf{61} \\
 \genzielB     & 14 & 22 & \textbf{61} \\
 \genzielQ     & 14 & 35 & 673 \\
@@ -1559,20 +1604,20 @@ Solver & Median & 99th percentile & Maximum \\
 
 \begin{figure}[!htbp]
     \centering
-    \includegraphics[width=0.7\textwidth]{images/gp-peakmemory.pdf}
-    \caption{Median peak memory (log scale) against the number of vertices of the games (log scale), with the games grouped into bins by size.}
-    \label{fig:gp-peakmemory}
+    \includegraphics[width=0.7\textwidth]{images/gp-peakmemory-both.pdf}
+    \caption{Median peak memory (log scale) against the number of vertices of the games (log scale), with the games grouped into bins by size. \gnoc on Chuffed is dashed.}
+    \label{fig:gp-peakmemory-both}
 \end{figure}
 
-\gpnoc needs little memory. Its median peak is $4$\,MB, the same as \pestel, while the \genziel family needs about $14$\,MB even on the smallest games, since this includes the Python interpreter. On games with up to about $10^3$ vertices, the memory of \gpnoc does not grow with their size, and it stays below that of all the other solvers on games with up to about $10^4$ vertices (Figure~\ref{fig:gp-peakmemory}). On the largest games, with about $3 \times 10^4$ vertices, all the solvers need between $60$ and $80$\,MB. The maximum of \gpnoc is $77$\,MB, on the largest game of \textsf{RP19}, with $31{,}707$ vertices, and the maximum on \textsf{DUALP} is $69$\,MB, on a game with $30{,}822$ vertices. Interleaving the two engines of the Player~\even side increases the peak memory on these games, since both engines are kept in memory (Section~\ref{sec:comb-exp-even}). No solver reached the limit of 1\,GB. \genzielQ came closest, with $673$\,MB on a game of \textsf{HSCC24}, and its maximum is almost an order of magnitude higher than that of \gpnoc.
+\gnoc needs little memory. Its median peak is $4$\,MB, the same as \pestel, while the \genziel family needs about $14$\,MB even on the smallest games, since this includes the Python interpreter. On games with up to about $10^3$ vertices, the memory of \gnoc does not grow with their size, and it stays below that of all the other solvers on games with up to about $10^4$ vertices (Figure~\ref{fig:gp-peakmemory-both}). On the largest games, with about $3 \times 10^4$ vertices, all the solvers need between $60$ and $80$\,MB. The maximum of \gnoc is $77$\,MB, on the largest game of \textsf{RP19}, with $31{,}707$ vertices, and the maximum on \textsf{DUALP} is $69$\,MB, on a game with $30{,}822$ vertices. Interleaving the two engines of the Player~\even side increases the peak memory on these games, since both engines are kept in memory (Section~\ref{sec:comb-exp-even}). \gnoc on Chuffed needs $8.5$\,MB at the median, about twice as much as \gnoc on SoNar on small games, but less than the \genziel family on games with up to about $10^3$ vertices. On the largest games the two versions of \gnoc are close, $78$ against $68$\,MB at the median, and the maximum of the Chuffed version is $82$\,MB. No solver reached the limit of 1\,GB. \genzielQ came closest, with $673$\,MB on a game of \textsf{HSCC24}, and its maximum is almost an order of magnitude higher than that of \gnoc.
 
 \subsection{Summary}\label{sec:comb-exp-summary}
 
-On generalised parity games, \gpnoc is the only solver of our evaluation that is correct and complete on all $5457$ tasks and gives a strategy for every answer, including a strategy of Player~\even for every win of Player~\even. It has the lowest PAR2 and median times overall, and a median peak memory of $4$\,MB. Its completeness comes from the Player~\odd side, which is positional, while the strategies of Player~\even come from the interleaving of positional and round-robin search. Its weak spot is the wins of Player~\even whose answer has to come from the Player~\even side.
+On generalised parity games, \gnoc is the only solver of our evaluation that is correct and complete on all $5457$ tasks and gives a strategy for every answer, including a strategy of Player~\even for every win of Player~\even. It has the lowest PAR2 and median times overall, and a median peak memory of $4$\,MB. Its completeness comes from the Player~\odd side, which is positional, while the strategies of Player~\even come from the interleaving of positional and round-robin search. Its weak spot is the wins of Player~\even whose answer has to come from the Player~\even side. Finally, the same method implemented on the independent solver Chuffed gives the same answers and strategies, with the same speed, so these results do not depend on the underlying solver.
 
 
 % =============================================================================
-\chapter{Constraints Beyond the Winning Condition}\label{ch:side}
+\chapter{Quantitative Objectives}\label{ch:side}
 % TODO: contributions environment "Contributions of this chapter" (as in Chapters 3--5).
 % Extends Section 6 of the parity paper: side constraints without changing
 % the propagators.

@@ -4,7 +4,7 @@
   "meta": {
     "title": "multiparity-counterexample",
     "created": "2026-11-20T02:25:45.958Z",
-    "modified": "2026-12-15T03:03:48.274Z",
+    "modified": "2026-12-15T04:38:23.998Z",
     "generator": "sonar-arena 0.1.0"
   },
   "domain": {
@@ -33,7 +33,7 @@
       "y": 140,
       "type": "vt1",
       "value": "0,0",
-      "style": { "size": 40, "fontSize": 15 }
+      "style": { "size": 40, "fontSize": 10, "captionSize": 15 }
     },
     {
       "id": "v2",
@@ -41,7 +41,7 @@
       "y": 40,
       "type": "vt0",
       "value": "3,6",
-      "style": { "size": 40, "fontSize": 15 }
+      "style": { "size": 40, "fontSize": 10, "captionSize": 15 }
     },
     {
       "id": "v3",
@@ -49,7 +49,7 @@
       "y": 100,
       "type": "vt0",
       "value": "6,3",
-      "style": { "size": 40, "fontSize": 15 }
+      "style": { "size": 40, "fontSize": 10, "captionSize": 15 }
     },
     {
       "id": "v4",
@@ -57,7 +57,7 @@
       "y": 180,
       "type": "vt1",
       "value": "4,5",
-      "style": { "size": 40, "fontSize": 15 }
+      "style": { "size": 40, "fontSize": 10, "captionSize": 15 }
     },
     {
       "id": "v5",
@@ -65,7 +65,7 @@
       "y": 240,
       "type": "vt1",
       "value": "5,4",
-      "style": { "size": 40, "fontSize": 15 }
+      "style": { "size": 40, "fontSize": 10, "captionSize": 15 }
     },
     {
       "id": "v6",
@@ -73,7 +73,7 @@
       "y": 140,
       "type": "vt0",
       "value": "0,0",
-      "style": { "size": 40, "fontSize": 15 }
+      "style": { "size": 40, "fontSize": 10, "captionSize": 15 }
     }
   ],
   "edges": [
