@@ -395,6 +395,10 @@ By determinacy (Section~\ref{sec:games-determinacy}), exactly one player wins fr
 
 How hard a game is for our approach can depend strongly on the perspective from which it is solved. From the perspective of $\player$, every choice of $\player$ that violates $\Cwin(\obj_{\player})$ leads to a conflict, and once all choices of $\player$ at some vertex have been refuted, the model is unsatisfiable, which proves that $\opponent$ wins. Finding a winning strategy and refuting one need not cost the same on a particular instance, and in our experiments on parity games the faster search is often the one that fails (Section~\ref{sec:pos-experiments}). We therefore solve $\CSP_{\even}$ and $\CSP_{\odd}$ in parallel and stop as soon as one of them terminates. By Corollary~\ref{cor:duality}, either answer, satisfiable or unsatisfiable, identifies the winner.
 
+\paragraph{Answers and certificates.} The two kinds of answers are not equally informative. A \emph{certifying algorithm} returns, together with each answer, a \emph{certificate}, an object that a simple checker can use to verify that the answer is correct~\cite{McConnell:2011}. For games, the natural certificate of a win is a winning strategy of the winner. A solution of $\CSP_{\player}$ is a positional winning strategy of player $\player$ (Theorem~\ref{thm:encoding}), and it can be checked in polynomial time, by fixing it and checking the game of the opponent that remains, and dedicated parity game solvers such as Oink verify all the solutions that they compute~\cite{vanDijk:2018}. A satisfiable answer is therefore \emph{certified}. An unsatisfiable answer, instead, proves that the opponent wins (Corollary~\ref{cor:duality}), but it gives no strategy of the opponent, so it is correct but not certified. Other certificates are also used in the literature, such as the progress measures of Jurdzi\'nski, which are witnesses for winning strategies in parity games~\cite{Jurdziński:2000}. The same distinction appears in the reactive synthesis competition SYNTCOMP, which evaluates tools separately for \emph{realisability}, that is, for the correct answer, and for \emph{synthesis}, where a controller must also be produced and verified~\cite{Luttenberger:2020}.
+
+Since the parallel search stops as soon as one of the two sides terminates, its answer is certified only when the faster side is satisfiable. To obtain a certificate for every answer, the search can continue on the other side after an unsatisfiable answer, until it finds the strategy of the winner. We use this option for generalised parity games in Chapter~\ref{ch:combined}, where we report separately the time of the answer and the time of its certificate.
+
 % =============================================================================
 \section{Boolean and Integer Formulations}\label{sec:enc-formulations}
 
@@ -927,6 +931,8 @@ Within each family, we split the games by size into a small-scale and a large-sc
 Sections~\ref{sec:pos-exp-benchmark} and~\ref{sec:pos-exp-cpsmt} compare \noc with other approaches, Sections~\ref{sec:pos-exp-versions} and~\ref{sec:pos-exp-duality} analyse its design choices, and Section~\ref{sec:pos-exp-memory} reports its memory use.
 
 
+% TODO: report how many answers of NOC (parallel search) are certified,
+% that is, given by the satisfiable side (Section~\ref{sec:enc-duality}).
 \subsection{Comparison with SAT Encodings and Dedicated Solvers}\label{sec:pos-exp-benchmark}
 
 We first compare \noc with the progress-measure encoding solved by SAT solvers and with dedicated parity game solvers, on the small-scale instances (Table~\ref{tab:smallgames}) and on the large-scale instances (Table~\ref{tab:biggames}).
@@ -1205,7 +1211,7 @@ These results give a complete way to obtain strategies of Player~\even: fix a me
 
 In a generalised B\"uchi game, Player~\even has the objective $\Buchi(B_1) \cap \cdots \cap \Buchi(B_k)$: it has to visit each of the sets $B_1, \ldots, B_k$ infinitely often. With the goals of Section~\ref{sec:pos-noc}, the goal of Player~\even is $\gamma_{\subeven} = f_{B_1} \wedge \cdots \wedge f_{B_k}$, and the goal of Player~\odd is its negation, the disjunction of the co-B\"uchi goals $U \cap B_i = \emptyset$: Player~\odd wins if, from some point on, the play avoids one of the sets. These goals shape our method in two ways. Player~\odd is positional, so the CSP of Player~\odd is complete (Corollary~\ref{cor:positional}), but its goal is not closed under union, so cycles are not enough to check it (Section~\ref{sec:pos-noc-correct}). Player~\even may need memory, so the CSP of Player~\even with positional strategies only is sound but incomplete. With round-robin strategies, however, the CSP of Player~\even becomes complete (Proposition~\ref{prop:rr-complete}), and our method is complete for generalised B\"uchi games: it decides the winner, and it gives a strategy of the winner. We present our method for generalised B\"uchi objectives in this section, and Section~\ref{sec:comb-generalised} extends it to generalised parity objectives.
 
-Our solver \gnoc solves the game from both sides, as in Section~\ref{sec:enc-duality}, but the two sides play different roles. The side of Player~\odd decides the winner (Section~\ref{sec:comb-odd}), and the side of Player~\even looks for a strategy of Player~\even, positional or round-robin (Section~\ref{sec:comb-even}). Both run on the lazy clause generation engine of SoNar~\cite{Hernandez:Github:SoNarCP:2025}, a CDCL SAT solver where the graph constraints are propagators that explain their conflicts with clauses. The engine deletes learnt clauses by their literal block distance, and it uses deterministic, problem-specific branchers instead of activity-based heuristics such as VSIDS.
+Our solver \gnoc solves the game from both sides, as in Section~\ref{sec:enc-duality}, but the two sides play different roles. The side of Player~\odd decides the winner (Section~\ref{sec:comb-odd}), and the side of Player~\even looks for a strategy of Player~\even, positional or round-robin (Section~\ref{sec:comb-even}). We implemented \gnoc on two lazy clause generation engines, where the graph constraints are propagators that explain their conflicts with clauses: SoNar~\cite{Hernandez:Github:SoNarCP:2025}, a CDCL SAT solver, and Chuffed~\cite{chuffed:2018}. In both, the search uses deterministic, problem-specific branchers instead of activity-based heuristics such as VSIDS (Section~\ref{sec:comb-experiments}).
 
 \subsection{The Side of Player~\texorpdfstring{\odd}{Odd}}\label{sec:comb-odd}
 
@@ -1235,7 +1241,7 @@ For generalised B\"uchi objectives, a single decomposition of $G_\sigma$ into SC
 
 \paragraph{The trap brancher.} A branching strategy that only follows reachability, as in Section~\ref{sec:enc-search}, can lead the search into regions where a choice of Player~\odd is only refuted by long cycles. The \emph{trap brancher} guides Player~\odd towards the traps where it can avoid one of the sets $B_i$ forever. For each set $B_i$, let $A_i = \Attr_{\subeven}(B_i)$ be the attractor of Player~\even to $B_i$, and $T_i = V \setminus A_i$ its complement, which is a trap for Player~\even (Section~\ref{sec:pos-attractors}). If Player~\odd can avoid $B_i$ from some point on, it can do so by entering $T_i$ and staying there, and we also compute, for each vertex $v$, its attractor rank for Player~\odd towards $T_i$, which is $0$ inside $T_i$.
 
-The search runs in phases. A phase for the trap $T_i$ first sets to $\bot$, as decisions, every edge of Player~\odd from $T_i$ into $A_i$, and then repeatedly branches on the first active vertex of Player~\odd without a selected edge, selecting its undecided edge with the lowest rank towards $T_i$. Since the edges into $A_i$ are set to $\bot$ by decisions and not as facts, a wrong trap is refuted like any other decision, and the search remains complete. The phases cycle through the non-empty traps, followed by a phase without a trap, which branches on the first undecided edge. Each phase has a budget of decisions, $10{,}000$ at first and doubled after every phase. When a phase ends, the search restarts in the next one and keeps its learnt clauses. In our experiments, the budget was rarely reached, and the median search of Player~\odd needed $9$ decisions.
+The search runs in phases. A phase for the trap $T_i$ first sets to $\bot$, as decisions, every edge of Player~\odd from $T_i$ into $A_i$, and then repeatedly branches on the first active vertex of Player~\odd without a selected edge, selecting its undecided edge with the lowest rank towards $T_i$. Since the edges into $A_i$ are set to $\bot$ by decisions and not as facts, a wrong trap is refuted like any other decision, and the search remains complete. The phases cycle through the non-empty traps, followed by a phase without a trap, which branches on the first undecided edge. Each phase has a budget of decisions, $10{,}000$ at first and doubled after every phase. When a phase ends, the search restarts in the next one and keeps its learnt clauses. In our experiments with the SoNar version, the budget was rarely reached, and the median search of Player~\odd needed $9$ decisions.
 
 \subsection{The Side of Player~\texorpdfstring{\even}{Even}}\label{sec:comb-even}
 
@@ -1271,13 +1277,13 @@ The memory of these strategies only tells Player~\even which set to visit next, 
 
 \subsection{The Race Between the Two Sides}\label{sec:comb-race}
 
-The two sides run in parallel, in two threads, and \gnoc reports the first answer:
+The two sides run in parallel, as two threads on SoNar and as separate processes on Chuffed, and \gnoc reports the first answer:
 \begin{itemize}
     \item if the side of Player~\odd is satisfiable, Player~\odd wins, with the selected edges as its positional strategy;
     \item if the side of Player~\even finds a strategy first, Player~\even wins, with that strategy;
     \item if the side of Player~\odd is unsatisfiable, Player~\even wins. \gnoc reports this answer at once, and keeps the side of Player~\even running until it finds a strategy or proves that there is none in its two classes.
 \end{itemize}
-We therefore distinguish the time of the answer from the time of the strategy of Player~\even (Section~\ref{sec:comb-exp-setup}). The winner is always decided correctly, since the side of Player~\odd alone decides every game, and a positional strategy of Player~\odd is always given when Player~\odd wins. For generalised B\"uchi objectives, a strategy of Player~\even is also always given when Player~\even wins, since the round-robin search is complete by Proposition~\ref{prop:rr-complete}. Our method is therefore complete for generalised B\"uchi games, both for the winner and for the strategy of the winner.
+In that case, the answer is correct but not certified (Section~\ref{sec:enc-duality}) until the side of Player~\even finds the strategy that certifies it. We therefore distinguish the time of the answer from the time of the strategy of Player~\even (Section~\ref{sec:comb-exp-setup}). The winner is always decided correctly, since the side of Player~\odd alone decides every game, and a positional strategy of Player~\odd is always given when Player~\odd wins. For generalised B\"uchi objectives, a strategy of Player~\even is also always given when Player~\even wins, since the round-robin search is complete by Proposition~\ref{prop:rr-complete}. Our method is therefore complete for generalised B\"uchi games, both for the winner and for the strategy of the winner.
 
 \section{Encoding Generalised Parity Objectives}\label{sec:comb-generalised}\label{sec:comb-union}\label{sec:comb-rabin}
 
@@ -1379,79 +1385,94 @@ If Player~\even has the Rabin objective $\Rabin(R)$ instead, Player~\odd has the
 
 The translation does not make the games harder to solve. With one pair per dimension, each parity objective has a single pair of even and odd priorities above the lowest one, and the bound of the generalised Zielonka algorithm becomes $O(|E| \cdot |V|^{2d}) \cdot d!$, which is the bound of the classical algorithm for Streett games with $d$ pairs~\cite{Chatterjee:2007} (Section~\ref{sec:comb-genziel}). The translation is therefore a change of representation, which lets a single solver handle generalised B\"uchi, generalised parity, Streett and Rabin objectives.
 
-\section{Experimental Evaluation}\label{sec:comb-experiments}
+\section{Experimental Evaluation}\label{sec:comb-experiments}\label{sec:comb-exp-setup}\label{sec:comb-exp-bench}\label{sec:comb-exp-solvers}
 
 We evaluate our approach on generalised parity games, where Player~\even has the conjunction of several parity objectives and Player~\odd has the disjunction of their complements (Section~\ref{sec:games-conjunctions}). These games combine the two difficulties of this chapter. Player~\odd is positional, but its goal is not closed under union, so cycles are not enough and the winning condition has to be checked on strongly connected sets. Player~\even may need memory, so a positional strategy is not always enough for Player~\even to win (Section~\ref{sec:comb-generalised}). Generalised parity games also have public benchmark sets and dedicated solvers, against which we can compare.
 
-\subsection{Experimental Setup}\label{sec:comb-exp-setup}
+We implemented our approach, \gnoc, on two lazy clause generation solvers: Chuffed~\cite{chuffed:2018} (version 0.13.3), and SoNar~\cite{Hernandez:Github:SoNarCP:2025}, a CDCL SAT solver extended with support for propagators. Both versions use the same encoding and the same search components (Sections~\ref{sec:comb-genbuchi} and~\ref{sec:comb-generalised}). Chuffed keeps its state in global variables, so in the Chuffed version each search (the side of Player~\odd, and the positional and round-robin searches of the side of Player~\even) runs in its own process, and the interleaving pauses one process and resumes the other after its budget. In the SoNar version, the searches run in threads of a single process. Restarts and the management of learnt clauses follow the defaults of each solver. All the results of this section are for the Chuffed version, and the SoNar version is only used in Section~\ref{sec:comb-exp-chuffed}, to show that the results come from the method and not from the underlying solver. When the side of Player~\odd proves that Player~\odd has no winning strategy, \gnoc reports that Player~\even wins, and it continues until the side of Player~\even finds a strategy or proves that there is none. We therefore report two times: the time of the \emph{answer}, and the time of the \emph{strategy} of Player~\even, which certifies the answer (Section~\ref{sec:enc-duality}).
 
-We implemented our approach in \gnoc, a lazy clause generation solver (CDCL search with propagators) on the encoding of Chapter~\ref{ch:encoding}. As for parity games, \gnoc solves each game from both players' perspectives (Section~\ref{sec:enc-duality}), with two threads that race on the same core:
+We compared \gnoc with the following solvers:
 \begin{itemize}
-    \item The Player~\odd side searches for a positional strategy of Player~\odd. Since Player~\odd is positional, this search is complete: if it is unsatisfiable, Player~\even wins (Corollary~\ref{cor:positional}).
-    \item The Player~\even side searches for a strategy of Player~\even. It finds positional strategies and round-robin strategies (Section~\ref{sec:comb-generalised}). This search is sound but incomplete, since some games need other kinds of memory.
+    \item \genziel, the generalised Zielonka algorithm of Chatterjee et al.~\cite{Chatterjee:2007} (Section~\ref{sec:comb-genziel}), in the Python implementation of Bruy\`ere et al.~\cite{Bruyere:2019}. It computes the winning regions of both players.
+    \item \genzielB, \genzielQ and \genzielC, which add to \genziel the partial solvers of Bruy\`ere et al.~\cite{Bruyere:2019} (Section~\ref{sec:comb-partial}): a B\"uchi partial solver, a quasi-safety partial solver, or both, in the same code base.
+    \item The three partial solvers alone, \psB, \psQ and \psC, without \genziel. They may leave the initial vertex in neither winning region.
+    \item \pestel~\cite{Anand:2023}, a C++ tool that computes strategy templates (Section~\ref{sec:comb-pestel}), and gives a template when the objective of Player~\even is realizable.
 \end{itemize}
-When the Player~\odd side is unsatisfiable before the Player~\even side finishes, \gnoc reports that Player~\even wins, and it continues until the Player~\even side finds a strategy or proves that there is none. We therefore report two times: the time of the \emph{answer}, and the time of the \emph{strategy} of Player~\even.
 
 % TODO: confirm the hardware of extra002 (it was down when checked).
-All runs used virtual machines with 16 AMD EPYC-Rome (Zen 2) cores and 31\,GB of RAM, with a limit of one CPU core, 1\,GB of memory and a wall-clock timeout of 300\,s per task. Times are wall-clock times of the whole process, including parsing and start-up, and PAR2 is the mean time with unsolved tasks counted as $2 \times 300 = 600$\,s. Memory is the peak resident set size of the whole process tree. The ground truth is given by \genziel, the generalised Zielonka algorithm of Chatterjee et al.~\cite{Chatterjee:2007}, which is complete. A solver can also report a game as \emph{unrealizable}, that is, report that Player~\even has no winning strategy, on a game that Player~\even wins. We count such answers as unsolved in the PAR2 time.
+All experiments were run on virtual machines with 16 AMD EPYC-Rome (Zen 2) cores and 31\,GB of RAM. Each task was limited to one CPU core and 1\,GB of memory. The runs were made with a wall-clock limit of 300\,s, and we report them with a limit of 90\,s: a run counts only if it finished within 90\,s. The searches of \gnoc share the single core, and all the other solvers are sequential.
 
-\subsection{Benchmarks}\label{sec:comb-exp-bench}
+\paragraph{Default configuration.} Unless stated otherwise, \gnoc refers to the configuration of Sections~\ref{sec:comb-genbuchi} and~\ref{sec:comb-generalised}: the side of Player~\odd uses the trap brancher, which decides first the edges of Player~\odd that leave the traps of Player~\even and then follows the attractor rank, and the side of Player~\even interleaves the positional and the round-robin searches, starting with $10{,}000$ decisions each and doubling this number after each pair of turns. Other configurations are compared in Sections~\ref{sec:comb-exp-even} and~\ref{sec:comb-exp-ablation}.
 
-Table~\ref{tab:gp-bench} summarises the $5457$ tasks of our evaluation, of which Player~\even wins $1040$ and Player~\odd wins $4417$. Three sets are public: the examples of Bruy\`ere et al.~\cite{Bruyere:2019} (\textsf{RP19}), the CoSMo benchmarks of Anand et al.~\cite{Anand:2024} (\textsf{HSCC24}), and the benchmarks A and B of \pestel~\cite{Anand:2023} (\textsf{CAV23}). In these sets, Player~\even wins only $166$ of the $3918$ tasks, so we built a fourth set, \textsf{DUALP}, where Player~\even wins more often. We took the $57$ parity arenas of \textsf{RP19} and dualised each of them, swapping the owners of the vertices and increasing every priority by $1$, so that Player~\even wins exactly where Player~\odd won the original game. Then we added $P \in \{1, 2, 3\}$ random parity dimensions, with priorities $1, \ldots, C$ for $C \in \{4, 6, 8\}$, where a priority is even with probability $0.9$ and odd priorities are at most $C/2$, with three random seeds. This gives $57 \times 3 \times 3 \times 3 = 1539$ games, each with $1 + P$ dimensions, where the initial vertex is the initial vertex of the arena.
+We decide the winner from an initial vertex $v_0$ (Section~\ref{sec:games-determinacy}). Unlike the experiments on parity games (Section~\ref{sec:pos-experiments}), where $v_0$ was chosen at random, here $v_0$ is the initial vertex given in the benchmark file of each game, and it is the same for all the solvers. \genziel and its variants compute the winning regions of both players, so for them we take the player whose winning region contains $v_0$.
+
+\paragraph{Measurements.} A task is \emph{solved} if the solver gives a definite answer, Player~\even or Player~\odd, within 90\,s. No solver gave a wrong definite answer. A task is \emph{unrealizable} if the solver finishes within 90\,s, but without a definite answer. This is the case of the answer \texttt{UNREALIZABLE} of \pestel, which is given both when it proves that Player~\even loses and when its templates fail, and which therefore does not distinguish a proof from a failure, and of the partial solvers alone, when $v_0$ is in neither of the winning regions that they compute. A \emph{timeout} is a task without an answer within 90\,s. The solved, unrealizable and timed-out tasks add up to $5457$. All runtimes are wall-clock times of the whole process, including parsing and start-up. PAR2 is the mean time over all the tasks, with every unsolved task, unrealizable or timed out, counted as $2 \times 90 = 180$\,s, and the median is over the solved tasks. A \emph{certificate} is an object returned with the answer that certifies it (Section~\ref{sec:enc-duality}). A \even certificate is a winning strategy of Player~\even, given by \gnoc, or a strategy template, given by \pestel. A \odd certificate is a positional winning strategy of Player~\odd, given by \gnoc, or the winning region of Player~\odd, given by the \genziel family and the partial solvers with each answer for Player~\odd.
+
+We evaluated all the solvers on $5457$ tasks, of which Player~\even wins $1040$ and Player~\odd wins $4417$, divided into four sets (Table~\ref{tab:gp-bench}):
+\begin{itemize}
+    \item \textsf{RP19}: the $23$ examples of Bruy\`ere et al.~\cite{Bruyere:2019}, with two dimensions.
+    \item \textsf{HSCC24}: the $2245$ CoSMo benchmarks of Anand et al.~\cite{Anand:2024}, with two to twelve dimensions.
+    \item \textsf{CAV23}: the $1650$ benchmarks A and B of \pestel~\cite{Anand:2023}, with one to eight dimensions.
+    \item \textsf{DUALP}: $1539$ games of our own, with two to four dimensions, where Player~\even wins more often.
+\end{itemize}
+In the three public sets, Player~\even wins only $166$ of the $3918$ tasks, so we built \textsf{DUALP} to evaluate the side of Player~\even. We took the $57$ parity arenas of \textsf{RP19} and dualised each of them, swapping the owners of the vertices and increasing every priority by $1$, so that Player~\even wins exactly where Player~\odd won the original game. Then we added $P \in \{1, 2, 3\}$ random parity dimensions, with priorities $1, \ldots, C$ for $C \in \{4, 6, 8\}$, where a priority is even with probability $0.9$ and odd priorities are at most $C/2$, with three random seeds. This gives $57 \times 3 \times 3 \times 3 = 1539$ games, each with $1 + P$ dimensions.
 
 \begin{table}[!htbp]
 \centering
 \caption{Benchmark sets for generalised parity games. The dimensions are the number of parity objectives of Player~\even.}
 \label{tab:gp-bench}
 {\small
-\begin{tabular}{@{}lrrrrrc@{}}
+\begin{tabular}{@{}lrrcc@{}}
 \toprule
-Set & Tasks & \even wins & \multicolumn{3}{c}{Vertices (min / median / max)} & Dimensions \\
+Set & Tasks & \even wins & Vertices (min / median / max) & Dimensions \\
 \midrule
-\textsf{RP19}~\cite{Bruyere:2019}   & 23   & 0    & 50 & 198 & 31707 & 2 \\
-\textsf{HSCC24}~\cite{Anand:2024}   & 2245 & 38   & 19 & 101 & 4368  & 2--12 \\
-\textsf{CAV23}~\cite{Anand:2023}    & 1650 & 128  & 7  & 104 & 11459 & 1--8 \\
-\textsf{DUALP} (ours)               & 1539 & 874  & 15 & 100 & 30822 & 2--4 \\
+\textsf{RP19}~\cite{Bruyere:2019}   & 23   & 0 & 50 / 198 / 31707 & 2 \\
+\textsf{HSCC24}~\cite{Anand:2024}   & 2245 & 38 & 19 / 101 / 4368 & 2--12 \\
+\textsf{CAV23}~\cite{Anand:2023}    & 1650 & 128 & 7 / 104 / 11459 & 1--8 \\
+\textsf{DUALP} (ours)               & 1539 & 874 & 15 / 100 / 30822 & 2--4 \\
 \midrule
-Total                               & 5457 & 1040 & 7  & 101 & 31707 & \\
+Total                               & 5457 & 1040 & 7 / 101 / 31707 & \\
 \bottomrule
 \end{tabular}
 }
 \end{table}
 
-\subsection{Solvers}\label{sec:comb-exp-solvers}
+The runs of \gnoc and of the other solvers were made at different times, partly sharing the machines with other jobs, so differences of a few milliseconds between tables, or between solvers, are within the noise of the measurements. Within each table, the rows of one solver ran together. Section~\ref{sec:comb-exp-main} compares \gnoc with the other solvers, Sections~\ref{sec:comb-exp-even} and~\ref{sec:comb-exp-ablation} analyse its design choices, Section~\ref{sec:comb-exp-chuffed} compares its two implementations, and Section~\ref{sec:comb-exp-memory} reports its memory use.
 
-We compare \gnoc with \genziel and with the partial solvers of Bruy\`ere et al.~\cite{Bruyere:2019}, which add to \genziel a B\"uchi partial solver (\textsf{+B}), a quasi-safety partial solver (\textsf{+Q}), or both (\textsf{+C}), all in the same Python code base, and with \pestel~\cite{Anand:2023}, a C++ tool that computes strategy templates. The \genziel family computes winning regions and gives no strategies, and \pestel gives a strategy template when Player~\even wins. In the main configuration of \gnoc, the Player~\odd side uses a \emph{trap} brancher, which decides first the edges of Player~\odd that leave the traps of Player~\even (Section~\ref{sec:pos-attractors}), and then follows the attractor rank, and the Player~\even side interleaves a positional and a round-robin search engine, starting with $10{,}000$ decisions each and doubling this number after each pair.
-
-\subsection{Main Results}\label{sec:comb-exp-main}
+\subsection{Comparison with Dedicated Solvers}\label{sec:comb-exp-main}
 
 \begin{table}[!htbp]
 \centering
-\caption{Results over all $5457$ tasks. Unrealizable is the number of wins of Player~\even reported as unrealizable. Median and mean are over the solved tasks. Strategies is the number of answers that come with a strategy for the winner, and \even strategies is the number of the $1040$ wins of Player~\even with a strategy.}
+\caption{Results over all $5457$ tasks, with a limit of 90\,s. Unrealizable is the number of tasks where the solver finished without a definite answer, which count as unsolved. The median is over the solved tasks. \even certificates and \odd certificates give the number of wins of Player~\even ($1040$) and of Player~\odd ($4417$) that come with a certificate.}
 \label{tab:gp-main}
 \setlength{\tabcolsep}{1.2mm}
 {\small
 \begin{tabular}{@{}lrrrrrrr@{}}
 \toprule
-Solver & Solved & Unrealizable & Timeout & PAR2 (s) & Median (s) & Strategies & \even strategies \\
+Solver & Solved & Unrealizable & Timeout & PAR2 (s) & Median (s) & \even certificates & \odd certificates \\
 \midrule
+\genziel  & 5457 & 0    & 0  & 0.104   & 0.0720 & 0   & 4417 \\
+\genzielB & 5448 & 0    & 9  & 0.596   & 0.0733 & 0   & 4409 \\
+\genzielQ & 5424 & 0    & 33 & 1.599   & 0.0755 & 0   & 4388 \\
+\genzielC & 5415 & 0    & 42 & 1.949   & 0.0768 & 0   & 4412 \\
+\psB alone & 4466 & 983 & 8  & 32.793  & 0.0714 & 0   & 3731 \\
+\psQ alone & 4601 & 825 & 31 & 28.602  & 0.0747 & 0   & 3725 \\
+\psC alone & 5298 & 100 & 59 & 5.987   & 0.0772 & 0   & 4311 \\
+\pestel   & 837  & 4620 & 0  & 152.399 & 0.0156 & 837 & 0 \\
 \rowcolor{gray!20}
-\gnoc (ours) & \textbf{5457} & \textbf{0} & \textbf{0} & \textbf{0.052} & \textbf{0.0140} & \textbf{5457} & \textbf{1040} \\
-\genziel      & 5457 & 0   & 0 & 0.104  & 0.0720 & 0   & --  \\
-\genzielB & 5455 & 0 & 2 & 0.742 & 0.0733 & 0 & -- \\
-\genzielQ & 5457 & 0 & 0 & 1.433 & 0.0756 & 0 & -- \\
-\genzielC & 5451 & 0 & 6 & 2.348 & 0.0769 & 0 & -- \\
-\pestel       & 5254 & 203 & 0 & 22.354 & 0.0155 & 837 & 837 \\
+\gnoc (ours) & \textbf{5457} & \textbf{0} & \textbf{0} & \textbf{0.049} & \textbf{0.0143} & \textbf{1040} & \textbf{4417} \\
 \bottomrule
 \end{tabular}
 }
 \end{table}
 
-Table~\ref{tab:gp-main} shows the results over all tasks. \gnoc is the only solver that answers all $5457$ tasks correctly and gives a strategy for every answer: a positional strategy of Player~\odd for its $4417$ wins, and a strategy of Player~\even for all $1040$ wins of Player~\even. Its PAR2 time ($0.052$\,s) is half that of \genziel ($0.104$\,s), and its median time ($0.0140$\,s) is about $5\times$ lower than that of the \genziel family (about $0.072$\,s). \genziel is also complete and correct, but it gives no strategies, and the partial solvers make it slower: \textsf{+B} and \textsf{+C} time out on $2$ and $6$ tasks, and their PAR2 times range from $0.742$\,s to $2.348$\,s. \pestel is as fast as \gnoc at the median ($0.0155$\,s), but it reports $203$ wins of Player~\even as unrealizable: $202$ on \textsf{DUALP} (13\% of that set), and one on the public set \textsf{HSCC24}. Its templates cover $837$ of the $1040$ wins of Player~\even. The time until \gnoc has the strategy of Player~\even, and not only the answer, gives a PAR2 of $0.292$\,s.
+Table~\ref{tab:gp-main} shows the results over all tasks. \gnoc is the only solver that solves all $5457$ tasks and certifies every answer: it gives a positional strategy of Player~\odd for each of its $4417$ wins, and a strategy of Player~\even for each of the $1040$ wins of Player~\even. It has the lowest PAR2 time ($0.049$\,s, less than half the $0.104$\,s of \genziel) and the lowest median time ($0.0143$\,s, about five times lower than the $0.072$\,s of the \genziel family). The time until \gnoc has the strategy of Player~\even, and not only the answer, gives a PAR2 of $0.261$\,s over the wins of Player~\even.
+
+\genziel also solves every task, with the winning region of Player~\odd as a certificate for its wins, but it gives no strategy of Player~\even. Combined with the partial solvers, it loses tasks to the time limit: $9$, $33$ and $42$ with \genzielB, \genzielQ and \genzielC. The partial solvers alone often finish without a definite answer, especially on \textsf{DUALP}, the set with most wins of Player~\even, where \psB and \psQ alone solve only $657$ and $793$ of its $1539$ tasks. \psC alone is the strongest of them, with $5298$ tasks solved. \pestel only solves the wins of Player~\even for which it builds a template, $837$ of the $1040$. On the other $4620$ tasks, it answers \texttt{UNREALIZABLE}, which counts as unsolved, and $203$ of these tasks are won by Player~\even: $202$ in \textsf{DUALP} and one in the public set \textsf{HSCC24}.
 
 \begin{table}[!htbp]
 \centering
-\caption{Results per benchmark set: number of solved tasks and PAR2 time (in seconds). The best PAR2 time of each set is shown in bold.}
+\caption{Results per benchmark set, with a limit of 90\,s: number of solved tasks and PAR2 time (in seconds). The best PAR2 time of each set is shown in bold.}
 \label{tab:gp-sets}
 \setlength{\tabcolsep}{1.2mm}
 {\small
@@ -1460,143 +1481,145 @@ Table~\ref{tab:gp-main} shows the results over all tasks. \gnoc is the only solv
 Solver & \multicolumn{2}{c|}{\textsf{RP19} (23)} & \multicolumn{2}{c|}{\textsf{HSCC24} (2245)} & \multicolumn{2}{c|}{\textsf{CAV23} (1650)} & \multicolumn{2}{c}{\textsf{DUALP} (1539)} \\
  & \# & PAR2 & \# & PAR2 & \# & PAR2 & \# & PAR2 \\
 \midrule
+\genziel   & 23 & 0.119   & 2245 & 0.109   & 1650 & \textbf{0.074} & 1539 & 0.128 \\
+\genzielB  & 23 & 0.147   & 2245 & 0.079   & 1650 & 0.098   & 1530 & 1.893 \\
+\genzielQ  & 23 & 3.712   & 2240 & 0.734   & 1650 & 0.223   & 1511 & 4.305 \\
+\genzielC  & 23 & 0.165   & 2236 & 0.956   & 1641 & 1.676   & 1515 & 3.717 \\
+\psB alone & 23 & 0.118   & 2213 & 2.640   & 1573 & 8.472   & 657  & 103.341 \\
+\psQ alone & 22 & 7.990   & 2210 & 3.171   & 1576 & 8.278   & 793  & 87.799 \\
+\psC alone & 23 & 0.144   & 2230 & 1.361   & 1624 & 3.423   & 1421 & 15.572 \\
+\pestel    & 0  & 180.000 & 37   & 177.035 & 128  & 166.039 & 672  & 101.427 \\
 \rowcolor{gray!20}
-\gnoc (ours) & 23 & \textbf{0.041} & 2245 & \textbf{0.038} & 1650 & 0.086 & 1539 & \textbf{0.037} \\
-\genziel      & 23 & 0.119 & 2245 & 0.109 & 1650 & 0.074 & 1539 & 0.128 \\
-\genzielB & 23 & 0.147 & 2245 & 0.079 & 1650 & 0.098 & 1537 & 2.411 \\
-\genzielQ & 23 & 3.712 & 2245 & 0.658 & 1650 & 0.223 & 1539 & 3.825 \\
-\genzielC & 23 & 0.165 & 2245 & 0.912 & 1649 & 1.815 & 1534 & 5.047 \\
-\pestel       & 23 & 0.080 & 2244 & 0.296 & 1650 & \textbf{0.023} & 1337 & 78.804 \\
+\gnoc (ours) & 23 & \textbf{0.033} & 2245 & \textbf{0.036} & 1650 & 0.078 & 1539 & \textbf{0.036} \\
 \bottomrule
 \end{tabular}
 }
 \end{table}
 
-Table~\ref{tab:gp-sets} gives the results per set. \gnoc has the best PAR2 time on three of the four sets. \textsf{CAV23} is the exception (\gnoc $0.086$\,s, against $0.023$\,s for \pestel and $0.074$\,s for \genziel), and a single task causes it: \texttt{ltl2dba21 gm-1-8}, a win of Player~\even that is only answered through the strategy of Player~\even, takes $80.5$\,s, against $0.10$\,s for \genziel and $0.08$\,s for \pestel. \gnoc still has the lowest median time on that set. This task shows the weak spot of our approach: wins of Player~\even where the unsatisfiability proof of the Player~\odd side is hard, so that the answer has to come from the strategy of Player~\even.
+Table~\ref{tab:gp-sets} gives the results per set. \gnoc has the best PAR2 time on \textsf{RP19}, \textsf{HSCC24} and \textsf{DUALP}. \textsf{CAV23} is the exception, where \genziel is marginally faster ($0.074$\,s against $0.078$\,s), and a single task causes it: \texttt{ltl2dba21 gm-1-8}, a win of Player~\even that is only answered through the strategy of Player~\even, takes $70.8$\,s, against $0.10$\,s for \genziel. It is also the slowest task of \gnoc. It shows the weak spot of our approach: wins of Player~\even where proving that Player~\odd has no winning strategy is hard, so that the answer has to come from the strategy of Player~\even. \gnoc still has the lowest median time on \textsf{CAV23} ($0.0136$\,s). \pestel has the lowest median time on \textsf{HSCC24}, but only over the $37$ tasks that it solves there.
 
-\subsection{The Player~\texorpdfstring{\even}{Even} Side}\label{sec:comb-exp-even}
+\subsection{Configurations of the Player~\texorpdfstring{\even}{Even} Side in \texorpdfstring{\gnoc}{GNOC}}\label{sec:comb-exp-even}
 
-Table~\ref{tab:gp-even} compares three engines for the Player~\even side, in the same race and with the same flags: the positional engine alone, the round-robin engine alone, and their interleaving.
+Table~\ref{tab:gp-even} compares three configurations of the search on the Player~\even side, in the same race and with the same settings: the positional search alone, the round-robin search alone, and their interleaving. These three runs were made together with an earlier build of the Chuffed version, with the same algorithm, which is why the interleaved row differs slightly from Table~\ref{tab:gp-main} (PAR2 $0.048$\,s against $0.049$\,s). None of them finishes without a definite answer, since the side of Player~\odd always gives one.
 
 \begin{table}[!htbp]
 \centering
-\caption{Engines for the Player~\even side, over all $5457$ tasks. The Player~\odd side answers the wins of Player~\odd and, through unsatisfiability, some wins of Player~\even; the Player~\even side answers the remaining wins of Player~\even. Strategy PAR2 uses the time until the strategy of Player~\even is found.}
+\caption{Configurations of the search on the Player~\even side, over all $5457$ tasks, with a limit of 90\,s. The \odd side answers the wins of Player~\odd and, by proving that Player~\odd has no winning strategy, some wins of Player~\even; the \even side answers when its strategy comes first. Strategy PAR2 uses the time until the strategy of Player~\even is found, over the wins of Player~\even.}
 \label{tab:gp-even}
 \setlength{\tabcolsep}{1.2mm}
 {\small
-\begin{tabular}{@{}lrrrrrrr@{}}
+\begin{tabular}{@{}lrrrrrrrr@{}}
 \toprule
-Engine & Solved & Timeout & \odd side & \even side & PAR2 (s) & \even strategies & Strategy PAR2 (s) \\
+Configuration & Solved & Timeout & \odd side & \even side & PAR2 (s) & Median (s) & \even certificates & Strategy PAR2 (s) \\
 \midrule
+Positional only  & 5449 & 8 & 5212 & 237 & 0.345 & 0.0138 & 1014 & 5.589 \\
+Round-robin only & 5452 & 5 & 5220 & 232 & 0.226 & 0.0147 & 1033 & 1.525 \\
 \rowcolor{gray!20}
-Interleave              & \textbf{5457} & \textbf{0} & 5193 & 264 & \textbf{0.052} & \textbf{1040} & \textbf{0.292} \\
-Positional only         & 5450 & 7 & 5192 & 258 & 0.912 & 1024 & 11.969 \\
-Round-robin only        & 5455 & 2 & 5203 & 252 & 0.404 & 1035 & 3.654 \\
+Interleave       & \textbf{5457} & \textbf{0} & 5208 & 249 & \textbf{0.048} & 0.0142 & \textbf{1040} & \textbf{0.256} \\
 \bottomrule
 \end{tabular}
 }
 \end{table}
 
-Neither engine is enough on its own. The positional engine misses $16$ strategies of Player~\even. On $9$ of these games, the Player~\odd side proves that Player~\even wins, but the Player~\even side then proves that no positional strategy exists, so the answer is correct but comes without a strategy. On the other $7$, the proof of the Player~\odd side is too slow, only a round-robin strategy exists, and the task times out. The round-robin engine misses $5$ strategies: \texttt{ltl2dba21 gm-1-8} of \textsf{CAV23}, and $4$ games of \textsf{DUALP} that need a positional strategy. The union of the two engines finds all $1040$ strategies, and the interleaving finds exactly these $1040$ in a single run. Its cost is small: a slightly higher median time ($0.0140$\,s against about $0.011$\,s), and a higher peak memory on the largest games, since both engines are kept in memory.
+Neither search is enough on its own, and all the tasks that they miss are wins of Player~\even. The positional search alone misses $26$ strategies of Player~\even. On $8$ of these tasks, all of them \texttt{ltl2dba21} games, proving that Player~\odd has no winning strategy is too slow, the positional search finds no strategy in time, and the task times out. On the other $18$, the answer comes in time from the side of Player~\odd, but no positional strategy is found within 90\,s. The round-robin search alone misses $7$ strategies: $5$ tasks time out, \texttt{ltl2dba21 gm-1-8} and four games of \textsf{DUALP}, and on $2$ more the answer comes in time but without a strategy. Each search finds, within the limit, all the strategies that the other one misses, and the interleaving finds all $1040$ strategies in a single run, at about the same median time.
 
-The table also shows how the work is divided between the two sides. The Player~\odd side answers about 95\% of the tasks: all $4417$ wins of Player~\odd, and about 75\% of the wins of Player~\even, through unsatisfiability. The Player~\even side answers first on $252$ to $264$ wins of Player~\even, $204$ of them in \textsf{DUALP}, the set where Player~\even wins most often.
+The table also shows how the work is divided between the two sides. The side of Player~\odd answers about 95\% of the tasks: all $4417$ wins of Player~\odd, and $791$ of the $1040$ wins of Player~\even, by proving that Player~\odd has no winning strategy. The side of Player~\even answers first on $249$ wins of Player~\even, $192$ of them in \textsf{DUALP}, the set where Player~\even wins most often. Without the side of Player~\even, these answers would only be found later by the side of Player~\odd, and without a certificate.
 
 \subsection{Design Choices}\label{sec:comb-exp-ablation}
 
-Table~\ref{tab:gp-ablation} evaluates the components of \gnoc by changing one of them at a time. All variants ran in the same batch, and the reference has the flags of the main configuration. The reference is slightly faster than \gnoc in Table~\ref{tab:gp-main} (PAR2 $0.048$\,s against $0.052$\,s, with the same tasks solved), which ran in an earlier batch together with the other solvers. Differences of a few milliseconds between batches are therefore due to the conditions of the run, and only the rows of the same table should be compared.
+Table~\ref{tab:gp-ablation} evaluates the components of \gnoc by changing one of them at a time. All variants ran together, and each task is compared with the default configuration of the same run: lost tasks are solved by the default configuration and not by the variant, and slower and faster mean by more than a factor of $2$, on tasks that take more than $0.1$\,s. No variant finishes without a definite answer.
 
 \begin{table}[!htbp]
 \centering
-\caption{Variants of \gnoc over all $5457$ tasks, and their PAR2 time (in seconds) per set. Lost is the number of tasks solved by the reference and not by the variant.}
+\caption{Variants of \gnoc over all $5457$ tasks, with a limit of 90\,s, and their PAR2 time (in seconds) per set. Slower and faster count the tasks where the variant is more than $2\times$ slower or faster than the default configuration.}
 \label{tab:gp-ablation}
-\setlength{\tabcolsep}{1.2mm}
+\setlength{\tabcolsep}{1.0mm}
 {\small
-\begin{tabular}{@{}lrrrrrrr@{}}
+\begin{tabular}{@{}lrrrrrr|rrrr@{}}
 \toprule
-Variant & Solved & PAR2 (s) & Lost & \textsf{RP19} & \textsf{HSCC24} & \textsf{CAV23} & \textsf{DUALP} \\
+Variant & Solved & PAR2 (s) & Lost & Slower & Faster & \even cert. & \textsf{RP19} & \textsf{HSCC24} & \textsf{CAV23} & \textsf{DUALP} \\
 \midrule
+Reach brancher           & 5421 & 1.243 & 36 & 38 & 31 & 1040 & 7.907 & 1.805 & 1.515 & 0.030 \\
+No attractor rank        & 5457 & 0.063 & 0  & 10 & 3  & 1040 & 3.511 & 0.035 & 0.078 & 0.034 \\
++ preprocessing          & 5457 & 0.050 & 0  & 15 & 2  & 1040 & 0.030 & 0.037 & 0.082 & 0.036 \\
 \rowcolor{gray!20}
-Reference                                   & 5457 & 0.048 & --  & 0.029  & 0.034 & 0.082 & 0.031 \\
-+ incremental SCC check                     & 5457 & 0.047 & 0   & 0.025  & 0.034 & 0.081 & 0.030 \\
-+ preprocessing + incremental SCC check     & 5457 & 0.048 & 0   & 0.029  & 0.035 & 0.083 & 0.031 \\
-Reach brancher instead of trap brancher     & 5421 & 4.015 & 36  & 26.181 & 5.918 & 4.835 & 0.027 \\
-Trap brancher without attractor rank        & 5457 & 0.065 & 0   & 4.328  & 0.034 & 0.081 & 0.030 \\
+Default configuration    & 5457 & 0.049 & -- & -- & -- & 1040 & 0.033 & 0.036 & 0.078 & 0.036 \\
 \bottomrule
 \end{tabular}
 }
 \end{table}
 
-The trap brancher is the only component with a large effect. With the reachability-guided brancher of Section~\ref{sec:enc-search} instead, $36$ wins of Player~\odd time out, $35$ of them on \texttt{ltl2dba21} games of \textsf{HSCC24} and \textsf{CAV23}, and the PAR2 time rises from $0.048$\,s to $4.015$\,s. The Player~\even side is not affected, since this brancher only acts on the Player~\odd side, and on \textsf{DUALP} the reachability-guided brancher is even slightly faster. The attractor rank only matters on \textsf{RP19}, where the initial vertex lies outside every trap of Player~\even, so cutting the exits of the traps gives no guidance. Without the rank, $6$ games of \textsf{RP19} become more than $2\times$ slower, the largest of them from $0.28$\,s to $97.4$\,s. Preprocessing and the incremental SCC check have no measurable effect, and they are therefore not used in the main configuration.
+The trap brancher is the key component. With the reachability-guided brancher of Section~\ref{sec:enc-search} instead, $36$ wins of Player~\odd time out, $35$ of them \texttt{ltl2dba21} games ($22$ in \textsf{HSCC24} and $13$ in \textsf{CAV23}) and the game \texttt{ltl2dpa03} of \textsf{RP19}, and the PAR2 time rises from $0.049$\,s to $1.243$\,s. The strategies of Player~\even are not affected, since this brancher only acts on the side of Player~\odd, and on \textsf{DUALP} the reachability-guided brancher is even slightly faster. The attractor rank matters when the initial vertex lies outside every trap of Player~\even, as in \textsf{RP19}, where cutting the exits of the traps gives no guidance. Without the rank, \texttt{ltl2dpa03} takes $78.8$\,s instead of $0.28$\,s, and the PAR2 time of \textsf{RP19} rises to $3.511$\,s. Preprocessing has no measurable effect: no task is lost or gained, and the PAR2 time is $0.050$\,s against $0.049$\,s, so it is not used in the default configuration.
 
 \subsection{Solver Independence}\label{sec:comb-exp-chuffed}
 
-To check that the results of \gnoc come from the method and not from the solver that it is built on, we also implemented \gnoc on Chuffed~\cite{chuffed:2018} (version 0.13.3), a lazy clause generation solver developed independently of SoNar, and ran it on the same $5457$ games, with the same limits and on the same machines. The Chuffed version uses the same encoding and the same search components as the main configuration: the check of strongly connected sets, the trap brancher on the side of Player~\odd, the interleaved positional and round-robin search on the side of Player~\even, with the same budgets of decisions, and the same race between the two sides. Chuffed keeps its state in global variables, so each search runs in its own process, and the interleaving pauses one process and resumes the other after its budget. Restarts and the management of learnt clauses follow the defaults of each solver. The Chuffed runs took place at a different time from the runs of SoNar, partly sharing the machines with other jobs, so differences of a few milliseconds between the two versions are within the noise of the measurements.
+To check that the results of \gnoc come from the method and not from the solver that it is built on, we compare the Chuffed version, used in the rest of this section, with the SoNar version, on the same $5457$ games, with the same limits and on the same machines.
 
 \begin{table}[!htbp]
 \centering
-\caption{\gnoc on SoNar and on Chuffed, with the main configuration, over all $5457$ tasks, and PAR2 time (in seconds) per set.}
+\caption{\gnoc on Chuffed and on SoNar, with the default configuration, over all $5457$ tasks, with a limit of 90\,s, and PAR2 time (in seconds) per set.}
 \label{tab:gp-chuffed}
 \setlength{\tabcolsep}{1.2mm}
 {\small
 \begin{tabular}{@{}lrrrrr|rrrr@{}}
 \toprule
-Solver & Solved & PAR2 (s) & Median (s) & \even strategies & Strategy PAR2 (s) & \textsf{RP19} & \textsf{HSCC24} & \textsf{CAV23} & \textsf{DUALP} \\
+Solver & Solved & PAR2 (s) & Median (s) & \even cert. & Strategy PAR2 (s) & \textsf{RP19} & \textsf{HSCC24} & \textsf{CAV23} & \textsf{DUALP} \\
 \midrule
+\gnoc on Chuffed & 5457 & 0.049 & 0.0143 & 1040 & 0.261 & 0.033 & 0.036 & 0.078 & 0.036 \\
 \gnoc on SoNar   & 5457 & 0.052 & 0.0140 & 1040 & 0.292 & 0.041 & 0.038 & 0.086 & 0.037 \\
-\gnoc on Chuffed & 5457 & 0.048 & 0.0142 & 1040 & 0.256 & 0.031 & 0.036 & 0.078 & 0.035 \\
 \bottomrule
 \end{tabular}
 }
 \end{table}
 
-Table~\ref{tab:gp-chuffed} shows that the method does not depend on the solver. On Chuffed, \gnoc also answers all $5457$ tasks correctly, gives a strategy for every answer, and finds a strategy of Player~\even for the same $1040$ wins of Player~\even. Its speed is the same: the PAR2 time is $0.048$\,s against $0.052$\,s on SoNar, the median times are almost equal, and the geometric mean of the ratio between the times of Chuffed and SoNar, game by game, is $1.014$, so Chuffed takes $1.4\%$ longer per game on average. Among the games that take more than $0.1$\,s, Chuffed is more than twice as fast on $4$ games and more than twice as slow on $6$. On the slowest game for both versions, \texttt{ltl2dba21 gm-1-8}, whose answer comes from the strategy of Player~\even (Section~\ref{sec:comb-exp-main}), Chuffed takes $69.4$\,s and SoNar $80.5$\,s.
+Table~\ref{tab:gp-chuffed} shows that the method does not depend on the solver. Both versions solve the same $5457$ tasks, with the same answers, and both find a strategy of Player~\even for the same $1040$ wins of Player~\even. Their speed is the same: the PAR2 time is $0.049$\,s on Chuffed and $0.052$\,s on SoNar, the median times are almost equal, and the geometric mean of the ratio between the times of Chuffed and SoNar, task by task, is $1.006$. Among the tasks that take more than $0.1$\,s, Chuffed is more than twice as fast on $4$ and more than twice as slow on $2$. On the slowest task, \texttt{ltl2dba21 gm-1-8}, Chuffed takes $70.8$\,s and SoNar $80.5$\,s.
 
 \begin{table}[!htbp]
 \centering
-\caption{Engines for the side of Player~\even on SoNar and on Chuffed, over all $5457$ tasks. The side of Player~\odd answers the wins of Player~\odd and, through unsatisfiability, some wins of Player~\even.}
+\caption{Configurations of the search on the side of Player~\even, on Chuffed and on SoNar, over all $5457$ tasks, with a limit of 90\,s.}
 \label{tab:gp-chuffed-even}
 \setlength{\tabcolsep}{1.2mm}
 {\small
-\begin{tabular}{@{}llrrrrrrr@{}}
+\begin{tabular}{@{}llrrrrr@{}}
 \toprule
-Engine & Solver & Solved & Timeout & \odd side & \even side & PAR2 (s) & \even strategies & Strategy PAR2 (s) \\
+Configuration & Solver & Solved & Timeout & \odd side & \even side & \even certificates \\
 \midrule
-Interleave       & SoNar   & 5457 & 0 & 5193 & 264 & 0.052 & 1040 & 0.292 \\
-                 & Chuffed & 5457 & 0 & 5208 & 249 & 0.048 & 1040 & 0.256 \\
+Positional only  & Chuffed & 5449 & 8 & 5212 & 237 & 1014 \\
+                 & SoNar   & 5448 & 9 & 5192 & 256 & 1010 \\
 \midrule
-Positional only  & SoNar   & 5450 & 7 & 5192 & 258 & 0.912 & 1024 & 11.969 \\
-                 & Chuffed & 5452 & 5 & 5212 & 240 & 0.745 & 1026 & 10.697 \\
+Round-robin only & Chuffed & 5452 & 5 & 5220 & 232 & 1033 \\
+                 & SoNar   & 5451 & 6 & 5202 & 249 & 1032 \\
 \midrule
-Round-robin only & SoNar   & 5455 & 2 & 5203 & 252 & 0.404 & 1035 & 3.654 \\
-                 & Chuffed & 5455 & 2 & 5221 & 234 & 0.356 & 1035 & 3.507 \\
+Interleave       & Chuffed & 5457 & 0 & 5208 & 249 & 1040 \\
+                 & SoNar   & 5457 & 0 & 5193 & 264 & 1040 \\
 \bottomrule
 \end{tabular}
 }
 \end{table}
 
-Table~\ref{tab:gp-chuffed-even} repeats the comparison of the engines of Section~\ref{sec:comb-exp-even} on both solvers, and the conclusions are the same. The positional engine alone misses $14$ strategies of Player~\even on Chuffed and $16$ on SoNar, and $5$ games time out on Chuffed and $7$ on SoNar, all of them \texttt{ltl2dba21} games won by Player~\even. The two games that only Chuffed solves, \texttt{ltl2dba21 pg-10-4} and \texttt{gm-2-6}, take $205$\,s and $210$\,s. The round-robin engine alone misses the same $5$ strategies on both solvers, with the same $2$ timeouts, \texttt{ltl2dba21 gm-1-8} and the \textsf{DUALP} game \texttt{ltl2dpa13-p3-c6-o3-s2}. The interleaved search finds all $1040$ strategies on both solvers, and no run gives a wrong answer. With a single engine, Chuffed has a lower PAR2 time, but it is $20\%$ to $30\%$ slower per game by geometric mean, since most games take only milliseconds and the Chuffed version starts a separate process for each search.
+Table~\ref{tab:gp-chuffed-even} repeats the comparison of the configurations of Section~\ref{sec:comb-exp-even} on both solvers, and the conclusions are the same. The round-robin search alone solves the same tasks on both solvers, except one game of \textsf{DUALP} that only Chuffed solves within 90\,s, and the positional search alone solves one task more on Chuffed, and finds $4$ more strategies. With a single search, Chuffed is $20\%$ to $30\%$ slower per task by geometric mean ($1.22$ for the positional search and $1.30$ for the round-robin search), although its PAR2 time is lower, since most tasks take only milliseconds and the Chuffed version starts a separate process for each search. The design choices of Section~\ref{sec:comb-exp-ablation} also have the same effect on SoNar. Without the trap brancher, exactly the same $36$ tasks time out. Without the attractor rank, the game \texttt{ltl2dpa03} makes exactly the same number of decisions on SoNar, $219{,}492$, but takes $97.4$\,s, beyond the limit, so SoNar loses it.
 
 \subsection{Resource Utilisation Analysis}\label{sec:comb-exp-memory}
+% TODO: state whether the peak memory of the Chuffed version (one process per
+% search) is the sum over its processes or only the largest one.
 
-The last experiment compares the memory consumption of \gnoc with that of the other solvers, measured as the peak resident set size of the whole process tree, in the same runs as Table~\ref{tab:gp-main}. \gnoc on Chuffed (Section~\ref{sec:comb-exp-chuffed}) was measured in its own run, with the same limits. Table~\ref{tab:gp-memory} gives the median, the 99th percentile and the maximum of the peak memory over all tasks, and Figure~\ref{fig:gp-peakmemory-both} shows how the median peak memory grows with the size of the games.
+The last experiment compares the memory consumption of \gnoc with that of the other solvers, measured as the peak resident set size of the whole process tree. Table~\ref{tab:gp-memory} gives the median peak memory of \gnoc by size of the games, and Figure~\ref{fig:gp-peakmemory-both} shows how the median peak memory of every solver grows with the size of the games.
 
 \begin{table}[!htbp]
 \centering
-\caption{Peak memory (in MB) over all $5457$ tasks: median, 99th percentile and maximum.}
+\caption{Median peak memory (in MB) of \gnoc on Chuffed and on SoNar, by number of vertices of the games, and maximum over all tasks.}
 \label{tab:gp-memory}
 {\small
 \begin{tabular}{@{}lrrr@{}}
 \toprule
-Solver & Median & 99th percentile & Maximum \\
+Vertices & Games & \gnoc on Chuffed & \gnoc on SoNar \\
 \midrule
-\rowcolor{gray!20}
-\gnoc (ours) & \textbf{4} & \textbf{15} & 77 \\
-\gnoc on Chuffed & 8.5 & 24 & 82 \\
-\genziel      & 14 & 25 & \textbf{61} \\
-\genzielB     & 14 & 22 & \textbf{61} \\
-\genzielQ     & 14 & 35 & 673 \\
-\genzielC     & 14 & 27 & 79 \\
-\pestel       & \textbf{4} & 21 & 107 \\
+up to 100    & 2640 & 8.4  & 4.0 \\
+101--1000    & 2357 & 8.7  & 4.0 \\
+1001--10000  & 429  & 14.0 & 7.0 \\
+over 10000   & 31   & 78.3 & 68.0 \\
+\midrule
+All (maximum) & 5457 & 82 & 77 \\
 \bottomrule
 \end{tabular}
 }
@@ -1605,15 +1628,15 @@ Solver & Median & 99th percentile & Maximum \\
 \begin{figure}[!htbp]
     \centering
     \includegraphics[width=0.7\textwidth]{images/gp-peakmemory-both.pdf}
-    \caption{Median peak memory (log scale) against the number of vertices of the games (log scale), with the games grouped into bins by size. \gnoc on Chuffed is dashed.}
+    \caption{Median peak memory (log scale) of each solver on the $5457$ generalised parity games, grouped by number of vertices (log scale). \gnoc on Chuffed is dashed, with hollow markers.}
     \label{fig:gp-peakmemory-both}
 \end{figure}
 
-\gnoc needs little memory. Its median peak is $4$\,MB, the same as \pestel, while the \genziel family needs about $14$\,MB even on the smallest games, since this includes the Python interpreter. On games with up to about $10^3$ vertices, the memory of \gnoc does not grow with their size, and it stays below that of all the other solvers on games with up to about $10^4$ vertices (Figure~\ref{fig:gp-peakmemory-both}). On the largest games, with about $3 \times 10^4$ vertices, all the solvers need between $60$ and $80$\,MB. The maximum of \gnoc is $77$\,MB, on the largest game of \textsf{RP19}, with $31{,}707$ vertices, and the maximum on \textsf{DUALP} is $69$\,MB, on a game with $30{,}822$ vertices. Interleaving the two engines of the Player~\even side increases the peak memory on these games, since both engines are kept in memory (Section~\ref{sec:comb-exp-even}). \gnoc on Chuffed needs $8.5$\,MB at the median, about twice as much as \gnoc on SoNar on small games, but less than the \genziel family on games with up to about $10^3$ vertices. On the largest games the two versions of \gnoc are close, $78$ against $68$\,MB at the median, and the maximum of the Chuffed version is $82$\,MB. No solver reached the limit of 1\,GB. \genzielQ came closest, with $673$\,MB on a game of \textsf{HSCC24}, and its maximum is almost an order of magnitude higher than that of \gnoc.
+\gnoc needs little memory: about $8$ to $9$\,MB on most games, and $82$\,MB at most, far below the limit of 1\,GB. On games with up to about $300$ vertices, it stays at about $8$\,MB, below the $13$ to $14$\,MB of the \genziel family, which include the Python interpreter, and above the $4$\,MB of \pestel and of the SoNar version, which runs in a single process. From about $10^3$ vertices, it follows the \genziel family, and on the largest games, with about $3 \times 10^4$ vertices, all the solvers need between $60$ and $80$\,MB, and the two versions of \gnoc are close, $78$ against $68$\,MB at the median.
 
 \subsection{Summary}\label{sec:comb-exp-summary}
 
-On generalised parity games, \gnoc is the only solver of our evaluation that is correct and complete on all $5457$ tasks and gives a strategy for every answer, including a strategy of Player~\even for every win of Player~\even. It has the lowest PAR2 and median times overall, and a median peak memory of $4$\,MB. Its completeness comes from the Player~\odd side, which is positional, while the strategies of Player~\even come from the interleaving of positional and round-robin search. Its weak spot is the wins of Player~\even whose answer has to come from the Player~\even side. Finally, the same method implemented on the independent solver Chuffed gives the same answers and strategies, with the same speed, so these results do not depend on the underlying solver.
+On generalised parity games, \gnoc is the only solver of our evaluation that solves all $5457$ tasks and certifies every answer, including a strategy of Player~\even for every win of Player~\even. It has the lowest PAR2 and median times overall, and needs little memory. Its completeness comes from the side of Player~\odd, which is positional, while the strategies of Player~\even come from the interleaving of positional and round-robin search, which is needed, since each search alone misses strategies. The trap brancher is the component that makes the side of Player~\odd fast. Its weak spot is the wins of Player~\even whose answer has to come from the side of Player~\even. Finally, the same method implemented on a second solver, SoNar, gives the same answers and strategies, with the same speed, so these results do not depend on the underlying solver.
 
 
 % =============================================================================
