@@ -1,0 +1,59 @@
+{
+  "format": "arena",
+  "version": 2,
+  "meta": {
+    "comment": "EVEN  v2 and v3\nODD -v2 or -v3",
+    "created": "2026-12-17T02:28:38.500Z",
+    "modified": "2026-12-17T06:04:20.398Z",
+    "generator": "sonar-arena 0.1.0"
+  },
+  "domain": {
+    "template": "parity-game",
+    "indexBase": 0,
+    "names": { "graph": "game" },
+    "fields": {
+      "vertexType": { "name": "owners", "export": true },
+      "vertexValue": { "name": "priors", "kind": "integer" },
+      "vertexTag": { "name": "labels" },
+      "edgeType": { "name": "types" },
+      "edgeValue": { "name": "weights", "export": false }
+    }
+  },
+  "types": {
+    "vertex": [
+      { "id": "even", "name": "Even", "symbol": "0", "style": { "shape": "circle" } },
+      { "id": "odd", "name": "Odd", "symbol": "1", "style": { "shape": "square" } }
+    ]
+  },
+  "vertices": [
+    {
+      "id": "v1",
+      "x": 300,
+      "y": 280,
+      "status": "true",
+      "style": { "fontSize": 15, "captionSize": 15 }
+    },
+    {
+      "id": "v2",
+      "x": 180,
+      "y": 280,
+      "type": "odd",
+      "style": { "fontSize": 15, "captionSize": 15 }
+    },
+    {
+      "id": "v3",
+      "x": 420,
+      "y": 280,
+      "type": "odd",
+      "style": { "fontSize": 15, "captionSize": 15 }
+    }
+  ],
+  "edges": [
+    { "id": "e1", "source": "v1", "target": "v2", "status": "true", "style": { "fontSize": 15 } },
+    { "id": "e3", "source": "v1", "target": "v3", "status": "true", "style": { "fontSize": 15 } },
+    { "id": "e4", "source": "v2", "target": "v1", "style": { "fontSize": 15 } },
+    { "id": "e5", "source": "v3", "target": "v1", "style": { "fontSize": 15 } }
+  ],
+  "view": { "vertexText": "$v_{n}$", "edgeText": "$e_{n}$", "showVertexCaption": false },
+  "export": { "format": "dzn" }
+}
