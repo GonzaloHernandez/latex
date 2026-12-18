@@ -1,0 +1,89 @@
+{
+  "format": "arena",
+  "version": 2,
+  "meta": {
+    "created": "2026-12-18T01:25:30.302Z",
+    "modified": "2026-12-18T02:01:55.705Z",
+    "generator": "sonar-arena 0.1.0"
+  },
+  "domain": {
+    "template": "parity-game",
+    "indexBase": 0,
+    "names": { "graph": "game" },
+    "fields": {
+      "vertexType": { "name": "owners", "export": true },
+      "vertexValue": { "name": "priors", "kind": "text" },
+      "vertexTag": { "name": "labels" },
+      "edgeType": { "name": "types" },
+      "edgeValue": { "name": "weights", "export": false }
+    }
+  },
+  "types": {
+    "vertex": [
+      { "id": "even", "name": "Even", "symbol": "0", "style": { "shape": "circle" } },
+      { "id": "odd", "name": "Odd", "symbol": "1", "style": { "shape": "square" } }
+    ]
+  },
+  "vertices": [
+    {
+      "id": "v1",
+      "x": 280,
+      "y": 300,
+      "type": "even",
+      "value": "0,0",
+      "style": { "fontSize": 10, "captionSize": 15 }
+    },
+    {
+      "id": "v2",
+      "x": 420,
+      "y": 300,
+      "type": "odd",
+      "value": "4,3",
+      "style": { "fontSize": 10, "captionSize": 15 }
+    },
+    {
+      "id": "v3",
+      "x": 280,
+      "y": 400,
+      "type": "even",
+      "value": "2,2",
+      "style": { "fontSize": 10, "captionSize": 15 }
+    },
+    {
+      "id": "v4",
+      "x": 420,
+      "y": 400,
+      "type": "odd",
+      "value": "1,0",
+      "status": "true",
+      "style": { "fontSize": 10, "captionSize": 15 }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "v1",
+      "target": "v2",
+      "geometry": { "bend": 0 },
+      "style": { "fontSize": 15 }
+    },
+    { "id": "e2", "source": "v1", "target": "v3", "style": { "fontSize": 15 } },
+    { "id": "e3", "source": "v3", "target": "v4", "style": { "fontSize": 15 } },
+    { "id": "e4", "source": "v4", "target": "v1", "status": "false", "style": { "fontSize": 15 } },
+    { "id": "e6", "source": "v4", "target": "v2", "status": "true", "style": { "fontSize": 15 } },
+    {
+      "id": "e5",
+      "source": "v2",
+      "target": "v1",
+      "geometry": { "bend": -33 },
+      "style": { "fontSize": 15 }
+    }
+  ],
+  "view": {
+    "vertexText": "{value}",
+    "vertexCaption": "$v_{n}$",
+    "edgeText": "$e_{n}$",
+    "statusStyles": { "false": { "dash": "dashed" } }
+  },
+  "export": { "format": "gm" }
+}
