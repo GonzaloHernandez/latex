@@ -1217,76 +1217,17 @@ These results give a complete way to obtain strategies of Player~\even: fix a me
 
 In a generalised B\"uchi game, Player~\even has the objective $\Buchi(B_1) \cap \cdots \cap \Buchi(B_k)$: it has to visit each of the sets $B_1, \ldots, B_k$ infinitely often. With the goals of Section~\ref{sec:pos-noc}, the goal of Player~\even is $\gamma_{\subeven} = f_{B_1} \wedge \cdots \wedge f_{B_k}$, and the goal of Player~\odd is its negation, the disjunction of the co-B\"uchi goals $U \cap B_i = \emptyset$: Player~\odd wins if, from some point on, the play avoids one of the sets. Player~\odd is positional, while Player~\even may need memory (Table~\ref{tab:complexity}).
 
-Our method solves the game from both sides, as in Section~\ref{sec:enc-duality}, with a different class of strategies on each side. The side of Player~\odd searches for a positional strategy of Player~\odd (Section~\ref{sec:comb-odd}), and the side of Player~\even searches for a round-robin strategy of Player~\even (Section~\ref{sec:comb-even}). Both classes are complete for generalised B\"uchi games, so exactly one of the two CSPs is satisfiable, and its solution gives the winner and a winning strategy (Section~\ref{sec:comb-gb-method}). In this section we present the method in its simplest form. The components that make it fast are presented together with generalised parity objectives, in Section~\ref{sec:comb-generalised}.
+Our method solves the game from both sides, as in Section~\ref{sec:enc-duality}, with a different class of strategies on each side: positional strategies for Player~\odd, and round-robin strategies for Player~\even (Section~\ref{sec:comb-gb-encoding}). Both classes are complete for generalised B\"uchi games, so exactly one of the two CSPs is satisfiable, and its solution gives the winner and a winning strategy (Section~\ref{sec:comb-gb-correct}). In this section we present the method in its simplest form. The components that make it fast are presented together with generalised parity objectives, in Section~\ref{sec:comb-generalised}.
 
-\subsection{Encoding}\label{sec:comb-gb-encoding}
+\subsection{The Constraints}\label{sec:comb-gb-encoding}
 
 Both sides use the encoding of Section~\ref{sec:enc-variables} for a player $\player \in \{\even, \odd\}$: a Boolean variable $\mathcal{V}_v$ for each vertex, a Boolean variable $\mathcal{E}_e$ for each edge of player $\player$, and the constraints $\mathcal{C}_{v_0}$, $\mathcal{C}_{\opponent}$ and $\mathcal{C}_{\!E}$. The vertices of the opponent have no edge variables, since all their edges are active. The only change is in the constraint of player $\player$, which requires \emph{at least one} selected edge at each active vertex of player $\player$, instead of exactly one:
 \[
 \mathcal{C}'_{\player} :\; \bigwedge_{v \in V_{\player}} \Big(\mathcal{V}_v \rightarrow \bigvee_{w \in vE} \mathcal{E}_{(v,w)}\Big).
 \]
-The active graph $G_\sigma$ is defined as in Section~\ref{sec:enc-variables}: it contains the selected edges of player $\player$ and all the edges of the opponent, restricted to the vertices that are reachable from $v_0$. The two sides only differ in the way they read the selected edges, and in the constraint that replaces the winning-condition constraint $\Cwin$ of Definition~\ref{def:csp}:
-\begin{itemize}
-    \item For Player~\odd, each selected edge is a valid positional choice, and the constraint $\Cscc$ states that $G_\sigma$ has no \emph{witness}, a strongly connected set where Player~\even wins (Section~\ref{sec:comb-odd}).
-    \item For Player~\even, the selected edges of a vertex are taken in rotation, and the constraint $\Cec$ states that $G_\sigma$ has no \emph{losing end component}, a set where Player~\odd can keep the token forever and avoid one of the sets $B_i$ (Section~\ref{sec:comb-even}).
-\end{itemize}
-The CSP of player $\player$ has therefore the constraints $\mathcal{C}_{v_0}$, $\mathcal{C}'_{\player}$, $\mathcal{C}_{\opponent}$ and $\mathcal{C}_{\!E}$, together with $\Cscc$ for $\player = \odd$, and with $\Cec$ for $\player = \even$.
+The active graph $G_\sigma$ is defined as in Section~\ref{sec:enc-variables}: it contains the selected edges of player $\player$ and all the edges of the opponent, restricted to the vertices that are reachable from $v_0$. The two sides only differ in the way they read the selected edges, and in the constraint that replaces the winning-condition constraint $\Cwin$ of Definition~\ref{def:csp}: $\Cscc$ for Player~\odd, and $\Cec$ for Player~\even. The CSP of player $\player$ has therefore the constraints $\mathcal{C}_{v_0}$, $\mathcal{C}'_{\player}$, $\mathcal{C}_{\opponent}$ and $\mathcal{C}_{\!E}$, together with $\Cscc$ for $\player = \odd$, and with $\Cec$ for $\player = \even$.
 
-\subsection{The Side of Player~\texorpdfstring{\odd}{Odd}: Positional Strategies}\label{sec:comb-odd}
-
-\paragraph{Witnesses.} The goal of Player~\odd is not closed under union: Player~\even can combine several cycles, each of which avoids a different set $B_i$, into a strongly connected set that meets all of them, by visiting all of these cycles infinitely often. Cycles are therefore not enough (Section~\ref{sec:pos-noc-correct}), and the winning condition is checked on strongly connected sets. We call a set of vertices $X$ a \emph{witness} if it is strongly connected in $G_\sigma$, it contains a cycle, and $\gamma_{\subeven}(X)$ holds, that is, $X$ meets every set $B_i$. The constraint $\Cscc$ forbids witnesses that are reachable from $v_0$:
-\begin{align*}
-    \Cscc &:\; \bigwedge_{v_0 = u_0, u_1, \dots, u_k} \left( \left(\bigwedge_{i=0}^{k-1} \mathit{Active}(u_i,u_{i+1})\right) \to \bigwedge_{j=0}^{k-1} \big((u_j = u_k) \to \gamma_{\subodd}(\{u_j, \ldots, u_k\})\big) \right)
-\end{align*}
-It has the same form as $\mathcal{C}_{\noc}(f)$ with $f(u_j, \ldots, u_k) \equiv \gamma_{\subodd}(\{u_j, \ldots, u_k\})$ (Section~\ref{sec:pos-noc}), but it ranges over longer sequences, with $1 \leq k \leq |V|(|V|+1)$, so that $u_j, \ldots, u_k$ can be any cycle in the sense of Section~\ref{sec:pos-noc-correct}, in which vertices may repeat, and not only the loop of a lasso. The vertex set of such a cycle is strongly connected, and every strongly connected set $X$ that contains a cycle is the vertex set of a cycle that visits all its vertices, of length at most $|X|^2$, which can be reached from $v_0$ in fewer than $|V|$ steps. Since $\gamma_{\subodd} = \neg\gamma_{\subeven}$, the constraint $\Cscc$ therefore holds if and only if $G_\sigma$ has no witness. The following proposition, which holds for every prefix-independent goal $\gamma_{\subeven}$, shows that searching for witnesses decides the game.
-
-\begin{proposition}\label{prop:witness}
-Let $\sigma$ be a complete assignment that satisfies the constraints of the encoding.
-\begin{enumerate}
-    \item If $G_\sigma$ has no witness, then every positional strategy of Player~\odd that takes, at each active vertex of Player~\odd, one of its selected edges is winning for Player~\odd from $v_0$.
-    \item If $\sigma$ selects exactly one edge at each active vertex of Player~\odd, and these edges form a positional winning strategy of Player~\odd from $v_0$, then $G_\sigma$ has no witness.
-\end{enumerate}
-\end{proposition}
-
-\begin{proof}
-(1) Fix such a positional strategy of Player~\odd, and suppose that Player~\even wins some play $\pi$ from $v_0$ against it. All the edges of $\pi$ are in $G_\sigma$, so $\Inf(\pi)$ is strongly connected in $G_\sigma$, it contains a cycle, and $\gamma_{\subeven}(\Inf(\pi))$ holds, so $\Inf(\pi)$ is a witness, a contradiction.
-
-(2) Suppose that $G_\sigma$ has a witness $X$. Since every vertex of Player~\odd in $G_\sigma$ has a single outgoing edge, and all the edges of Player~\even are in $G_\sigma$, Player~\even can move the token from $v_0$ into $X$, and then follow a closed walk that visits all the vertices of $X$, forever. The resulting play follows the strategy of Player~\odd, visits infinitely often exactly the vertices of $X$, and is won by Player~\even, a contradiction.
-\end{proof}
-
-By (1), every solution of the CSP of Player~\odd gives a positional winning strategy of Player~\odd. By (2), the assignment that selects the edges of a positional winning strategy of Player~\odd, as in the proof of Theorem~\ref{thm:encoding}, is a solution. Since Player~\odd is positional, the CSP of Player~\odd is therefore satisfiable if and only if Player~\odd wins from $v_0$.
-
-\paragraph{Check.} For generalised B\"uchi objectives, a witness is found without recursion, with a single decomposition of the active graph into SCCs. Algorithm~\ref{alg:witness-gb} reports the first SCC that contains a cycle and meets all the sets $B_i$ as a witness.
-
-\begin{algorithm}[!htbp]
-\small
-\caption{$\mathit{FindBuchiWitness}(H)$}
-\textbf{Input}: A graph $H$, the active graph restricted to the vertices reachable from $v_0$ \\
-\textbf{Output}: A witness $X \subseteq V(H)$, or $\emptyset$ if there is none
-\begin{algorithmic}[1]
-    \FOR{$X \in \mathit{Tarjan}(H)$ \textbf{that contains a cycle}}
-        \IF{$X \cap B_i \neq \emptyset$ for every set $B_i$}
-            \RETURN $X$ \label{alg:witness-gb:found}
-        \ENDIF
-    \ENDFOR
-    \RETURN $\emptyset$
-\end{algorithmic}
-\label{alg:witness-gb}
-\end{algorithm}
-
-\begin{lemma}\label{lem:witness-gb}
-Algorithm~\ref{alg:witness-gb} returns a witness if and only if $H$ has a witness.
-\end{lemma}
-
-\begin{proof}
-Every set returned in line~\ref{alg:witness-gb:found} is strongly connected, contains a cycle and meets every set $B_i$, so it is a witness. Conversely, let $Z$ be a witness, and $X$ the SCC of $H$ that contains it. Then $X$ also contains a cycle, and since $Z \subseteq X$, $X$ meets every set $B_i$, so the algorithm returns $X$ or another witness before it.
-\end{proof}
-
-A witness $X$ is a conflict, and its explanation contains the selected edges of Player~\odd on a path from $v_0$ into $X$ and inside $X$. Selecting more edges of Player~\odd only adds edges to the active graph, so $X$ remains a witness in every extension of the assignment, and the learnt clause states that Player~\odd cannot select all these edges together. If the CSP is satisfiable, Player~\odd wins with the selected edges as its strategy. If it is unsatisfiable, Player~\odd has no positional winning strategy, and therefore Player~\even wins.
-
-\subsection{The Side of Player~\texorpdfstring{\even}{Even}: Round-Robin Strategies}\label{sec:comb-even}
-
-\paragraph{Round-robin strategies.} Player~\even may select several edges at a vertex, and it takes them in rotation, one after the other, each time the token visits the vertex. We call such a strategy a \emph{round-robin} strategy. Every selected edge of a vertex that is visited infinitely often is then taken infinitely often. Its memory is only the position of the rotation at each vertex, so it needs no memory structure and no product of the arena (Section~\ref{sec:comb-memory-related}). Positional strategies are the round-robin strategies with a single edge at each vertex.
+\paragraph{Strategies.} For Player~\odd, each selected edge is a valid positional choice: a positional strategy of Player~\odd takes, at each active vertex of Player~\odd, one of its selected edges. Player~\even, instead, takes its selected edges in rotation, one after the other, each time the token visits the vertex. We call such a strategy a \emph{round-robin} strategy. Every selected edge of a vertex that is visited infinitely often is then taken infinitely often. Its memory is only the position of the rotation at each vertex, so it needs no memory structure and no product of the arena (Section~\ref{sec:comb-memory-related}). Positional strategies are the round-robin strategies with a single edge at each vertex.
 
 \begin{example}\label{exa:rr-genbuchi}
 Consider the generalised B\"uchi game of Figure~\ref{fig:rr-genbuchi-a}, with the sets $B_1 = \{v_1\}$ and $B_2 = \{v_2\}$. Player~\even owns only $v_0$, with the edge $e_0$ to $v_1$ and the edge $e_1$ to $v_2$, and the vertices $v_1$ and $v_2$ of Player~\odd return to $v_0$. Player~\even has no positional winning strategy: if it always takes $e_0$, the play never visits $v_2$, and if it always takes $e_1$, the play never visits $v_1$. With the round-robin strategy that selects both $e_0$ and $e_1$, the token alternates between $v_1$ and $v_2$, and both sets are visited infinitely often.
@@ -1313,7 +1254,13 @@ The game of Figure~\ref{fig:rr-genbuchi-b} is similar, with the same sets, but t
     \label{fig:rr-genbuchi}
 \end{figure}
 
-\paragraph{End components.} Against a round-robin strategy, Player~\odd can only keep the token forever in an \emph{end component}: a strongly connected set of vertices where every vertex of Player~\even has all its selected edges inside the set, and every vertex of Player~\odd has some edge inside the set. An end component $X$ is \emph{losing} if $\gamma_{\subeven}(X)$ does not hold, that is, if $X$ avoids some set $B_i$. The constraint $\Cec$ forbids losing end components that are reachable from $v_0$:
+\paragraph{The constraint $\Cscc$ of Player~\odd.}\label{sec:comb-odd} The goal of Player~\odd is not closed under union: Player~\even can combine several cycles, each of which avoids a different set $B_i$, into a strongly connected set that meets all of them, by visiting all of these cycles infinitely often. Cycles are therefore not enough (Section~\ref{sec:pos-noc-correct}), and the winning condition is checked on strongly connected sets. We call a set of vertices $X$ a \emph{witness} if it is strongly connected in $G_\sigma$, it contains a cycle, and $\gamma_{\subeven}(X)$ holds, that is, $X$ meets every set $B_i$. The constraint $\Cscc$ forbids witnesses that are reachable from $v_0$:
+\begin{align*}
+    \Cscc &:\; \bigwedge_{v_0 = u_0, u_1, \dots, u_k} \left( \left(\bigwedge_{i=0}^{k-1} \mathit{Active}(u_i,u_{i+1})\right) \to \bigwedge_{j=0}^{k-1} \big((u_j = u_k) \to \gamma_{\subodd}(\{u_j, \ldots, u_k\})\big) \right)
+\end{align*}
+It has the same form as $\mathcal{C}_{\noc}(f)$ with $f(u_j, \ldots, u_k) \equiv \gamma_{\subodd}(\{u_j, \ldots, u_k\})$ (Section~\ref{sec:pos-noc}), but it ranges over longer sequences, with $1 \leq k \leq |V|(|V|+1)$, so that $u_j, \ldots, u_k$ can be any cycle in the sense of Section~\ref{sec:pos-noc-correct}, in which vertices may repeat, and not only the loop of a lasso. The vertex set of such a cycle is strongly connected, and every strongly connected set $X$ that contains a cycle is the vertex set of a cycle that visits all its vertices, of length at most $|X|^2$, which can be reached from $v_0$ in fewer than $|V|$ steps. Since $\gamma_{\subodd} = \neg\gamma_{\subeven}$, the constraint $\Cscc$ therefore holds if and only if $G_\sigma$ has no witness.
+
+\paragraph{The constraint $\Cec$ of Player~\even.}\label{sec:comb-even} Against a round-robin strategy, Player~\odd can only keep the token forever in an \emph{end component}: a strongly connected set of vertices where every vertex of Player~\even has all its selected edges inside the set, and every vertex of Player~\odd has some edge inside the set. An end component $X$ is \emph{losing} if $\gamma_{\subeven}(X)$ does not hold, that is, if $X$ avoids some set $B_i$. The constraint $\Cec$ forbids losing end components that are reachable from $v_0$:
 \begin{align*}
     \Cec &:\; \bigwedge_{v_0 = u_0, u_1, \dots, u_k} \left( \left(\bigwedge_{i=0}^{k-1} \mathit{Active}(u_i,u_{i+1})\right) \to \bigwedge_{j=0}^{k-1} \big((u_j = u_k) \to (\gamma_{\subeven}(U_j) \vee \mathit{Exit}(U_j))\big) \right)
 \end{align*}
@@ -1321,7 +1268,27 @@ where $U_j = \{u_j, \ldots, u_k\}$, and $\mathit{Exit}(U)$ holds if some vertex 
 \[
 \mathit{Exit}(U) \equiv \bigvee_{v \in U \cap V_{\subeven}} \; \bigvee_{w \in vE \setminus U} \mathcal{E}_{(v,w)}.
 \]
-As for $\Cscc$, the sequences range over $1 \leq k \leq |V|(|V|+1)$, so that $u_j, \ldots, u_k$ can be any cycle reachable from $v_0$. Every reachable cycle must therefore be winning for Player~\even, or be left by a selected edge of Player~\even. A losing end component $X$ is the vertex set of a cycle through the active edges inside $X$, which avoids some set $B_i$ and has no selected exit, so it violates the constraint. Conversely, if a cycle with vertex set $U$ violates the constraint, $U$ is strongly connected and avoids some set $B_i$, every vertex of Player~\even in $U$ has all its selected edges inside $U$, and every vertex of Player~\odd in $U$ has an edge inside $U$, the next edge of the cycle, so $U$ is a losing end component. The constraint $\Cec$ therefore holds if and only if $G_\sigma$ has no losing end component reachable from $v_0$. The disjunction $\mathit{Exit}(U)$ is also the part of the learnt clause of the check below that requires an exit to be opened. The following proposition, which also holds for every prefix-independent goal, shows that $\Cec$ is sound.
+As for $\Cscc$, the sequences range over $1 \leq k \leq |V|(|V|+1)$, so that $u_j, \ldots, u_k$ can be any cycle reachable from $v_0$. Every reachable cycle must therefore be winning for Player~\even, or be left by a selected edge of Player~\even. A losing end component $X$ is the vertex set of a cycle through the active edges inside $X$, which avoids some set $B_i$ and has no selected exit, so it violates the constraint. Conversely, if a cycle with vertex set $U$ violates the constraint, $U$ is strongly connected and avoids some set $B_i$, every vertex of Player~\even in $U$ has all its selected edges inside $U$, and every vertex of Player~\odd in $U$ has an edge inside $U$, the next edge of the cycle, so $U$ is a losing end component. The constraint $\Cec$ therefore holds if and only if $G_\sigma$ has no losing end component reachable from $v_0$.
+
+\subsection{Soundness and Completeness}\label{sec:comb-gb-correct}\label{sec:comb-gb-method}
+
+We now show that each CSP is satisfiable if and only if its player wins. The first two propositions hold for every prefix-independent goal $\gamma_{\subeven}$, and the third one is specific to generalised B\"uchi objectives.
+
+\begin{proposition}\label{prop:witness}
+Let $\sigma$ be a complete assignment that satisfies the constraints of the encoding of Player~\odd.
+\begin{enumerate}
+    \item If $G_\sigma$ has no witness, then every positional strategy of Player~\odd that takes, at each active vertex of Player~\odd, one of its selected edges is winning for Player~\odd from $v_0$.
+    \item If $\sigma$ selects exactly one edge at each active vertex of Player~\odd, and these edges form a positional winning strategy of Player~\odd from $v_0$, then $G_\sigma$ has no witness.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) Fix such a positional strategy of Player~\odd, and suppose that Player~\even wins some play $\pi$ from $v_0$ against it. All the edges of $\pi$ are in $G_\sigma$, so $\Inf(\pi)$ is strongly connected in $G_\sigma$, it contains a cycle, and $\gamma_{\subeven}(\Inf(\pi))$ holds, so $\Inf(\pi)$ is a witness, a contradiction.
+
+(2) Suppose that $G_\sigma$ has a witness $X$. Since every vertex of Player~\odd in $G_\sigma$ has a single outgoing edge, and all the edges of Player~\even are in $G_\sigma$, Player~\even can move the token from $v_0$ into $X$, and then follow a closed walk that visits all the vertices of $X$, forever. The resulting play follows the strategy of Player~\odd, visits infinitely often exactly the vertices of $X$, and is won by Player~\even, a contradiction.
+\end{proof}
+
+By (1), every solution of the CSP of Player~\odd gives a positional winning strategy of Player~\odd. By (2), the assignment that selects the edges of a positional winning strategy of Player~\odd, as in the proof of Theorem~\ref{thm:encoding}, is a solution. Since Player~\odd is positional, the CSP of Player~\odd is therefore satisfiable if and only if Player~\odd wins from $v_0$.
 
 \begin{proposition}\label{prop:round-robin}
 If $\gamma_{\subeven}(X)$ holds for every end component $X$ reachable from $v_0$ in the active graph, then the round-robin strategy defined by the selected edges is winning for Player~\even from $v_0$.
@@ -1331,7 +1298,7 @@ If $\gamma_{\subeven}(X)$ holds for every end component $X$ reachable from $v_0$
 Let $\pi$ be a play from $v_0$ that follows the round-robin strategy. All its vertices are active, and $\Inf(\pi)$ is strongly connected. Every vertex $v \in \Inf(\pi)$ of Player~\even is visited infinitely often, so each of its selected edges is taken infinitely often, and all their targets belong to $\Inf(\pi)$. Every vertex of $\Inf(\pi)$ of Player~\odd has a successor that the play visits infinitely often, which belongs to $\Inf(\pi)$. Hence $\Inf(\pi)$ is an end component reachable from $v_0$, so $\gamma_{\subeven}(\Inf(\pi))$ holds, and $\pi$ is won by Player~\even.
 \end{proof}
 
-Round-robin strategies are also complete for generalised B\"uchi objectives: whenever Player~\even wins, it wins with a round-robin strategy, and the check accepts it.
+Round-robin strategies are also complete for generalised B\"uchi objectives: whenever Player~\even wins, it wins with a round-robin strategy that satisfies $\Cec$.
 
 \begin{proposition}\label{prop:rr-complete}
 If Player~\even wins a generalised B\"uchi game from $v_0$, then there is a round-robin strategy of Player~\even such that every end component reachable from $v_0$ meets every set $B_i$.
@@ -1343,11 +1310,80 @@ Let $W$ be the winning region of Player~\even. Every vertex of Player~\odd in $W
 
 The memory of these strategies only tells Player~\even which set to visit next, which does not depend on the choices of Player~\odd, and a rotation provides it. We tested Proposition~\ref{prop:rr-complete} on $3000$ random generalised B\"uchi games with up to six vertices and two sets: in all the $600$ games won by Player~\even, a round-robin strategy wins. As discussed in Section~\ref{sec:comb-pestel}, round-robin strategies are similar to the way the strategy templates of \pestel alternate between edges.
 
-\paragraph{Check.} For each set $B_i$, the check removes the vertices of $B_i$ from the active graph, and splits the rest into end components: it decomposes the graph into SCCs, removes the vertices of Player~\even that have an edge leaving their SCC that is not set to $\bot$, and the vertices of Player~\odd that have no edge inside their SCC, and repeats until nothing changes. Every end component that remains avoids $B_i$, and is a conflict. Undecided edges of Player~\even count as possibly selected, so a conflict found on a partial assignment holds in every extension. The explanation of a losing end component contains the path from $v_0$, the selected edges of Player~\even inside it, and the edges of its vertices of Player~\even that leave it and are set to $\bot$, so the learnt clause requires one of these exits to be opened, that is, to add an edge to a rotation. In Example~\ref{exa:rr-genbuchi}, if Player~\even selects $e_0$ and sets $e_1$ to $\bot$, the check removes $v_2 \in B_2$, and $\{v_0, v_1\}$ is an end component that avoids $B_2$. The learnt clause states that if $e_0$ is selected, $e_1$ must be selected too. With both edges selected, every end component meets both sets, and the check accepts the strategy. In the game of Figure~\ref{fig:rr-genbuchi-b}, instead, every selection is rejected: if $e_0$ is selected, $\{v_1\}$ is an end component that avoids $B_2$, and if $e_1$ is selected, $\{v_2\}$ is an end component that avoids $B_1$, so the CSP of Player~\even is unsatisfiable. If the CSP is satisfiable, Player~\even wins with the round-robin strategy defined by the selected edges. If it is unsatisfiable, Player~\even has no round-robin winning strategy, and therefore, by Proposition~\ref{prop:rr-complete}, Player~\odd wins.
+By Propositions~\ref{prop:round-robin} and~\ref{prop:rr-complete}, the CSP of Player~\even is satisfiable if and only if Player~\even wins from $v_0$. Each side alone therefore decides the winner, and the satisfiable side gives a strategy of the winner: positional for Player~\odd, and round-robin for Player~\even. The two CSPs can be solved one after the other, or in parallel, with any complete search, for example by branching on the first undecided edge of an active vertex. Our method is therefore complete for generalised B\"uchi games, both for the winner and for the strategy of the winner.
 
-\subsection{Solving the Game}\label{sec:comb-gb-method}
+\subsection{Propagators}\label{sec:comb-gb-propagators}
 
-The two CSPs can be solved one after the other, or in parallel, with any complete search, for example by branching on the first undecided edge of an active vertex. The CSP of Player~\odd is satisfiable if and only if Player~\odd wins (Section~\ref{sec:comb-odd}), and the CSP of Player~\even is satisfiable if and only if Player~\even wins (Propositions~\ref{prop:round-robin} and~\ref{prop:rr-complete}). Each side alone therefore decides the winner, and the satisfiable side gives a strategy of the winner: positional for Player~\odd, and round-robin for Player~\even. In Example~\ref{exa:rr-genbuchi}, the vertices of Player~\odd have a single edge each, so the active graph of the CSP of Player~\odd contains all the edges, and the SCC $\{v_0, v_1, v_2\}$ is a witness: the CSP of Player~\odd is unsatisfiable, and the CSP of Player~\even is satisfiable, with the rotation of $e_0$ and $e_1$. In the game of Figure~\ref{fig:rr-genbuchi-b}, the active graph of the CSP of Player~\odd also contains all the edges, but its SCCs with a cycle are $\{v_1\}$ and $\{v_2\}$, and neither of them meets both sets. There is no witness, so the CSP of Player~\odd is satisfiable, with the self-loops $e_2$ and $e_3$ as the positional strategy of Player~\odd. Our method is therefore complete for generalised B\"uchi games, both for the winner and for the strategy of the winner.
+Each constraint is enforced by a checker, which searches the active graph for a set that violates it, and explains the conflict with a clause.
+
+\subsubsection{The Propagator \texorpdfstring{\gnocscc}{GNOC-SCC}}\label{sec:comb-gb-witness}
+
+The propagator \gnocscc enforces $\Cscc$. For generalised B\"uchi objectives, a witness is found without recursion, with a single decomposition of the active graph into SCCs. Algorithm~\ref{alg:witness-gb} checks each SCC that contains a cycle, and the first one that meets all the sets $B_i$ is a witness: the algorithm enqueues the explanation of the conflict, and returns $\bot$.
+
+\begin{algorithm}[!htbp]
+\small
+\caption{\gnocscc for generalised B\"uchi objectives}
+\textbf{Input}: A graph $H$, the active graph restricted to the vertices reachable from $v_0$ \\
+\textbf{Output}: $\top$ if no conflict is detected; $\bot$ otherwise
+\begin{algorithmic}[1]
+    \FOR{$X \in \mathit{Tarjan}(H)$ \textbf{that contains a cycle}}
+        \IF{$X \cap B_i \neq \emptyset$ for every set $B_i$} \label{alg:witness-gb:found}
+            \STATE $\mathit{reason} \gets \mathit{clausify}(\neg(\mathit{path}_E(X) \cup E_{\subodd}(X)))$ \label{alg:witness-gb:reason}
+            \STATE $\mathit{enqueue}(\mathit{reason})$
+            \RETURN $\bot$
+        \ENDIF
+    \ENDFOR
+    \RETURN $\top$
+\end{algorithmic}
+\label{alg:witness-gb}
+\end{algorithm}
+
+\begin{lemma}\label{lem:witness-gb}
+Algorithm~\ref{alg:witness-gb} returns $\bot$ if and only if $H$ has a witness.
+\end{lemma}
+
+\begin{proof}
+The algorithm returns $\bot$ only for a set $X$ in line~\ref{alg:witness-gb:found} that is strongly connected, contains a cycle and meets every set $B_i$, that is, for a witness. Conversely, let $Z$ be a witness, and $X$ the SCC of $H$ that contains it. Then $X$ also contains a cycle, and since $Z \subseteq X$, $X$ meets every set $B_i$, so the algorithm returns $\bot$, at $X$ or at another witness before it.
+\end{proof}
+
+As \nocscc (Section~\ref{sec:nocchecker}), Algorithm~\ref{alg:witness-gb} is called on the subgraph $G_\top$ of the vertices and edges that are currently active, restricted to the part reachable from $v_0$, whenever a vertex variable or an edge variable of Player~\odd becomes $\top$, and once more on complete assignments. It runs in $O(|E| + k \cdot |V|)$ time: one decomposition into SCCs, and one test of the $k$ sets for each SCC. A witness $X$ is a conflict, and its explanation (line~\ref{alg:witness-gb:reason}) contains the selected edges of Player~\odd on a path from $v_0$ into $X$, $\mathit{path}_E(X)$, and inside $X$, $E_{\subodd}(X)$. As in \nocdfs (Section~\ref{sec:nocfilter}), $\mathit{clausify}$ turns the negation of these literals into a clause, and $\mathit{enqueue}$ passes it to the solver, which learns it and backjumps. Selecting more edges of Player~\odd only adds edges to the active graph, so $X$ remains a witness in every extension of the assignment, and the learnt clause states that Player~\odd cannot select all these edges together. In Example~\ref{exa:rr-genbuchi}, the vertices of Player~\odd have a single edge each, so the active graph of the CSP of Player~\odd contains all the edges. In the game of Figure~\ref{fig:rr-genbuchi-a}, the SCC $\{v_0, v_1, v_2\}$ is a witness, and the CSP of Player~\odd is unsatisfiable. In the game of Figure~\ref{fig:rr-genbuchi-b}, the SCCs with a cycle are $\{v_1\}$ and $\{v_2\}$, and neither of them meets both sets. There is no witness, so the CSP of Player~\odd is satisfiable, with the self-loops $e_2$ and $e_3$ as the positional strategy of Player~\odd.
+
+\subsubsection{The Propagator \texorpdfstring{\gnocec}{GNOC-EC}}\label{sec:comb-gb-ec}
+
+The propagator \gnocec enforces $\Cec$. Unlike a witness, a losing end component is not found with a single decomposition into SCCs, since removing a vertex of Player~\even with an exit can break an SCC into smaller ones. Algorithm~\ref{alg:losing-ec} therefore removes, for each set $B_i$, the vertices of $B_i$ from the active graph, and splits the rest into end components: it decomposes the graph into SCCs, removes the vertices of Player~\even that have an edge leaving their SCC that is not set to $\bot$, and the vertices of Player~\odd that have no edge inside their SCC, and repeats until nothing changes. Every SCC that remains and contains a cycle avoids $B_i$, and is a losing end component: the algorithm enqueues the explanation of the conflict, and returns $\bot$.
+
+\begin{algorithm}[!htbp]
+\small
+\caption{\gnocec for generalised B\"uchi objectives}
+\textbf{Input}: A graph $H$, the active graph restricted to the vertices reachable from $v_0$ \\
+\textbf{Output}: $\top$ if no conflict is detected; $\bot$ otherwise
+\begin{algorithmic}[1]
+    \FOR{each set $B_i$}
+        \STATE $X \gets V(H) \setminus B_i$
+        \REPEAT \label{alg:losing-ec:loop}
+            \STATE remove from $X$ every $v \in V_{\subeven}$ with an edge $(v,w) \in E$ that leaves the SCC of $v$ in $H[X]$ and is not set to $\bot$
+            \STATE remove from $X$ every $v \in V_{\subodd}$ with no edge inside the SCC of $v$ in $H[X]$
+        \UNTIL{$X$ does not change}
+        \FOR{$Y \in \mathit{Tarjan}(H[X])$ \textbf{that contains a cycle}} \label{alg:losing-ec:found}
+            \STATE $\mathit{reason} \gets \mathit{clausify}(\neg(\mathit{path}_E(Y) \cup E_{\subeven}(Y)) \cup \mathit{exits}(Y))$ \label{alg:losing-ec:reason}
+            \STATE $\mathit{enqueue}(\mathit{reason})$
+            \RETURN $\bot$
+        \ENDFOR
+    \ENDFOR
+    \RETURN $\top$
+\end{algorithmic}
+\label{alg:losing-ec}
+\end{algorithm}
+
+\begin{lemma}\label{lem:losing-ec}
+On a complete assignment, Algorithm~\ref{alg:losing-ec} returns $\bot$ if and only if $H$ has a losing end component.
+\end{lemma}
+
+\begin{proof}
+The algorithm returns $\bot$ only for a set $Y$ in line~\ref{alg:losing-ec:found} that is strongly connected and avoids $B_i$. When the loop of line~\ref{alg:losing-ec:loop} stops, every vertex of Player~\even in $X$ has all its edges that are not set to $\bot$, and in particular all its selected edges, inside its SCC, and every vertex of Player~\odd in $X$ has an edge inside its SCC. Hence $Y$ is an end component that avoids $B_i$, that is, a losing end component. Conversely, let $Z$ be a losing end component that avoids $B_i$. Initially $Z \subseteq X$, and the loop never removes a vertex of $Z$: since $Z$ is strongly connected in $H[X]$, it lies inside a single SCC of $H[X]$, every vertex of Player~\even in $Z$ has all its selected edges, which on a complete assignment are its edges not set to $\bot$, inside $Z$, and every vertex of Player~\odd in $Z$ has an edge inside $Z$. When the loop stops, $Z$ is therefore contained in an SCC of $H[X]$, which contains a cycle, since every vertex of $Z$ has an edge inside $Z$, so the algorithm returns $\bot$, at a set that is a losing end component by the first part.
+\end{proof}
+
+Algorithm~\ref{alg:losing-ec} is also called on $G_\top$, whenever a vertex variable or an edge variable of Player~\even is assigned, and once more on complete assignments. For each set $B_i$, each iteration of the loop of line~\ref{alg:losing-ec:loop} takes $O(|V| + |E|)$ time and removes at least one vertex, except the last one, so \gnocec runs in $O(k \cdot |V| \cdot (|V| + |E|))$ time. On a partial assignment, undecided edges of Player~\even count as possibly selected, so a losing end component found on a partial assignment remains one in every extension, and is a conflict. Its explanation (line~\ref{alg:losing-ec:reason}) contains the selected edges of Player~\even on a path from $v_0$ into $Y$, $\mathit{path}_E(Y)$, and inside $Y$, $E_{\subeven}(Y)$, together with the edges $\mathit{exits}(Y)$ of the vertices of Player~\even in $Y$ that leave $Y$ and are set to $\bot$. The learnt clause therefore requires one of these exits to be opened, that is, to add an edge to a rotation. This is the disjunction $\mathit{Exit}(U)$ of $\Cec$. In the game of Figure~\ref{fig:rr-genbuchi-a}, if Player~\even selects $e_0$ and sets $e_1$ to $\bot$, \gnocec removes $v_2 \in B_2$, and $\{v_0, v_1\}$ is an end component that avoids $B_2$. The learnt clause states that if $e_0$ is selected, $e_1$ must be selected too. With both edges selected, every end component meets both sets, and the CSP of Player~\even is satisfiable, with the rotation of $e_0$ and $e_1$. In the game of Figure~\ref{fig:rr-genbuchi-b}, instead, every selection is rejected: if $e_0$ is selected, $\{v_1\}$ is an end component that avoids $B_2$, and if $e_1$ is selected, $\{v_2\}$ is an end component that avoids $B_1$, so the CSP of Player~\even is unsatisfiable.
 
 \section{Encoding Generalised Parity Objectives}\label{sec:comb-generalised}\label{sec:comb-union}\label{sec:comb-rabin}
 
@@ -1357,38 +1393,39 @@ Our solver \gnoc solves the game from both sides, but the two sides play differe
 
 \subsection{Checking Strongly Connected Sets}\label{sec:comb-gp-checks}
 
-For generalised B\"uchi objectives, a single decomposition into SCCs finds a witness (Algorithm~\ref{alg:witness-gb}). With priorities, this is no longer the case: an SCC may have an odd highest priority in some dimension, while a strongly connected set inside it, which avoids the vertices with that priority, is a witness. Algorithm~\ref{alg:witness} therefore splits the SCCs recursively, as the checker \nocscc does for parity objectives (Section~\ref{sec:nocchecker}). For each SCC $X$ that contains a cycle, if its highest priority is odd in some dimension $d$, the algorithm removes the vertices of $X$ with that priority in $d$ and decomposes the rest again. If its highest priority is even in every dimension, $X$ is a witness.
+For generalised B\"uchi objectives, a single decomposition into SCCs finds a witness (Algorithm~\ref{alg:witness-gb}). With priorities, this is no longer the case: an SCC may have an odd highest priority in some dimension, while a strongly connected set inside it, which avoids the vertices with that priority, is a witness. For generalised parity objectives, \gnocscc therefore splits the SCCs recursively (Algorithm~\ref{alg:witness}), as the checker \nocscc does for parity objectives (Section~\ref{sec:nocchecker}). For each SCC $X$ that contains a cycle, if its highest priority is odd in some dimension $d$, the algorithm removes the vertices of $X$ with that priority in $d$ and decomposes the rest again. If its highest priority is even in every dimension, $X$ is a witness.
 
 \begin{algorithm}[!htbp]
 \small
-\caption{$\mathit{FindWitness}(H)$}
+\caption{\gnocscc for generalised parity objectives}
 \textbf{Input}: A graph $H$, the active graph restricted to the vertices reachable from $v_0$ \\
-\textbf{Output}: A witness $X \subseteq V(H)$, or $\emptyset$ if there is none
+\textbf{Output}: $\top$ if no conflict is detected; $\bot$ otherwise
 \begin{algorithmic}[1]
     \FOR{$X \in \mathit{Tarjan}(H)$ \textbf{that contains a cycle}}
         \IF{there is a dimension $d$ where $q_d = \max\{\Omega_d(v) \mid v \in X\}$ is odd} \label{alg:witness:odd}
-            \STATE $Y \gets \mathit{FindWitness}(H[X \setminus \{v \in X \mid \Omega_d(v) = q_d\}])$ \label{alg:witness:rec}
-            \STATE \textbf{if} $Y \neq \emptyset$ \textbf{then return} $Y$
+            \STATE \textbf{if} not {\small\textsf{GNOC\textit{-}SCC}}$(H[X \setminus \{v \in X \mid \Omega_d(v) = q_d\}])$ \textbf{then return} $\bot$ \label{alg:witness:rec}
         \ELSE
-            \RETURN $X$ \label{alg:witness:found}
+            \STATE $\mathit{reason} \gets \mathit{clausify}(\neg(\mathit{path}_E(X) \cup E_{\subodd}(X)))$ \label{alg:witness:found}
+            \STATE $\mathit{enqueue}(\mathit{reason})$
+            \RETURN $\bot$
         \ENDIF
     \ENDFOR
-    \RETURN $\emptyset$
+    \RETURN $\top$
 \end{algorithmic}
 \label{alg:witness}
 \end{algorithm}
 
 \begin{lemma}\label{lem:findwitness}
-Algorithm~\ref{alg:witness} returns a witness if and only if $H$ has a witness.
+Algorithm~\ref{alg:witness} returns $\bot$ if and only if $H$ has a witness.
 \end{lemma}
 
 \begin{proof}
-Every set returned in line~\ref{alg:witness:found} is a witness. Conversely, let $Z$ be a witness, and $X$ the SCC of $H$ that contains it. If the highest priority $q_d$ of $X$ is odd in some dimension $d$, then $Z$ does not contain any vertex with priority $q_d$ in $d$, since otherwise its own highest priority in $d$ would be the odd priority $q_d$. Hence $Z$ is contained in the graph of the recursive call of line~\ref{alg:witness:rec}, and by induction on the number of vertices, the algorithm returns a witness.
+The algorithm returns $\bot$ in line~\ref{alg:witness:found} only for a set $X$ that is strongly connected, contains a cycle and has an even highest priority in every dimension, that is, for a witness, and it returns $\bot$ in line~\ref{alg:witness:rec} only if a recursive call does. Conversely, let $Z$ be a witness, and $X$ the SCC of $H$ that contains it. If the highest priority $q_d$ of $X$ is odd in some dimension $d$, then $Z$ does not contain any vertex with priority $q_d$ in $d$, since otherwise its own highest priority in $d$ would be the odd priority $q_d$. Hence $Z$ is contained in the graph of the recursive call of line~\ref{alg:witness:rec}, and by induction on the number of vertices, this call returns $\bot$, and so does the algorithm. Otherwise, $X$ itself is a witness, and the algorithm returns $\bot$ in line~\ref{alg:witness:found}, unless it has already returned $\bot$ before.
 \end{proof}
 
-Together with Proposition~\ref{prop:witness}, Lemma~\ref{lem:findwitness} shows that the side of Player~\odd remains complete. The round-robin check of the side of Player~\even changes in the same way: it splits the end components recursively, removing in each dimension the vertices with the highest priority when it is even.
+Together with Proposition~\ref{prop:witness}, Lemma~\ref{lem:findwitness} shows that the side of Player~\odd remains complete. The propagator \gnocec of the side of Player~\even changes in the same way: it splits the end components recursively, removing in each dimension the vertices with the highest priority when it is even.
 
-\paragraph{Explanations.} In \gnoc, the explanation of a witness $X$ only contains selected edges of Player~\odd: the edges of a path from $v_0$ into the witness that needs the fewest choices of Player~\odd, computed with a 0/1 breadth-first search where the edges of Player~\even have cost~$0$, and the edges of Player~\odd of a smaller witness $Y \subseteq X$. To build $Y$, the explanation picks, for every dimension $d$, a vertex $b_d \in X$ with the highest priority of $X$ in $d$, which is even, and takes the union of the cycles from an entry vertex of $X$ through each $b_d$ and back, along a forward and a backward breadth-first search tree that prefer the edges of Player~\even. The set $Y$ is strongly connected, and its highest priority in each dimension is the one of $X$, so $Y$ is also a witness, with fewer edges of Player~\odd. For generalised B\"uchi objectives, $b_i$ is a vertex of $X \cap B_i$. The check runs whenever a vertex variable or an edge variable of Player~\odd becomes $\top$, and once more on complete assignments.
+\paragraph{Explanations.} In \gnoc, the explanation of a witness $X$, in line~\ref{alg:witness-gb:reason} of Algorithm~\ref{alg:witness-gb} and line~\ref{alg:witness:found} of Algorithm~\ref{alg:witness}, is made smaller. It only contains selected edges of Player~\odd: as $\mathit{path}_E(X)$, the edges of a path from $v_0$ into the witness that needs the fewest choices of Player~\odd, computed with a 0/1 breadth-first search where the edges of Player~\even have cost~$0$, and instead of $E_{\subodd}(X)$, the edges of Player~\odd of a smaller witness $Y \subseteq X$. To build $Y$, the explanation picks, for every dimension $d$, a vertex $b_d \in X$ with the highest priority of $X$ in $d$, which is even, and takes the union of the cycles from an entry vertex of $X$ through each $b_d$ and back, along a forward and a backward breadth-first search tree that prefer the edges of Player~\even. The set $Y$ is strongly connected, and its highest priority in each dimension is the one of $X$, so $Y$ is also a witness, with fewer edges of Player~\odd. For generalised B\"uchi objectives, $b_i$ is a vertex of $X \cap B_i$. As in Section~\ref{sec:comb-gb-witness}, \gnocscc runs whenever a vertex variable or an edge variable of Player~\odd becomes $\top$, and once more on complete assignments.
 
 \subsection{Positional Strategies of Player~\texorpdfstring{\even}{Even}}\label{sec:comb-gp-positional}
 
@@ -1402,7 +1439,7 @@ The branchers of \gnoc only use, in each dimension, the vertices with the highes
 
 The search runs in phases. A phase for the trap $T_d$ first sets to $\bot$, as decisions, every edge of Player~\odd from $T_d$ into $A_d$, and then repeatedly branches on the first active vertex of Player~\odd without a selected edge, selecting its undecided edge with the lowest rank towards $T_d$. Since the edges into $A_d$ are set to $\bot$ by decisions and not as facts, a wrong trap is refuted like any other decision, and the search remains complete. The phases cycle through the non-empty traps, followed by a phase without a trap, which branches on the first undecided edge. Each phase has a budget of decisions, $10{,}000$ at first and doubled after every phase. When a phase ends, the search restarts in the next one and keeps its learnt clauses. In our experiments with the SoNar version, the budget was rarely reached, and the median search of Player~\odd needed $9$ decisions.
 
-\paragraph{Interleaved search.} The side of Player~\even runs two searches, each with its own engine and learnt clauses, which take turns. The positional search uses the reachability-guided brancher of Section~\ref{sec:enc-search}. The round-robin search uses a \emph{rotate} brancher: for each set $B_d$, it computes the attractor rank of Player~\even towards $B_d$, and at each active vertex of Player~\even it selects, for every set, the edge to the successor with the lowest rank, and sets the other edges to $\bot$. This builds the rotation of Proposition~\ref{prop:rr-complete} over the highest priorities of the dimensions. Since the rotate brancher decides all the edges of a vertex at once, the round-robin check of \gnoc runs on vertices whose edges are all decided. Each turn has a budget of decisions, $10{,}000$ at first and doubled after each pair of turns, and each search resumes where it stopped. A solution of either search ends the side of Player~\even with its strategy. If the positional search is unsatisfiable, it stops and leaves the round-robin search alone, and if the round-robin search is unsatisfiable, both stop, since every positional strategy is a round-robin strategy. For generalised B\"uchi objectives, the round-robin search alone would be enough, but the positional search is often faster when a positional strategy exists.
+\paragraph{Interleaved search.} The side of Player~\even runs two searches, each with its own engine and learnt clauses, which take turns. The positional search uses the reachability-guided brancher of Section~\ref{sec:enc-search}. The round-robin search uses a \emph{rotate} brancher: for each set $B_d$, it computes the attractor rank of Player~\even towards $B_d$, and at each active vertex of Player~\even it selects, for every set, the edge to the successor with the lowest rank, and sets the other edges to $\bot$. This builds the rotation of Proposition~\ref{prop:rr-complete} over the highest priorities of the dimensions. Since the rotate brancher decides all the edges of a vertex at once, \gnocec runs on vertices whose edges are all decided. Each turn has a budget of decisions, $10{,}000$ at first and doubled after each pair of turns, and each search resumes where it stopped. A solution of either search ends the side of Player~\even with its strategy. If the positional search is unsatisfiable, it stops and leaves the round-robin search alone, and if the round-robin search is unsatisfiable, both stop, since every positional strategy is a round-robin strategy. For generalised B\"uchi objectives, the round-robin search alone would be enough, but the positional search is often faster when a positional strategy exists.
 
 \subsection{The Race Between the Two Sides}\label{sec:comb-race}
 
